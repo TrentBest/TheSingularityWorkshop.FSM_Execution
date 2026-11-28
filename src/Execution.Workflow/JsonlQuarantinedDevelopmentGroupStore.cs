@@ -33,6 +33,7 @@ public sealed class JsonlQuarantinedDevelopmentGroupStore
         var revision = DevelopmentGroupRevision.Create(groupId, revisionId, 1, null,
             serializedBytes.ToArray(), serializationFormat, producer, mandateId, taskId,
             turnId, supportingReferences, createdAt);
+        ValidateRevision(revision);
         lock (_gate)
         {
             if (_groups.ContainsKey(groupId))
@@ -56,6 +57,7 @@ public sealed class JsonlQuarantinedDevelopmentGroupStore
             var revision = DevelopmentGroupRevision.Create(groupId, revisionId,
                 current.Latest.Sequence + 1, current.Latest.RevisionId, serializedBytes.ToArray(),
                 serializationFormat, producer, mandateId, taskId, turnId, supportingReferences, createdAt);
+            ValidateRevision(revision);
             if (current.Revisions.Any(x => x.RevisionId == revisionId))
                 throw new InvalidOperationException($"Revision '{revisionId}' already exists.");
             var journalSequence = NextSequence(groupId);
@@ -73,6 +75,8 @@ public sealed class JsonlQuarantinedDevelopmentGroupStore
     {
         if (!Enum.IsDefined(status))
             throw new ArgumentOutOfRangeException(nameof(status));
+        if (decidedAt == default)
+            throw new ArgumentException("A review decision timestamp is required.", nameof(decidedAt));
         ValidateText(authenticatedApprover, nameof(authenticatedApprover), 256);
         ValidateText(reason, nameof(reason), 2048);
         lock (_gate)
@@ -124,6 +128,8 @@ public sealed class JsonlQuarantinedDevelopmentGroupStore
     {
         ValidateText(outcomeCode, nameof(outcomeCode), 128);
         ValidateText(detail, nameof(detail), 2048);
+        if (occurredAt == default)
+            throw new ArgumentException("A materialization outcome timestamp is required.", nameof(occurredAt));
         lock (_gate)
         {
             var payload = GetApprovedPayload(groupId, revisionId);
@@ -223,6 +229,7 @@ public sealed class JsonlQuarantinedDevelopmentGroupStore
                 if (entry.Decision is null || entry.Revision is not null || entry.Outcome is not null)
                     throw new InvalidDataException("Review journal record has an invalid shape.");
                 var decision = entry.Decision;
+                ValidateDecision(decision);
                 var snapshot = GetSnapshot(decision.GroupId);
                 var revision = snapshot.Revisions.SingleOrDefault(x => x.RevisionId == decision.RevisionId)
                     ?? throw new InvalidDataException("Review references an unknown revision.");
@@ -242,6 +249,7 @@ public sealed class JsonlQuarantinedDevelopmentGroupStore
                 if (entry.Outcome is null || entry.Revision is not null || entry.Decision is not null)
                     throw new InvalidDataException("Materialization journal record has an invalid shape.");
                 var outcome = entry.Outcome;
+                ValidateOutcome(outcome);
                 var snapshot = GetSnapshot(outcome.GroupId);
                 var decision = snapshot.Decisions.SingleOrDefault(x => x.RevisionId == outcome.RevisionId);
                 var revision = snapshot.Revisions.SingleOrDefault(x => x.RevisionId == outcome.RevisionId);
@@ -283,13 +291,45 @@ public sealed class JsonlQuarantinedDevelopmentGroupStore
         ValidateText(revision.TurnId, nameof(revision.TurnId), 128);
         if (revision.Sequence <= 0 || revision.CreatedAt == default || revision.SerializedBytes is null ||
             revision.ByteLength != revision.SerializedBytes.Length || revision.SupportingReferences is null ||
-            revision.SupportingReferences.Any(string.IsNullOrWhiteSpace) ||
+            revision.SupportingReferences.Count > 256 ||
+            revision.SupportingReferences.Any(x => string.IsNullOrWhiteSpace(x) || x.Length > 2048 || x.Any(char.IsControl)) ||
             !FixedEquals(revision.Sha256, Hash(revision.SerializedBytes)) ||
             !FixedEquals(revision.SupportingMaterialSha256, HashSupport(revision.SupportingReferences)))
             throw new ArgumentException("Development-group revision integrity validation failed.");
         if (revision.Sequence == 1 && revision.PreviousRevisionId is not null ||
             revision.Sequence > 1 && string.IsNullOrWhiteSpace(revision.PreviousRevisionId))
             throw new ArgumentException("Revision ancestry is invalid.");
+        if (revision.PreviousRevisionId is not null)
+            ValidateText(revision.PreviousRevisionId, nameof(revision.PreviousRevisionId), 128);
+    }
+
+    private static void ValidateDecision(DevelopmentGroupReviewDecision decision)
+    {
+        ValidateText(decision.GroupId, nameof(decision.GroupId), 128);
+        ValidateText(decision.RevisionId, nameof(decision.RevisionId), 128);
+        ValidateHash(decision.RevisionSha256, nameof(decision.RevisionSha256));
+        ValidateHash(decision.SupportingMaterialSha256, nameof(decision.SupportingMaterialSha256));
+        ValidateText(decision.AuthenticatedApprover, nameof(decision.AuthenticatedApprover), 256);
+        ValidateText(decision.Reason, nameof(decision.Reason), 2048);
+        if (!Enum.IsDefined(decision.Status) || decision.DecidedAt == default)
+            throw new ArgumentException("Review decision status or timestamp is invalid.");
+    }
+
+    private static void ValidateOutcome(DevelopmentGroupMaterializationOutcome outcome)
+    {
+        ValidateText(outcome.GroupId, nameof(outcome.GroupId), 128);
+        ValidateText(outcome.RevisionId, nameof(outcome.RevisionId), 128);
+        ValidateHash(outcome.RevisionSha256, nameof(outcome.RevisionSha256));
+        ValidateText(outcome.OutcomeCode, nameof(outcome.OutcomeCode), 128);
+        ValidateText(outcome.Detail, nameof(outcome.Detail), 2048);
+        if (outcome.OccurredAt == default)
+            throw new ArgumentException("Materialization outcome timestamp is invalid.");
+    }
+
+    private static void ValidateHash(string value, string name)
+    {
+        if (value is null || value.Length != 64 || value.Any(c => !Uri.IsHexDigit(c)))
+            throw new ArgumentException($"'{name}' must be a SHA-256 hexadecimal digest.", name);
     }
 
     private static void VerifyRevision(DevelopmentGroupRevision revision) => ValidateRevision(revision);
