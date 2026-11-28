@@ -169,7 +169,10 @@ public sealed class JsonlQuarantinedDevelopmentGroupStore
             var digest = reference[prefix.Length..];
             if (digest.Length != 64 || digest.Any(c => !Uri.IsHexDigit(c)))
                 throw new InvalidDataException("The approved review revision contains an invalid supporting artifact digest.");
-            artifacts.Add(digest, artifactStore.Get(digest));
+            var bytes = artifactStore.Get(digest);
+            if (!FixedEquals(Hash(bytes), digest))
+                throw new InvalidDataException("A supporting artifact store returned bytes that do not match the approved digest.");
+            artifacts.Add(digest, bytes);
         }
 
         // Re-read the journal snapshot after artifact retrieval so a concurrent
@@ -365,7 +368,9 @@ public sealed class JsonlQuarantinedDevelopmentGroupStore
             totalBytes = checked(totalBytes + artifact.Length);
             if (totalBytes > maximumTotalBytes)
                 throw new ArgumentOutOfRangeException(nameof(supportingArtifacts), "Supporting artifacts exceed the 64 MiB aggregate limit.");
-            references.Add("artifact:sha256:" + artifactStore.Put(artifact.Span));
+            var digest = artifactStore.Put(artifact.Span);
+            ValidateHash(digest, nameof(artifactStore));
+            references.Add("artifact:sha256:" + digest.ToLowerInvariant());
         }
         return references.OrderBy(x => x, StringComparer.Ordinal).ToArray();
     }
