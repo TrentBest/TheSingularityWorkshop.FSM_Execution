@@ -225,7 +225,7 @@ public sealed class JsonlQuarantinedDevelopmentGroupStoreTests
 
             Assert.Equal(2, revision.SupportingReferences.Count);
             Assert.All(revision.SupportingReferences, reference =>
-                Assert.StartsWith("artifact:sha256:", reference, StringComparison.Ordinal));
+                Assert.StartsWith("artifact:sha256:", reference));
 
             store.Decide("group-1", revision.RevisionId, revision.Sha256,
                 revision.SupportingMaterialSha256, DevelopmentGroupReviewStatus.Approved,
@@ -263,11 +263,35 @@ public sealed class JsonlQuarantinedDevelopmentGroupStoreTests
 
             var digest = revision.SupportingReferences.Single()["artifact:sha256:".Length..];
             var objectPath = Path.Combine(Path.Combine(root, "objects"), digest[..2], digest[2..]);
-            File.WriteAllBytes(objectPath, [1, 2, 3]);
-
             var reopened = new JsonlQuarantinedDevelopmentGroupStore(journal);
+            File.Delete(objectPath);
+            Assert.Throws<FileNotFoundException>(() =>
+                reopened.GetApprovedReviewBundle("group-1", revision.RevisionId, artifactStore));
+
+            File.WriteAllBytes(objectPath, [1, 2, 3]);
             Assert.Throws<InvalidDataException>(() =>
                 reopened.GetApprovedReviewBundle("group-1", revision.RevisionId, artifactStore));
+        }
+        finally
+        {
+            if (Directory.Exists(root)) Directory.Delete(root, recursive: true);
+        }
+    }
+
+
+    [Fact]
+    public void SupportingArtifactStoreRejectsOversizedObjectsAndCorruptExistingObjects()
+    {
+        var root = Path.Combine(Path.GetTempPath(), $"adp-artifacts-{Guid.NewGuid():N}");
+        try
+        {
+            var store = new FileSystemQuarantinedSupportingArtifactStore(root, maximumArtifactBytes: 4);
+            Assert.Throws<ArgumentOutOfRangeException>(() => store.Put([1, 2, 3, 4, 5]));
+
+            var digest = store.Put([1, 2, 3, 4]);
+            var objectPath = Path.Combine(root, digest[..2], digest[2..]);
+            File.WriteAllBytes(objectPath, [9, 9, 9, 9]);
+            Assert.Throws<InvalidDataException>(() => store.Put([1, 2, 3, 4]));
         }
         finally
         {
