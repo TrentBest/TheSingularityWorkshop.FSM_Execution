@@ -146,4 +146,64 @@ public sealed class JsonlQuarantinedDevelopmentGroupStoreTests
             if (File.Exists(path)) File.Delete(path);
         }
     }
+
+    [Fact]
+    public void ReplayRejectsReviewDecisionWithMissingApprover()
+    {
+        var path = Path.Combine(Path.GetTempPath(), $"adp-quarantine-{Guid.NewGuid():N}.jsonl");
+        try
+        {
+            var store = new JsonlQuarantinedDevelopmentGroupStore(path);
+            var revision = Create(store);
+            store.Decide("group-1", revision.RevisionId, revision.Sha256, revision.SupportingMaterialSha256,
+                DevelopmentGroupReviewStatus.Approved, "human:owner", "Reviewed.", Created.AddMinutes(1));
+            var journal = File.ReadAllText(path);
+            var tampered = journal.Replace("human:owner", "", StringComparison.Ordinal);
+            Assert.NotEqual(journal, tampered);
+            File.WriteAllText(path, tampered);
+            Assert.Throws<InvalidDataException>(() => new JsonlQuarantinedDevelopmentGroupStore(path));
+        }
+        finally { if (File.Exists(path)) File.Delete(path); }
+    }
+
+    [Fact]
+    public void ReplayRejectsMaterializationOutcomeWithMissingCode()
+    {
+        var path = Path.Combine(Path.GetTempPath(), $"adp-quarantine-{Guid.NewGuid():N}.jsonl");
+        try
+        {
+            var store = new JsonlQuarantinedDevelopmentGroupStore(path);
+            var revision = Create(store);
+            store.Decide("group-1", revision.RevisionId, revision.Sha256, revision.SupportingMaterialSha256,
+                DevelopmentGroupReviewStatus.Approved, "human:owner", "Approved materialization attempt only.",
+                Created.AddMinutes(1));
+            store.RecordMaterializationOutcome("group-1", revision.RevisionId, revision.Sha256,
+                false, "schema-invalid", "The owning domain rejected the payload.", Created.AddMinutes(2));
+            var journal = File.ReadAllText(path);
+            var tampered = journal.Replace("schema-invalid", "", StringComparison.Ordinal);
+            Assert.NotEqual(journal, tampered);
+            File.WriteAllText(path, tampered);
+            Assert.Throws<InvalidDataException>(() => new JsonlQuarantinedDevelopmentGroupStore(path));
+        }
+        finally { if (File.Exists(path)) File.Delete(path); }
+    }
+
+    [Fact]
+    public void CreationRejectsInvalidSupportingReferences()
+    {
+        var path = Path.Combine(Path.GetTempPath(), $"adp-quarantine-{Guid.NewGuid():N}.jsonl");
+        try
+        {
+            var store = new JsonlQuarantinedDevelopmentGroupStore(path);
+            Assert.Throws<ArgumentException>(() => store.Create("group-1", "revision-1", Candidate,
+                "fsm-serialization/v1", "HeadlessAi", "mandate-1", "task-1", "turn-1",
+                ["invalid\nreference"], Created));
+            Assert.Throws<ArgumentException>(() => store.Create("group-1", "revision-1", Candidate,
+                "fsm-serialization/v1", "HeadlessAi", "mandate-1", "task-1", "turn-1",
+                [new string('x', 2049)], Created));
+            Assert.False(File.Exists(path));
+        }
+        finally { if (File.Exists(path)) File.Delete(path); }
+    }
+
 }
