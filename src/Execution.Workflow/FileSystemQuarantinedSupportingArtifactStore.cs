@@ -83,6 +83,7 @@ public sealed class FileSystemQuarantinedSupportingArtifactStore : IQuarantinedS
     public byte[] Get(string sha256)
     {
         ValidateDigest(sha256);
+        sha256 = sha256.ToLowerInvariant();
         var path = GetObjectPath(sha256);
         if (!File.Exists(path))
             throw new FileNotFoundException("The supporting artifact is not retained.", path);
