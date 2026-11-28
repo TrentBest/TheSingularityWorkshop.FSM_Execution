@@ -56,11 +56,7 @@ public sealed class JsonlQuarantinedDevelopmentGroupStore
         string turnId, IEnumerable<ReadOnlyMemory<byte>> supportingArtifacts,
         DateTimeOffset createdAt, IQuarantinedSupportingArtifactStore artifactStore)
     {
-        ArgumentNullException.ThrowIfNull(supportingArtifacts);
-        ArgumentNullException.ThrowIfNull(artifactStore);
-        var references = supportingArtifacts.Select(bytes =>
-            "artifact:sha256:" + artifactStore.Put(bytes.Span))
-            .Distinct(StringComparer.Ordinal).OrderBy(x => x, StringComparer.Ordinal).ToArray();
+        var references = StoreSupportingArtifacts(supportingArtifacts, artifactStore);
         return Create(groupId, revisionId, serializedBytes, serializationFormat, producer,
             mandateId, taskId, turnId, references, createdAt);
     }
@@ -74,11 +70,7 @@ public sealed class JsonlQuarantinedDevelopmentGroupStore
         string turnId, IEnumerable<ReadOnlyMemory<byte>> supportingArtifacts,
         DateTimeOffset createdAt, IQuarantinedSupportingArtifactStore artifactStore)
     {
-        ArgumentNullException.ThrowIfNull(supportingArtifacts);
-        ArgumentNullException.ThrowIfNull(artifactStore);
-        var references = supportingArtifacts.Select(bytes =>
-            "artifact:sha256:" + artifactStore.Put(bytes.Span))
-            .Distinct(StringComparer.Ordinal).OrderBy(x => x, StringComparer.Ordinal).ToArray();
+        var references = StoreSupportingArtifacts(supportingArtifacts, artifactStore);
         return AddRevision(groupId, revisionId, serializedBytes, serializationFormat, producer,
             mandateId, taskId, turnId, references, createdAt);
     }
@@ -353,6 +345,29 @@ public sealed class JsonlQuarantinedDevelopmentGroupStore
         writer.WriteLine(json);
         writer.Flush();
         stream.Flush(flushToDisk: true);
+    }
+
+    private static string[] StoreSupportingArtifacts(
+        IEnumerable<ReadOnlyMemory<byte>> supportingArtifacts,
+        IQuarantinedSupportingArtifactStore artifactStore)
+    {
+        ArgumentNullException.ThrowIfNull(supportingArtifacts);
+        ArgumentNullException.ThrowIfNull(artifactStore);
+        const int maximumArtifacts = 256;
+        const long maximumTotalBytes = 64L * 1024 * 1024;
+        var references = new HashSet<string>(StringComparer.Ordinal);
+        var count = 0;
+        long totalBytes = 0;
+        foreach (var artifact in supportingArtifacts)
+        {
+            if (++count > maximumArtifacts)
+                throw new ArgumentOutOfRangeException(nameof(supportingArtifacts), "A development group may reference at most 256 supporting artifacts.");
+            totalBytes = checked(totalBytes + artifact.Length);
+            if (totalBytes > maximumTotalBytes)
+                throw new ArgumentOutOfRangeException(nameof(supportingArtifacts), "Supporting artifacts exceed the 64 MiB aggregate limit.");
+            references.Add("artifact:sha256:" + artifactStore.Put(artifact.Span));
+        }
+        return references.OrderBy(x => x, StringComparer.Ordinal).ToArray();
     }
 
     private static void ValidateRevision(DevelopmentGroupRevision revision)
