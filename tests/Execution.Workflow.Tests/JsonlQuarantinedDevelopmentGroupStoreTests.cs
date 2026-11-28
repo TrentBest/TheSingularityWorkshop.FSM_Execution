@@ -299,4 +299,69 @@ public sealed class JsonlQuarantinedDevelopmentGroupStoreTests
         }
     }
 
+
+    [Fact]
+    public void SupportingArtifactCountLimitIsEnforcedBeforeTheExcessObjectIsStored()
+    {
+        var path = Path.Combine(Path.GetTempPath(), $"adp-quarantine-{Guid.NewGuid():N}.jsonl");
+        try
+        {
+            var artifactStore = new CountingArtifactStore();
+            var store = new JsonlQuarantinedDevelopmentGroupStore(path);
+            var artifacts = Enumerable.Range(0, 257)
+                .Select(index => new ReadOnlyMemory<byte>([(byte)(index % 251)]))
+                .ToArray();
+
+            Assert.Throws<ArgumentOutOfRangeException>(() =>
+                store.CreateWithSupportingArtifacts("group-1", "revision-1", Candidate,
+                    "fsm-serialization/v1", "HeadlessAi", "mandate-1", "task-1", "turn-1",
+                    artifacts, Created, artifactStore));
+            Assert.Equal(256, artifactStore.PutCount);
+            Assert.False(File.Exists(path));
+        }
+        finally
+        {
+            if (File.Exists(path)) File.Delete(path);
+        }
+    }
+
+    [Fact]
+    public void SupportingArtifactIngressRejectsMalformedDigestFromCustomStore()
+    {
+        var path = Path.Combine(Path.GetTempPath(), $"adp-quarantine-{Guid.NewGuid():N}.jsonl");
+        try
+        {
+            var store = new JsonlQuarantinedDevelopmentGroupStore(path);
+            Assert.Throws<ArgumentException>(() =>
+                store.CreateWithSupportingArtifacts("group-1", "revision-1", Candidate,
+                    "fsm-serialization/v1", "HeadlessAi", "mandate-1", "task-1", "turn-1",
+                    [new ReadOnlyMemory<byte>([1, 2, 3])], Created,
+                    new FixedDigestArtifactStore("not-a-sha256")));
+            Assert.False(File.Exists(path));
+        }
+        finally
+        {
+            if (File.Exists(path)) File.Delete(path);
+        }
+    }
+
+    private sealed class CountingArtifactStore : IQuarantinedSupportingArtifactStore
+    {
+        public int PutCount { get; private set; }
+
+        public string Put(ReadOnlySpan<byte> content)
+        {
+            PutCount++;
+            return Convert.ToHexString(SHA256.HashData(content)).ToLowerInvariant();
+        }
+
+        public byte[] Get(string sha256) => throw new NotSupportedException();
+    }
+
+    private sealed class FixedDigestArtifactStore(string digest) : IQuarantinedSupportingArtifactStore
+    {
+        public string Put(ReadOnlySpan<byte> content) => digest;
+        public byte[] Get(string sha256) => throw new NotSupportedException();
+    }
+
 }
