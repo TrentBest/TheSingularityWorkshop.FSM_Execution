@@ -206,4 +206,73 @@ public sealed class JsonlQuarantinedDevelopmentGroupStoreTests
         finally { if (File.Exists(path)) File.Delete(path); }
     }
 
+
+    [Fact]
+    public void SupportingArtifactsAreRetainedAndReturnedAsTheExactApprovedBundle()
+    {
+        var root = Path.Combine(Path.GetTempPath(), $"adp-artifacts-{Guid.NewGuid():N}");
+        var journal = Path.Combine(root, "groups.jsonl");
+        try
+        {
+            var artifactStore = new FileSystemQuarantinedSupportingArtifactStore(Path.Combine(root, "objects"));
+            var research = System.Text.Encoding.UTF8.GetBytes("Research snapshot v1");
+            var design = System.Text.Encoding.UTF8.GetBytes("Design notes v1");
+            var store = new JsonlQuarantinedDevelopmentGroupStore(journal);
+            var revision = store.CreateWithSupportingArtifacts("group-1", "revision-1", Candidate,
+                "fsm-serialization/v1", "HeadlessAi", "mandate-1", "task-1", "turn-1",
+                [new ReadOnlyMemory<byte>(research), new ReadOnlyMemory<byte>(design)],
+                Created, artifactStore);
+
+            Assert.Equal(2, revision.SupportingReferences.Count);
+            Assert.All(revision.SupportingReferences, reference =>
+                Assert.StartsWith("artifact:sha256:", reference, StringComparison.Ordinal));
+
+            store.Decide("group-1", revision.RevisionId, revision.Sha256,
+                revision.SupportingMaterialSha256, DevelopmentGroupReviewStatus.Approved,
+                "human:owner", "Reviewed exact candidate and retained supporting bytes.", Created.AddMinutes(1));
+
+            var reopened = new JsonlQuarantinedDevelopmentGroupStore(journal);
+            var bundle = reopened.GetApprovedReviewBundle("group-1", revision.RevisionId, artifactStore);
+            Assert.Equal(Candidate, bundle.Candidate.Bytes);
+            Assert.Equal(2, bundle.SupportingArtifacts.Count);
+            Assert.Contains(bundle.SupportingArtifacts.Values, bytes => bytes.SequenceEqual(research));
+            Assert.Contains(bundle.SupportingArtifacts.Values, bytes => bytes.SequenceEqual(design));
+        }
+        finally
+        {
+            if (Directory.Exists(root)) Directory.Delete(root, recursive: true);
+        }
+    }
+
+    [Fact]
+    public void MissingOrCorruptSupportingArtifactMakesApprovedBundleUnavailable()
+    {
+        var root = Path.Combine(Path.GetTempPath(), $"adp-artifacts-{Guid.NewGuid():N}");
+        var journal = Path.Combine(root, "groups.jsonl");
+        try
+        {
+            var artifactStore = new FileSystemQuarantinedSupportingArtifactStore(Path.Combine(root, "objects"));
+            var research = System.Text.Encoding.UTF8.GetBytes("Immutable research");
+            var store = new JsonlQuarantinedDevelopmentGroupStore(journal);
+            var revision = store.CreateWithSupportingArtifacts("group-1", "revision-1", Candidate,
+                "fsm-serialization/v1", "HeadlessAi", "mandate-1", "task-1", "turn-1",
+                [new ReadOnlyMemory<byte>(research)], Created, artifactStore);
+            store.Decide("group-1", revision.RevisionId, revision.Sha256,
+                revision.SupportingMaterialSha256, DevelopmentGroupReviewStatus.Approved,
+                "human:owner", "Reviewed.", Created.AddMinutes(1));
+
+            var digest = revision.SupportingReferences.Single()["artifact:sha256:".Length..];
+            var objectPath = Path.Combine(Path.Combine(root, "objects"), digest[..2], digest[2..]);
+            File.WriteAllBytes(objectPath, [1, 2, 3]);
+
+            var reopened = new JsonlQuarantinedDevelopmentGroupStore(journal);
+            Assert.Throws<InvalidDataException>(() =>
+                reopened.GetApprovedReviewBundle("group-1", revision.RevisionId, artifactStore));
+        }
+        finally
+        {
+            if (Directory.Exists(root)) Directory.Delete(root, recursive: true);
+        }
+    }
+
 }
