@@ -46,6 +46,43 @@ public sealed class JsonlQuarantinedDevelopmentGroupStore
         }
     }
 
+    /// <summary>
+    /// Creates a revision whose supporting materials are first retained as immutable,
+    /// content-addressed objects. Their digests become part of the revision review digest.
+    /// </summary>
+    public DevelopmentGroupRevision CreateWithSupportingArtifacts(
+        string groupId, string revisionId, ReadOnlySpan<byte> serializedBytes,
+        string serializationFormat, string producer, string mandateId, string taskId,
+        string turnId, IEnumerable<ReadOnlyMemory<byte>> supportingArtifacts,
+        DateTimeOffset createdAt, IQuarantinedSupportingArtifactStore artifactStore)
+    {
+        ArgumentNullException.ThrowIfNull(supportingArtifacts);
+        ArgumentNullException.ThrowIfNull(artifactStore);
+        var references = supportingArtifacts.Select(bytes =>
+            "artifact:sha256:" + artifactStore.Put(bytes.Span))
+            .Distinct(StringComparer.Ordinal).OrderBy(x => x, StringComparer.Ordinal).ToArray();
+        return Create(groupId, revisionId, serializedBytes, serializationFormat, producer,
+            mandateId, taskId, turnId, references, createdAt);
+    }
+
+    /// <summary>
+    /// Adds a new immutable revision with retained, content-addressed supporting materials.
+    /// </summary>
+    public DevelopmentGroupRevision AddRevisionWithSupportingArtifacts(
+        string groupId, string revisionId, ReadOnlySpan<byte> serializedBytes,
+        string serializationFormat, string producer, string mandateId, string taskId,
+        string turnId, IEnumerable<ReadOnlyMemory<byte>> supportingArtifacts,
+        DateTimeOffset createdAt, IQuarantinedSupportingArtifactStore artifactStore)
+    {
+        ArgumentNullException.ThrowIfNull(supportingArtifacts);
+        ArgumentNullException.ThrowIfNull(artifactStore);
+        var references = supportingArtifacts.Select(bytes =>
+            "artifact:sha256:" + artifactStore.Put(bytes.Span))
+            .Distinct(StringComparer.Ordinal).OrderBy(x => x, StringComparer.Ordinal).ToArray();
+        return AddRevision(groupId, revisionId, serializedBytes, serializationFormat, producer,
+            mandateId, taskId, turnId, references, createdAt);
+    }
+
     public DevelopmentGroupRevision AddRevision(
         string groupId, string revisionId, ReadOnlySpan<byte> serializedBytes,
         string serializationFormat, string producer, string mandateId, string taskId,
@@ -120,6 +157,44 @@ public sealed class JsonlQuarantinedDevelopmentGroupStore
             VerifyRevision(revision);
             return new ApprovedDevelopmentGroupPayload(Clone(revision), decision, revision.SerializedBytes.ToArray());
         }
+    }
+
+    /// <summary>
+    /// Loads the exact approved candidate and every supporting artifact covered by
+    /// its review digest. Missing or corrupt artifacts fail closed.
+    /// </summary>
+    public ApprovedDevelopmentGroupReviewBundle GetApprovedReviewBundle(
+        string groupId, string revisionId, IQuarantinedSupportingArtifactStore artifactStore)
+    {
+        ArgumentNullException.ThrowIfNull(artifactStore);
+        var candidate = GetApprovedPayload(groupId, revisionId);
+        var artifacts = new Dictionary<string, byte[]>(StringComparer.Ordinal);
+        foreach (var reference in candidate.Revision.SupportingReferences)
+        {
+            const string prefix = "artifact:sha256:";
+            if (!reference.StartsWith(prefix, StringComparison.Ordinal))
+                throw new InvalidDataException("The approved review revision contains a non-content-addressed supporting reference.");
+            var digest = reference[prefix.Length..];
+            if (digest.Length != 64 || digest.Any(c => !Uri.IsHexDigit(c)))
+                throw new InvalidDataException("The approved review revision contains an invalid supporting artifact digest.");
+            artifacts.Add(digest, artifactStore.Get(digest));
+        }
+
+        // Re-read the journal snapshot after artifact retrieval so a concurrent
+        // revision cannot cause a stale bundle to be returned as current.
+        lock (_gate)
+        {
+            var current = GetSnapshot(groupId);
+            if (current.Latest.RevisionId != revisionId ||
+                !current.Decisions.Any(x => x.RevisionId == revisionId &&
+                    x.Status == DevelopmentGroupReviewStatus.Approved &&
+                    FixedEquals(x.RevisionSha256, candidate.Revision.Sha256) &&
+                    FixedEquals(x.SupportingMaterialSha256, candidate.Revision.SupportingMaterialSha256)))
+                throw new InvalidOperationException("The approved review revision changed while its bundle was being loaded.");
+        }
+
+        return new ApprovedDevelopmentGroupReviewBundle(candidate,
+            new System.Collections.ObjectModel.ReadOnlyDictionary<string, byte[]>(artifacts));
     }
 
     public DevelopmentGroupMaterializationOutcome RecordMaterializationOutcome(
