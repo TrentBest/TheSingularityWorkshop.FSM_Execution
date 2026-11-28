@@ -89,4 +89,11 @@ The current implementation protects concurrent calls made through one store inst
 
 Supporting-reference metadata is currently retained and digest-bound, but the referenced research/document bytes are not copied into this journal. A production review store must retain those artifacts in immutable content-addressed storage (or package them inside the opaque serialized group payload) and verify their digests before presenting the review bundle. A URI or reference string alone is not proof that the supporting material remains available or unchanged.
 
+
+The journal validator also treats review and materialization records as untrusted persisted input: replay validates the decision enum, exact SHA-256 encodings, approver/reason bounds, outcome-code/detail bounds, and non-default timestamps before applying either event. Revision creation and replay share the same metadata/reference validation rules. These checks protect the audit log from malformed records; they do not authenticate an approver by themselves—the authenticated host boundary remains responsible for establishing the identity before calling the store.
+
+### Supporting-artifact store — still required
+
+Before this can serve as a production review bundle, supporting references must resolve to retained immutable bytes, not merely strings. The next storage contract should be content-addressed (SHA-256 as identity), write-once, and digest-verified on both insertion and retrieval. A group revision must bind the sorted set of supporting artifact digests into its review digest; the review UI must render the exact retained bytes/versions that the approval covers. Missing or changed artifacts must make the group unavailable for review/materialization. Garbage collection must not remove artifacts referenced by any retained revision or review decision. This storage and retrieval integration is not implemented by the current JSONL journal.
+
 These are explicit implementation limits, not relaxations of the lifecycle invariants above. In particular, no host may interpret a recorded materialization success as active-work admission: the host must separately complete all current validation and admission gates.
