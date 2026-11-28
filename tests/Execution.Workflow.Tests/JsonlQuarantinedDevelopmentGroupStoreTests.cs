@@ -15,6 +15,40 @@ public sealed class JsonlQuarantinedDevelopmentGroupStoreTests
             ["research:sha256:abc", "docs:sha256:def"], Created);
 
     [Fact]
+    public void CandidatePayloadSizeLimitIsEnforcedBeforeJournalOrArtifactWrites()
+    {
+        var root = Path.Combine(Path.GetTempPath(), $"adp-quarantine-{Guid.NewGuid():N}");
+        var path = Path.Combine(root, "groups.jsonl");
+        try
+        {
+            var store = new JsonlQuarantinedDevelopmentGroupStore(path);
+            var oversized = new byte[16 * 1024 * 1024 + 1];
+            var artifactStore = new CountingArtifactStore();
+
+            Assert.Throws<ArgumentOutOfRangeException>(() => store.Create("group-1", "revision-1",
+                oversized, "fsm-serialization/v1", "HeadlessAi", "mandate-1", "task-1", "turn-1",
+                Array.Empty<string>(), Created));
+            Assert.Throws<ArgumentOutOfRangeException>(() => store.CreateWithSupportingArtifacts(
+                "group-1", "revision-1", oversized, "fsm-serialization/v1", "HeadlessAi",
+                "mandate-1", "task-1", "turn-1", [new ReadOnlyMemory<byte>([1, 2, 3])],
+                Created, artifactStore));
+            Assert.Equal(0, artifactStore.PutCount);
+            Assert.False(File.Exists(path));
+
+            var first = Create(store);
+            Assert.Throws<ArgumentOutOfRangeException>(() => store.AddRevision("group-1", "revision-2",
+                oversized, "fsm-serialization/v1", "HeadlessAi", "mandate-1", "task-1", "turn-2",
+                Array.Empty<string>(), Created.AddMinutes(1)));
+            Assert.Equal(1, store.Get("group-1").Revisions.Count);
+            Assert.Equal(first.RevisionId, store.Get("group-1").Latest.RevisionId);
+        }
+        finally
+        {
+            if (Directory.Exists(root)) Directory.Delete(root, recursive: true);
+        }
+    }
+
+    [Fact]
     public void OpaqueBytesRemainExactAndAreNotAvailableBeforeApproval()
     {
         var path = Path.Combine(Path.GetTempPath(), $"adp-quarantine-{Guid.NewGuid():N}.jsonl");
