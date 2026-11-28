@@ -79,3 +79,14 @@ They may share authenticated identity, decision audit, and GUI infrastructure, b
 - Only a successfully materialized and validated definition can be admitted to active Kanban.
 - Restart/replay preserves original bytes, revision chain, review decision, approver, and materialization outcome.
 - Quarantined candidates are excluded from actionable task-reserve counts.
+
+
+## Persistence implementation notes
+
+The current `JsonlQuarantinedDevelopmentGroupStore` is an append-only, single-process journal. It flushes each appended record to disk and validates sequence, ancestry, payload digest, supporting-reference digest, and decision/materialization binding during replay. It deliberately fails closed if a journal record is malformed or truncated; it does not silently discard a partial tail or attempt automatic repair.
+
+The current implementation protects concurrent calls made through one store instance. It does **not** provide a cross-process writer lease or file lock. The host must therefore enforce a single writer for a journal path until a durable cross-process lease/locking strategy is implemented. Multiple independently constructed store instances must not write the same journal concurrently.
+
+Supporting-reference metadata is currently retained and digest-bound, but the referenced research/document bytes are not copied into this journal. A production review store must retain those artifacts in immutable content-addressed storage (or package them inside the opaque serialized group payload) and verify their digests before presenting the review bundle. A URI or reference string alone is not proof that the supporting material remains available or unchanged.
+
+These are explicit implementation limits, not relaxations of the lifecycle invariants above. In particular, no host may interpret a recorded materialization success as active-work admission: the host must separately complete all current validation and admission gates.
