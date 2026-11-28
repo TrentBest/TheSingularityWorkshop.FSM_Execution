@@ -11,6 +11,7 @@ namespace TheSingularityWorkshop.Execution;
 public sealed class JsonlQuarantinedDevelopmentGroupStore
 {
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
+    private const int MaximumSerializedPayloadBytes = 16 * 1024 * 1024;
     private readonly object _gate = new();
     private readonly string _path;
     private readonly Dictionary<string, DevelopmentGroupSnapshot> _groups = new(StringComparer.Ordinal);
@@ -30,6 +31,7 @@ public sealed class JsonlQuarantinedDevelopmentGroupStore
         string serializationFormat, string producer, string mandateId, string taskId,
         string turnId, IEnumerable<string>? supportingReferences, DateTimeOffset createdAt)
     {
+        ValidateSerializedPayloadSize(serializedBytes.Length);
         var revision = DevelopmentGroupRevision.Create(groupId, revisionId, 1, null,
             serializedBytes.ToArray(), serializationFormat, producer, mandateId, taskId,
             turnId, supportingReferences, createdAt);
@@ -56,6 +58,7 @@ public sealed class JsonlQuarantinedDevelopmentGroupStore
         string turnId, IEnumerable<ReadOnlyMemory<byte>> supportingArtifacts,
         DateTimeOffset createdAt, IQuarantinedSupportingArtifactStore artifactStore)
     {
+        ValidateSerializedPayloadSize(serializedBytes.Length);
         var references = StoreSupportingArtifacts(supportingArtifacts, artifactStore);
         return Create(groupId, revisionId, serializedBytes, serializationFormat, producer,
             mandateId, taskId, turnId, references, createdAt);
@@ -70,6 +73,7 @@ public sealed class JsonlQuarantinedDevelopmentGroupStore
         string turnId, IEnumerable<ReadOnlyMemory<byte>> supportingArtifacts,
         DateTimeOffset createdAt, IQuarantinedSupportingArtifactStore artifactStore)
     {
+        ValidateSerializedPayloadSize(serializedBytes.Length);
         var references = StoreSupportingArtifacts(supportingArtifacts, artifactStore);
         return AddRevision(groupId, revisionId, serializedBytes, serializationFormat, producer,
             mandateId, taskId, turnId, references, createdAt);
@@ -80,6 +84,7 @@ public sealed class JsonlQuarantinedDevelopmentGroupStore
         string serializationFormat, string producer, string mandateId, string taskId,
         string turnId, IEnumerable<string>? supportingReferences, DateTimeOffset createdAt)
     {
+        ValidateSerializedPayloadSize(serializedBytes.Length);
         lock (_gate)
         {
             var current = GetSnapshot(groupId);
@@ -377,6 +382,7 @@ public sealed class JsonlQuarantinedDevelopmentGroupStore
 
     private static void ValidateRevision(DevelopmentGroupRevision revision)
     {
+        ValidateSerializedPayloadSizeForStoredRecord(revision.SerializedBytes?.Length ?? -1);
         ValidateText(revision.GroupId, nameof(revision.GroupId), 128);
         ValidateText(revision.RevisionId, nameof(revision.RevisionId), 128);
         ValidateText(revision.SerializationFormat, nameof(revision.SerializationFormat), 128);
@@ -419,6 +425,20 @@ public sealed class JsonlQuarantinedDevelopmentGroupStore
         ValidateText(outcome.Detail, nameof(outcome.Detail), 2048);
         if (outcome.OccurredAt == default)
             throw new ArgumentException("Materialization outcome timestamp is invalid.");
+    }
+
+    private static void ValidateSerializedPayloadSize(int byteLength)
+    {
+        if (byteLength < 0 || byteLength > MaximumSerializedPayloadBytes)
+            throw new ArgumentOutOfRangeException(nameof(byteLength),
+                $"A serialized development-group candidate may not exceed {MaximumSerializedPayloadBytes} bytes.");
+    }
+
+    private static void ValidateSerializedPayloadSizeForStoredRecord(int byteLength)
+    {
+        if (byteLength < 0 || byteLength > MaximumSerializedPayloadBytes)
+            throw new ArgumentException(
+                $"A serialized development-group candidate may not exceed {MaximumSerializedPayloadBytes} bytes.");
     }
 
     private static void ValidateHash(string value, string name)
