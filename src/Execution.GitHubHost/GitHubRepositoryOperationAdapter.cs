@@ -76,6 +76,7 @@ public sealed class GitHubRepositoryOperationAdapter : IRepositoryOperationAdapt
     private readonly IGitHubRepositoryStagingStore _stagingStore;
     private readonly Func<DateTimeOffset> _clock;
     private readonly IAgentOnboardingAdmissionVerifier? _admissionVerifier;
+    private readonly ICandidateIntroductionApprovalConsumer? _introductionApprovalConsumer;
 
     public GitHubRepositoryOperationAdapter(
         HttpClient httpClient,
@@ -83,7 +84,8 @@ public sealed class GitHubRepositoryOperationAdapter : IRepositoryOperationAdapt
         GitHubRepositoryOperationPolicy policy,
         IGitHubRepositoryStagingStore stagingStore,
         Func<DateTimeOffset>? clock = null,
-        IAgentOnboardingAdmissionVerifier? admissionVerifier = null)
+        IAgentOnboardingAdmissionVerifier? admissionVerifier = null,
+        ICandidateIntroductionApprovalConsumer? introductionApprovalConsumer = null)
     {
         _httpClient = httpClient ?? throw new ArgumentNullException(nameof(httpClient));
         _tokens = tokens ?? throw new ArgumentNullException(nameof(tokens));
@@ -91,6 +93,7 @@ public sealed class GitHubRepositoryOperationAdapter : IRepositoryOperationAdapt
         _stagingStore = stagingStore ?? throw new ArgumentNullException(nameof(stagingStore));
         _clock = clock ?? (() => DateTimeOffset.UtcNow);
         _admissionVerifier = admissionVerifier;
+        _introductionApprovalConsumer = introductionApprovalConsumer;
         if (_httpClient.DefaultRequestHeaders.Authorization is not null)
             throw new ArgumentException("The GitHub API client must not carry ambient Authorization headers.", nameof(httpClient));
         if (_httpClient.BaseAddress is null ||
@@ -215,6 +218,38 @@ public sealed class GitHubRepositoryOperationAdapter : IRepositoryOperationAdapt
         var staged = _stagingStore.FreezeBatch(operation.Repository, operation.Branch, operation.CandidateSha);
         if (staged.Count == 0)
             throw new InvalidOperationException("No staged file changes exist for this exact candidate SHA.");
+        if (staged.Any(entry =>
+                !string.Equals(entry.Repository, operation.Repository, StringComparison.OrdinalIgnoreCase) ||
+                !string.Equals(entry.Branch, operation.Branch, StringComparison.Ordinal) ||
+                !string.Equals(entry.CandidateSha, operation.CandidateSha, StringComparison.OrdinalIgnoreCase)))
+            throw new InvalidDataException("The frozen staging batch contains an entry outside the exact candidate identity.");
+        if (staged.Select(entry => entry.Path).Distinct(StringComparer.Ordinal).Count() != staged.Count)
+            throw new InvalidDataException("The frozen staging batch contains duplicate paths.");
+
+        // Confirm the isolated branch is still at the exact authorized base before consuming
+        // the one-shot receipt. The host consumer atomically authenticates and consumes the
+        // receipt against this complete frozen manifest; a missing consumer fails closed.
+        await DemandCandidateTipAsync(operation.Repository, operation.Branch,
+            operation.CandidateSha, token, cancellationToken).ConfigureAwait(false);
+        var files = staged.OrderBy(entry => entry.Path, StringComparer.Ordinal)
+            .Select(entry => new CandidateIntroductionFile(entry.Path, entry.ContentSha256.ToLowerInvariant()))
+            .ToArray();
+        var manifestCanonical = JsonSerializer.Serialize(files.Select(file =>
+            new { path = file.Path, contentSha256 = file.ContentSha256 }).ToArray());
+        var manifestDigest = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(manifestCanonical))).ToLowerInvariant();
+        var approvalRequest = new CandidateIntroductionApprovalRequest(
+            operation.TaskId, operation.Repository, operation.CandidateSha, operation.Branch,
+            CandidateIntroductionApprovalRequest.IntroduceOperation, manifestDigest, files);
+        var approvalConsumer = _introductionApprovalConsumer ?? throw new UnauthorizedAccessException(
+            "A trusted one-shot candidate-introduction approval consumer is required before source can be introduced.");
+        var consumedApproval = await approvalConsumer.ConsumeAsync(approvalRequest, cancellationToken)
+            .ConfigureAwait(false);
+        if (consumedApproval is null ||
+            string.IsNullOrWhiteSpace(consumedApproval.ReceiptId) ||
+            string.IsNullOrWhiteSpace(consumedApproval.CandidateId) ||
+            !string.Equals(consumedApproval.RequestDigest, approvalRequest.ComputeRequestDigest(), StringComparison.Ordinal) ||
+            consumedApproval.ConsumedAt == default)
+            throw new UnauthorizedAccessException("The trusted host did not return a valid consumption proof bound to this candidate manifest.");
 
         using var baseResponse = await SendAsync(HttpMethod.Get,
             $"repos/{operation.Repository}/git/commits/{operation.CandidateSha}",
@@ -246,8 +281,11 @@ public sealed class GitHubRepositoryOperationAdapter : IRepositoryOperationAdapt
             $"repos/{operation.Repository}/git/commits", token, commitBody, cancellationToken).ConfigureAwait(false);
         var commit = await ReadJsonAsync<GitCommitResponse>(commitResponse!, cancellationToken).ConfigureAwait(false);
         RequireSha(commit.Sha, nameof(commit.Sha));
-        return await AdvanceAndVerifyCandidateRefAsync(
+        var introduced = await AdvanceAndVerifyCandidateRefAsync(
             operation, commit.Sha, tree.Sha, token, cancellationToken).ConfigureAwait(false);
+        await approvalConsumer.RecordOutcomeAsync(consumedApproval, commit.Sha, cancellationToken)
+            .ConfigureAwait(false);
+        return introduced;
     }
 
     private async ValueTask<RepositoryOperationResult> AdvanceAndVerifyCandidateRefAsync(
@@ -293,13 +331,10 @@ public sealed class GitHubRepositoryOperationAdapter : IRepositoryOperationAdapt
                     token, cancellationToken).ConfigureAwait(false);
             if (!string.Equals(current.Object?.Sha, operation.CandidateSha, StringComparison.OrdinalIgnoreCase))
                 throw new InvalidOperationException("Candidate ref update outcome is ambiguous and the branch no longer has the authorized parent.");
-            await VerifyAdmissionAsync(operation, cancellationToken).ConfigureAwait(false);
-            using var retryResponse = await SendAsync(HttpMethod.Patch,
-                $"repos/{operation.Repository}/git/refs/{Uri.EscapeDataString(lookupRef)}",
-                token, updateBody, cancellationToken).ConfigureAwait(false);
-            var retried = await ReadJsonAsync<GitRefResponse>(retryResponse!, cancellationToken).ConfigureAwait(false);
-            if (!string.Equals(retried.Object?.Sha, commitSha, StringComparison.OrdinalIgnoreCase))
-                throw new InvalidDataException("GitHub did not confirm the retried candidate ref update.");
+            // The one-shot approval is already consumed. Never replay the ref mutation after
+            // an indeterminate transport outcome, even when the branch still appears unchanged.
+            throw new InvalidOperationException(
+                "Candidate ref update outcome is indeterminate; approval remains consumed and manual reconciliation is required.");
         }
 
         return await VerifyCommittedCandidateAsync(operation, branchRef, commitSha, treeSha,
