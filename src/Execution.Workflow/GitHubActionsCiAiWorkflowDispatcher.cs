@@ -56,12 +56,10 @@ public sealed class GitHubActionsCiAiWorkflowDispatcher : ICiAiWorkflowDispatche
         ArgumentNullException.ThrowIfNull(mapping);
         mapping.Validate();
 
-        var expectedArtifactName = _profile.TestArtifactNameForDispatch(1);
+        var expectedArtifactName = _profile.TestArtifactNameTemplate;
         if (!string.Equals(mapping.WorkflowPath, _profile.WorkflowPath, StringComparison.Ordinal) ||
             !string.Equals(mapping.JobKey, _profile.RequiredJobKey, StringComparison.Ordinal) ||
             !string.Equals(mapping.JobName, _profile.RequiredJobName, StringComparison.Ordinal) ||
-            !string.Equals(mapping.ResolutionStepName, _profile.ResolutionStepName, StringComparison.Ordinal) ||
-            !string.Equals(mapping.VerificationStepName, _profile.VerificationStepName, StringComparison.Ordinal) ||
             !string.Equals(mapping.SourceArtifactName, expectedArtifactName, StringComparison.Ordinal) ||
             !string.Equals(mapping.TrustedWorkflowRef, _protectedWorkflowRef, StringComparison.Ordinal) ||
             string.IsNullOrWhiteSpace(mapping.TrustedEventSha) ||
