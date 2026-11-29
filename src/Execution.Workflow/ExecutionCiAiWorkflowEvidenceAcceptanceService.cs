@@ -236,7 +236,7 @@ public static class ExecutionCiAiWorkflowEvidenceAcceptanceService
             mapping.CandidateRef,
             mapping.CandidateSha,
             runBinding.Event,
-            mapping.TrustedWorkflowRef,
+            mapping.CandidateRef,
             expectedEventSha,
             independentlyObservedRun.Run,
             independentlyObservedProvenance,
