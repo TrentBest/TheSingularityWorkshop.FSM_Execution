@@ -13,6 +13,7 @@
     "feature/adp-human-approval-queue",
     "feature/adp-human-approval-queue-dev",
     "feature/autonomous-development-status-projection",
+    "feature/ciai-capability-gate-reevaluation",
     "feature/dependency-admission-dormancy",
     "feature/execution-agent-onboarding-admission",
     "feature/execution-candidate-onboarding-repository-ops",
@@ -36,9 +37,9 @@
     "master",
     "work/explicit-workflow-timeouts"
   ],
-  "branch_count": 29,
+  "branch_count": 30,
   "status": "NON-COMPLIANT",
-  "evaluated_at": "2026-11-28T13:00:01Z",
-  "workflow_run": "https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/actions/runs/46147375981",
-  "triggering_commit": "afeb7515c06f7a99114df91e1f40e3d63e7466cb"
+  "evaluated_at": "2026-11-29T13:25:33Z",
+  "workflow_run": "https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/actions/runs/46267370050",
+  "triggering_commit": "323f471a0c04080dcd65e036dfb00629636fc81f"
 }
