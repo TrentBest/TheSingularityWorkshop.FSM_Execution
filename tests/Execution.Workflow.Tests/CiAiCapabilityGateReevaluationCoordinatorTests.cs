@@ -101,6 +101,15 @@ public sealed class CiAiCapabilityGateReevaluationCoordinatorTests
             Policies(), Now);
 
     [Fact]
+    public void HostPolicyRegistryRejectsDuplicateAndUnknownCapabilityGates()
+    {
+        var policy = new CiAiCapabilityGatePolicy(GateId, ProviderRepository, CapabilityVersion, true);
+        Assert.Throws<ArgumentException>(() =>
+            new CiAiCapabilityGatePolicyRegistry(new[] { policy, policy }));
+        Assert.Throws<KeyNotFoundException>(() => Policies().Resolve("unregistered.capability.v1"));
+    }
+
+    [Fact]
     public async Task PersistsProviderEvidenceBoundToDistinctConsumerRunBeforeReevaluation()
     {
         var files = Journals();
