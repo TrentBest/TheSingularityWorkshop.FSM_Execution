@@ -192,6 +192,37 @@ public sealed class CiAiCapabilityGateReevaluationCoordinatorTests
     }
 
     [Fact]
+    public async Task WaitingCanAdvanceWhenAProtectedProviderRunReplacesTheCandidateRun()
+    {
+        var files = Journals();
+        try
+        {
+            var sink = new RecordingSink();
+            var candidateObservation = Observation();
+            var candidateResult = await ObserveAsync(
+                files, new FixedObserver(candidateObservation), sink);
+
+            var protectedObservation = Observation(
+                CiAiCapabilityGateState.Satisfied, new string('d', 64),
+                ObservedAt.AddMinutes(1), protectedPush: true) with
+            {
+                ProviderSourceSha = new string('e', 40),
+                ProviderRunId = 67891
+            };
+            var protectedResult = await CiAiCapabilityGateReevaluationCoordinator.ObserveAsync(
+                files.Requests, files.Observations, new FixedObserver(protectedObservation), sink,
+                "request-1", GateId, ProviderRepository, CapabilityVersion, true,
+                Now.AddMinutes(1));
+
+            Assert.Equal(CiAiCapabilityGateReevaluationOutcome.RecordedAndReevaluated, candidateResult.Outcome);
+            Assert.Equal(CiAiCapabilityGateReevaluationOutcome.RecordedAndReevaluated, protectedResult.Outcome);
+            Assert.Equal(CiAiCapabilityGateState.Satisfied, protectedResult.Observation.State);
+            Assert.Equal(67891, Assert.Single(sink.Events.Where(item => item.State == CiAiCapabilityGateState.Satisfied)).ProviderRunId);
+        }
+        finally { Cleanup(files.RequestPath, files.ObservationPath); }
+    }
+
+    [Fact]
     public async Task UnboundRequestCannotBeObservedOrReevaluated()
     {
         var files = Journals(bind: false);
@@ -222,7 +253,11 @@ public sealed class CiAiCapabilityGateReevaluationCoordinatorTests
             Assert.Equal(CiAiCapabilityGateJournalOutcome.Appended, files.Observations.Record(satisfied));
 
             var contradictory = Observation(CiAiCapabilityGateState.Blocked,
-                new string('e', 64), ObservedAt.AddMinutes(2), protectedPush: true);
+                new string('e', 64), ObservedAt.AddMinutes(2), protectedPush: true) with
+            {
+                ProviderSourceSha = new string('e', 40),
+                ProviderRunId = 67891
+            };
             Assert.Equal(CiAiCapabilityGateJournalOutcome.Conflict, files.Observations.Record(contradictory));
             Assert.Equal(satisfied, files.Observations.Get("request-1", GateId));
         }
