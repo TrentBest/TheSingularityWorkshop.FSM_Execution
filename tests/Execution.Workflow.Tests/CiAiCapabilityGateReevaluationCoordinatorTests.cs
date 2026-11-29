@@ -5,11 +5,13 @@ namespace Execution.Workflow.Tests;
 
 public sealed class CiAiCapabilityGateReevaluationCoordinatorTests
 {
-    private static readonly DateTimeOffset Created =
-        new(2026, 11, 28, 0, 0, 0, TimeSpan.Zero);
+    private static readonly DateTimeOffset Created = new(2026, 11, 28, 0, 0, 0, TimeSpan.Zero);
     private static readonly DateTimeOffset BoundAt = Created.AddMinutes(1);
     private static readonly DateTimeOffset ObservedAt = Created.AddMinutes(2);
     private static readonly DateTimeOffset Now = Created.AddMinutes(3);
+    private const string GateId = "physics.kinematics.prescribed-motion.v1";
+    private const string ProviderRepository = "TrentBest/TheSingularityWorkshop.Physics";
+    private const string CapabilityVersion = "0.1.0-alpha.1";
 
     private static CiAiRequestTaskMapping Mapping() =>
         new(1, "request-1", "operation-1", "idempotency-1", "task-1", "correlation-1",
@@ -28,13 +30,17 @@ public sealed class CiAiCapabilityGateReevaluationCoordinatorTests
     private static CiAiCapabilityGateObservation Observation(
         CiAiCapabilityGateState state = CiAiCapabilityGateState.Waiting,
         string digest = null!,
-        DateTimeOffset? observedAt = null) =>
+        DateTimeOffset? observedAt = null,
+        bool protectedPush = false) =>
         new(1, "request-1", "operation-1", "TrentBest/TheSingularityWorkshop.Execution",
-            "physics.kinematics.prescribed-motion.v1", 12345, 1, new string('a', 40),
-            state, digest ?? new string('c', 64), state == CiAiCapabilityGateState.Waiting ? "evidence-pending" : null,
+            GateId, 12345, 1, new string('a', 40),
+            ProviderRepository, new string('f', 40), 67890, 1, CapabilityVersion,
+            protectedPush, state, digest ?? new string('c', 64),
+            state == CiAiCapabilityGateState.Waiting ? "evidence-pending" : null,
             observedAt ?? ObservedAt);
 
-    private static (JsonlCiAiRequestTaskMappingJournal Requests, JsonlCiAiCapabilityGateObservationJournal Observations,
+    private static (JsonlCiAiRequestTaskMappingJournal Requests,
+        JsonlCiAiCapabilityGateObservationJournal Observations,
         string RequestPath, string ObservationPath) Journals(bool bind = true)
     {
         var requestPath = Path.Combine(Path.GetTempPath(), $"execution-ciai-request-{Guid.NewGuid():N}.jsonl");
@@ -51,8 +57,8 @@ public sealed class CiAiCapabilityGateReevaluationCoordinatorTests
         public int Calls { get; private set; }
 
         public Task<CiAiCapabilityGateObservation> ObserveAsync(
-            CiAiRequestTaskMapping mapping, CiAiDispatchRunBinding binding,
-            string gateId, CancellationToken cancellationToken)
+            CiAiRequestTaskMapping mapping, CiAiDispatchRunBinding binding, string gateId,
+            string providerRepository, string capabilityVersion, CancellationToken cancellationToken)
         {
             Calls++;
             return Task.FromResult(observation);
@@ -70,8 +76,19 @@ public sealed class CiAiCapabilityGateReevaluationCoordinatorTests
         }
     }
 
+    private static Task<CiAiCapabilityGateReevaluationResult> ObserveAsync(
+        (JsonlCiAiRequestTaskMappingJournal Requests,
+            JsonlCiAiCapabilityGateObservationJournal Observations,
+            string RequestPath, string ObservationPath) files,
+        FixedObserver observer,
+        RecordingSink sink,
+        bool requireProtectedPush = true) =>
+        CiAiCapabilityGateReevaluationCoordinator.ObserveAsync(
+            files.Requests, files.Observations, observer, sink, "request-1", GateId,
+            ProviderRepository, CapabilityVersion, requireProtectedPush, Now);
+
     [Fact]
-    public async Task PersistsExactVerifiedObservationBeforeCompositeReevaluation()
+    public async Task PersistsProviderEvidenceBoundToDistinctConsumerRunBeforeReevaluation()
     {
         var files = Journals();
         try
@@ -79,23 +96,23 @@ public sealed class CiAiCapabilityGateReevaluationCoordinatorTests
             var observer = new FixedObserver(Observation());
             var sink = new RecordingSink();
 
-            var result = await CiAiCapabilityGateReevaluationCoordinator.ObserveAsync(
-                files.Requests, files.Observations, observer, sink, "request-1",
-                "physics.kinematics.prescribed-motion.v1", Now);
+            var result = await ObserveAsync(files, observer, sink);
 
             Assert.Equal(CiAiCapabilityGateReevaluationOutcome.RecordedAndReevaluated, result.Outcome);
-            Assert.Equal(Observation(), files.Observations.Get("request-1", "physics.kinematics.prescribed-motion.v1"));
+            Assert.Equal(Observation(), files.Observations.Get("request-1", GateId));
             var reevaluation = Assert.Single(sink.Events);
             Assert.Equal("task-1", reevaluation.TaskId);
             Assert.Equal("correlation-1", reevaluation.CorrelationId);
+            Assert.Equal("TrentBest/TheSingularityWorkshop.Execution", reevaluation.ConsumerRepository);
+            Assert.Equal(new string('a', 40), reevaluation.CandidateSha);
+            Assert.Equal(12345, reevaluation.ConsumerRunId);
+            Assert.Equal(ProviderRepository, reevaluation.ProviderRepository);
+            Assert.Equal(new string('f', 40), reevaluation.ProviderSourceSha);
+            Assert.Equal(67890, reevaluation.ProviderRunId);
             Assert.Equal(CiAiCapabilityGateState.Waiting, reevaluation.State);
             Assert.Equal(64, reevaluation.TransitionId.Length);
         }
-        finally
-        {
-            if (File.Exists(files.RequestPath)) File.Delete(files.RequestPath);
-            if (File.Exists(files.ObservationPath)) File.Delete(files.ObservationPath);
-        }
+        finally { Cleanup(files.RequestPath, files.ObservationPath); }
     }
 
     [Fact]
@@ -107,47 +124,71 @@ public sealed class CiAiCapabilityGateReevaluationCoordinatorTests
             var observer = new FixedObserver(Observation());
             var sink = new RecordingSink();
 
-            var first = await CiAiCapabilityGateReevaluationCoordinator.ObserveAsync(
-                files.Requests, files.Observations, observer, sink, "request-1",
-                "physics.kinematics.prescribed-motion.v1", Now);
-            var replay = await CiAiCapabilityGateReevaluationCoordinator.ObserveAsync(
-                files.Requests, files.Observations, observer, sink, "request-1",
-                "physics.kinematics.prescribed-motion.v1", Now);
+            var first = await ObserveAsync(files, observer, sink);
+            var replay = await ObserveAsync(files, observer, sink);
 
             Assert.Equal(CiAiCapabilityGateReevaluationOutcome.RecordedAndReevaluated, first.Outcome);
             Assert.Equal(CiAiCapabilityGateReevaluationOutcome.DuplicateReevaluated, replay.Outcome);
             Assert.Equal(2, sink.Events.Count);
             Assert.Equal(sink.Events[0].TransitionId, sink.Events[1].TransitionId);
         }
-        finally
-        {
-            if (File.Exists(files.RequestPath)) File.Delete(files.RequestPath);
-            if (File.Exists(files.ObservationPath)) File.Delete(files.ObservationPath);
-        }
+        finally { Cleanup(files.RequestPath, files.ObservationPath); }
     }
 
     [Fact]
-    public async Task MismatchedCandidateShaCannotReachJournalOrSink()
+    public async Task MismatchedConsumerCandidateCannotReachJournalOrSink()
     {
         var files = Journals();
         try
         {
             var invalid = Observation() with { CandidateSha = new string('d', 40) };
+            var observer = new FixedObserver(invalid);
             var sink = new RecordingSink();
 
-            await Assert.ThrowsAsync<InvalidOperationException>(() =>
-                CiAiCapabilityGateReevaluationCoordinator.ObserveAsync(
-                    files.Requests, files.Observations, new FixedObserver(invalid), sink,
-                    "request-1", "physics.kinematics.prescribed-motion.v1", Now));
+            await Assert.ThrowsAsync<InvalidOperationException>(() => ObserveAsync(files, observer, sink));
 
-            Assert.Null(files.Observations.Get("request-1", "physics.kinematics.prescribed-motion.v1"));
+            Assert.Null(files.Observations.Get("request-1", GateId));
             Assert.Empty(sink.Events);
         }
-        finally
+        finally { Cleanup(files.RequestPath, files.ObservationPath); }
+    }
+
+    [Fact]
+    public async Task ProviderIdentityAndVersionMustMatchRegisteredGatePolicy()
+    {
+        var files = Journals();
+        try
         {
-            if (File.Exists(files.RequestPath)) File.Delete(files.RequestPath);
-            if (File.Exists(files.ObservationPath)) File.Delete(files.ObservationPath);
+            var invalid = Observation() with { ProviderRepository = "TrentBest/UntrustedRepo" };
+            var observer = new FixedObserver(invalid);
+            var sink = new RecordingSink();
+
+            await Assert.ThrowsAsync<InvalidOperationException>(() => ObserveAsync(files, observer, sink));
+
+            Assert.Null(files.Observations.Get("request-1", GateId));
+            Assert.Empty(sink.Events);
         }
+        finally { Cleanup(files.RequestPath, files.ObservationPath); }
+    }
+
+    [Fact]
+    public async Task CandidateOnlyPhysicsEvidenceRemainsWaitingForProtectedDependencyGate()
+    {
+        var files = Journals();
+        try
+        {
+            var candidateSatisfied = Observation(CiAiCapabilityGateState.Satisfied,
+                new string('d', 64), protectedPush: false);
+            var observer = new FixedObserver(candidateSatisfied);
+            var sink = new RecordingSink();
+
+            var result = await ObserveAsync(files, observer, sink, requireProtectedPush: true);
+
+            Assert.Equal(CiAiCapabilityGateState.Waiting, result.Observation.State);
+            Assert.Equal("devcap.protected-push-evidence-required", result.Observation.ReasonCode);
+            Assert.Equal(CiAiCapabilityGateState.Waiting, Assert.Single(sink.Events).State);
+        }
+        finally { Cleanup(files.RequestPath, files.ObservationPath); }
     }
 
     [Fact]
@@ -159,43 +200,38 @@ public sealed class CiAiCapabilityGateReevaluationCoordinatorTests
             var observer = new FixedObserver(Observation());
             var sink = new RecordingSink();
 
-            await Assert.ThrowsAsync<InvalidOperationException>(() =>
-                CiAiCapabilityGateReevaluationCoordinator.ObserveAsync(
-                    files.Requests, files.Observations, observer, sink,
-                    "request-1", "physics.kinematics.prescribed-motion.v1", Now));
+            await Assert.ThrowsAsync<InvalidOperationException>(() => ObserveAsync(files, observer, sink));
 
             Assert.Equal(0, observer.Calls);
             Assert.Empty(sink.Events);
         }
-        finally
-        {
-            if (File.Exists(files.RequestPath)) File.Delete(files.RequestPath);
-            if (File.Exists(files.ObservationPath)) File.Delete(files.ObservationPath);
-        }
+        finally { Cleanup(files.RequestPath, files.ObservationPath); }
     }
 
     [Fact]
-    public async Task WaitingMayAdvanceToSatisfiedButTerminalVerdictCannotChange()
+    public void WaitingMayAdvanceToProtectedSatisfiedButTerminalVerdictCannotChange()
     {
         var files = Journals();
         try
         {
-            var waiting = Observation();
-            Assert.Equal(CiAiCapabilityGateJournalOutcome.Appended, files.Observations.Record(waiting));
+            Assert.Equal(CiAiCapabilityGateJournalOutcome.Appended,
+                files.Observations.Record(Observation()));
 
-            var satisfied = Observation(CiAiCapabilityGateState.Satisfied, new string('d', 64),
-                ObservedAt.AddMinutes(1));
+            var satisfied = Observation(CiAiCapabilityGateState.Satisfied,
+                new string('d', 64), ObservedAt.AddMinutes(1), protectedPush: true);
             Assert.Equal(CiAiCapabilityGateJournalOutcome.Appended, files.Observations.Record(satisfied));
 
-            var contradictory = Observation(CiAiCapabilityGateState.Blocked, new string('e', 64),
-                ObservedAt.AddMinutes(2));
+            var contradictory = Observation(CiAiCapabilityGateState.Blocked,
+                new string('e', 64), ObservedAt.AddMinutes(2), protectedPush: true);
             Assert.Equal(CiAiCapabilityGateJournalOutcome.Conflict, files.Observations.Record(contradictory));
-            Assert.Equal(satisfied, files.Observations.Get("request-1", "physics.kinematics.prescribed-motion.v1"));
+            Assert.Equal(satisfied, files.Observations.Get("request-1", GateId));
         }
-        finally
-        {
-            if (File.Exists(files.RequestPath)) File.Delete(files.RequestPath);
-            if (File.Exists(files.ObservationPath)) File.Delete(files.ObservationPath);
-        }
+        finally { Cleanup(files.RequestPath, files.ObservationPath); }
+    }
+
+    private static void Cleanup(string requestPath, string observationPath)
+    {
+        if (File.Exists(requestPath)) File.Delete(requestPath);
+        if (File.Exists(observationPath)) File.Delete(observationPath);
     }
 }
