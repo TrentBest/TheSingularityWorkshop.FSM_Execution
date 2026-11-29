@@ -92,7 +92,7 @@ public sealed class CiAiCapabilityGateReevaluationCoordinatorTests
             JsonlCiAiCapabilityGateObservationJournal Observations,
             string RequestPath, string ObservationPath) files,
         FixedObserver observer,
-        RecordingSink sink,
+        ICiAiGateReevaluationSink sink,
         bool requireProtectedPush = true) =>
         CiAiCapabilityGateReevaluationCoordinator.ObserveAsync(
             files.Requests, files.Observations, observer, sink, "request-1", GateId,
