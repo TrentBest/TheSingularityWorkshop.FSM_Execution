@@ -8,6 +8,9 @@ namespace Execution.Workflow.Tests;
 
 public sealed class CiAiArtifactNoticeIngressTests
 {
+    private const string CapabilityId = "workflow-evidence";
+    private const string CapabilityVersion = "1";
+
     private static readonly DateTimeOffset Created =
         new(2026, 10, 31, 0, 0, 0, TimeSpan.Zero);
 
@@ -29,9 +32,7 @@ public sealed class CiAiArtifactNoticeIngressTests
             "https://ciai.example.test/api/v1/integrations/ciai/artifact-receipts",
             "ciai-ack-profile", Created, Created.AddHours(2));
 
-    private static string ArtifactIdempotencyKey() =>
-        new CiAiArtifactDeliveryIdentity("request-1", "operation-1", "idempotency-1")
-            .DeriveIdempotencyKey(CiWorkflowEvidenceExecutionNoticeEnqueuer.CapabilityId);
+    private static string ArtifactIdempotencyKey() => Mapping().IdempotencyKey;
 
     private static JsonlCiAiRequestTaskMappingJournal CreateMappings(string path)
     {
@@ -53,8 +54,8 @@ public sealed class CiAiArtifactNoticeIngressTests
             ["operationId"] = "operation-1",
             ["idempotencyKey"] = ArtifactIdempotencyKey(),
             ["providerRepository"] = Mapping().Repository,
-            ["capabilityId"] = CiWorkflowEvidenceExecutionNoticeEnqueuer.CapabilityId,
-            ["capabilityVersion"] = CiWorkflowEvidenceExecutionNoticeEnqueuer.CapabilityVersion,
+            ["capabilityId"] = CapabilityId,
+            ["capabilityVersion"] = CapabilityVersion,
             ["implementationRevision"] = Mapping().TrustedWorkflowSha,
             ["artifactId"] = "artifact-123",
             ["artifactVersion"] = "1",
