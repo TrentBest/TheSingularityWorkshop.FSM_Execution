@@ -20,9 +20,7 @@ public sealed class ExecutionCiAiDispatchRunObserverTests
         "results.trx",
         "GitHub Actions",
         "fsm-api-proof",
-        "Build, execute, and capture state evidence",
-        "Resolve candidate",
-        "Verify candidate checkout");
+        "Build, execute, and capture state evidence");
 
     [Fact]
     public void MarkerArchiveReaderAcceptsOneExactMarkerEntry()
@@ -105,7 +103,7 @@ public sealed class ExecutionCiAiDispatchRunObserverTests
             eventSha)
         {
             JobKey = Profile.RequiredJobKey,
-            SourceArtifactName = Profile.TestArtifactNameForDispatch(1)
+            SourceArtifactName = Profile.TestArtifactNameTemplate
         };
     }
 
