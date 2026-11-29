@@ -22,8 +22,31 @@ public sealed record CandidateIntroductionApprovalRequest(
 {
     public const string IntroduceOperation = "IntroduceToIsolatedFeatureBranch";
 
+    public static string ComputeManifestDigest(IReadOnlyList<CandidateIntroductionFile> files)
+    {
+        ArgumentNullException.ThrowIfNull(files);
+        if (files.Count is < 1 or > 128)
+            throw new ArgumentException("A candidate manifest must contain between 1 and 128 files.", nameof(files));
+        var ordered = files.OrderBy(file => file.Path, StringComparer.Ordinal).ToArray();
+        if (ordered.Select(file => file.Path).Distinct(StringComparer.Ordinal).Count() != ordered.Length)
+            throw new ArgumentException("A candidate manifest cannot contain duplicate paths.", nameof(files));
+        foreach (var file in ordered)
+        {
+            if (string.IsNullOrWhiteSpace(file.Path) || file.Path.Length > 512 ||
+                file.Path.StartsWith('/') || file.Path.Contains('\\\\') || file.Path.Contains(':') ||
+                file.Path.Any(char.IsControl) ||
+                file.Path.Split('/').Any(segment => segment.Length == 0 || segment is "." or "..") ||
+                file.ContentSha256 is not { Length: 64 } || !file.ContentSha256.All(Uri.IsHexDigit))
+                throw new ArgumentException("A candidate manifest entry is invalid.", nameof(files));
+        }
+        var canonical = JsonSerializer.Serialize(ordered.Select(file =>
+            new { path = file.Path, contentSha256 = file.ContentSha256.ToLowerInvariant() }).ToArray());
+        return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(canonical))).ToLowerInvariant();
+    }
+
     public string ComputeRequestDigest()
     {
+        ArgumentNullException.ThrowIfNull(Files);
         var canonical = JsonSerializer.Serialize(new
         {
             taskId = TaskId,
@@ -31,6 +54,7 @@ public sealed record CandidateIntroductionApprovalRequest(
             baseSha = BaseSha.ToLowerInvariant(),
             candidateBranch = CandidateBranch,
             operation = Operation,
+            manifestSha256 = ManifestSha256.ToLowerInvariant(),
             files = Files.OrderBy(file => file.Path, StringComparer.Ordinal)
                 .Select(file => new { path = file.Path, contentSha256 = file.ContentSha256.ToLowerInvariant() })
                 .ToArray()
