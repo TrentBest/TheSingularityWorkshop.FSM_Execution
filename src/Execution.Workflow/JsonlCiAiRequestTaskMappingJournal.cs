@@ -193,6 +193,25 @@ public sealed class JsonlCiAiRequestTaskMappingJournal
         }
     }
 
+    /// <summary>
+    /// Durably cancels a dispatch intent or an already-bound request. Cancellation is terminal:
+    /// later run binding and all callback resolution are rejected, including after journal replay.
+    /// </summary>
+    public CiAiRequestMappingAppendOutcome CancelDispatchIntent(string requestId)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(requestId);
+        lock (_gate)
+        {
+            if (!_latest.TryGetValue(requestId, out var current))
+                throw new KeyNotFoundException($"Unknown CI request '{requestId}'.");
+            if (current.Cancelled)
+                return CiAiRequestMappingAppendOutcome.Duplicate;
+
+            Append(current with { Cancelled = true });
+            return CiAiRequestMappingAppendOutcome.Appended;
+        }
+    }
+
     public CiAiRequestTaskMappingSnapshot Get(string requestId)
     {
         lock (_gate)
@@ -253,10 +272,13 @@ public sealed class JsonlCiAiRequestTaskMappingJournal
                     snapshot.RunBinding.ValidateAgainst(snapshot.Mapping);
                 if (_latest.TryGetValue(snapshot.Mapping.RequestId, out var previous))
                 {
-                    if (previous.Cancelled || previous.RunBinding is not null ||
-                        snapshot.Mapping != previous.Mapping ||
-                        (snapshot.RunBinding is null && !snapshot.Cancelled) ||
-                        (snapshot.RunBinding is not null && snapshot.Cancelled))
+                    var sameRunBinding = previous.RunBinding == snapshot.RunBinding;
+                    var validRunBindingTransition = previous.RunBinding is null &&
+                        snapshot.RunBinding is not null && !snapshot.Cancelled;
+                    var validCancellationTransition = !previous.Cancelled &&
+                        snapshot.Cancelled && sameRunBinding;
+                    if (previous.Cancelled || snapshot.Mapping != previous.Mapping ||
+                        (!validRunBindingTransition && !validCancellationTransition))
                         throw new InvalidDataException("Request mapping history is conflicting or discontinuous.");
                 }
                 else if (snapshot.RunBinding is not null || snapshot.Cancelled)
