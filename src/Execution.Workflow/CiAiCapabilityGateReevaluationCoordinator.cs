@@ -248,8 +248,7 @@ public sealed class JsonlCiAiCapabilityGateObservationJournal
         left.GateId == right.GateId && left.ConsumerRunId == right.ConsumerRunId &&
         left.ConsumerRunAttempt == right.ConsumerRunAttempt && left.CandidateSha == right.CandidateSha &&
         string.Equals(left.ProviderRepository, right.ProviderRepository, StringComparison.OrdinalIgnoreCase) &&
-        left.ProviderSourceSha == right.ProviderSourceSha && left.ProviderRunId == right.ProviderRunId &&
-        left.ProviderRunAttempt == right.ProviderRunAttempt && left.CapabilityVersion == right.CapabilityVersion;
+        left.CapabilityVersion == right.CapabilityVersion;
 
     private static string Scope(string requestId, string gateId) => requestId + "\n" + gateId;
 }
