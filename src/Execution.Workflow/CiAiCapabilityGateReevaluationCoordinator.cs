@@ -32,6 +32,25 @@ public sealed record CiAiCapabilityGateObservation(
 {
     public const int CurrentSchemaVersion = 1;
 
+    internal CiAiCapabilityGateObservation ValidateStructure()
+    {
+        static bool Clean(string? value, int maximum = 256) =>
+            !string.IsNullOrWhiteSpace(value) && value.Length <= maximum && !value.Any(char.IsControl);
+
+        var repositoryParts = Repository?.Split('/') ?? Array.Empty<string>();
+        if (SchemaVersion != CurrentSchemaVersion ||
+            !Clean(RequestId) || !Clean(OperationId) ||
+            repositoryParts.Length != 2 || repositoryParts.Any(part => !Clean(part, 100)) ||
+            !Clean(GateId) || RunId <= 0 || RunAttempt <= 0 ||
+            CandidateSha is not { Length: 40 } || !CandidateSha.All(Uri.IsHexDigit) ||
+            !Enum.IsDefined(State) || EvidenceSha256 is not { Length: 64 } ||
+            !EvidenceSha256.All(Uri.IsHexDigit) ||
+            (ReasonCode is not null && !Clean(ReasonCode, 128)) ||
+            ObservedAt == default)
+            throw new ArgumentException("CiAi capability observation fields are malformed.");
+        return this;
+    }
+
     public CiAiCapabilityGateObservation ValidateAgainst(
         CiAiRequestTaskMapping mapping,
         CiAiDispatchRunBinding binding,
@@ -120,6 +139,7 @@ public sealed class JsonlCiAiCapabilityGateObservationJournal
     public CiAiCapabilityGateJournalOutcome Record(CiAiCapabilityGateObservation observation)
     {
         ArgumentNullException.ThrowIfNull(observation);
+        observation.ValidateStructure();
         var key = Scope(observation.RequestId, observation.GateId);
         lock (_gate)
         {
@@ -181,11 +201,7 @@ public sealed class JsonlCiAiCapabilityGateObservationJournal
             {
                 observation = JsonSerializer.Deserialize<CiAiCapabilityGateObservation>(line, JsonOptions)
                     ?? throw new InvalidDataException("Null capability observation.");
-                if (observation.SchemaVersion != CiAiCapabilityGateObservation.CurrentSchemaVersion ||
-                    string.IsNullOrWhiteSpace(observation.RequestId) || string.IsNullOrWhiteSpace(observation.GateId) ||
-                    observation.EvidenceSha256 is not { Length: 64 } || !observation.EvidenceSha256.All(Uri.IsHexDigit) ||
-                    !Enum.IsDefined(observation.State) || observation.ObservedAt == default)
-                    throw new InvalidDataException("Invalid capability observation.");
+                observation.ValidateStructure();
             }
             catch (Exception exception) when (exception is JsonException or ArgumentException)
             {
