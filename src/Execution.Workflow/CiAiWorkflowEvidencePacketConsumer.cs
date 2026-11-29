@@ -28,7 +28,6 @@ public sealed record ExecutionAcceptedCiAiWorkflowEvidence(
     public bool WorkflowDefinitionTrusted => Packet.WorkflowDefinitionTrusted;
     public bool CheckoutVerified => Packet.CheckoutVerified;
     public bool IsSuccessful => Packet.IsSuccessful;
-    public bool HasActionableDiagnostics => Packet.HasActionableDiagnostics;
     public IReadOnlyList<string> BlockingReasons => Packet.BlockingReasons;
 }
 
@@ -122,7 +121,7 @@ public static class CiAiWorkflowEvidencePacketConsumer
         // the packet's historical trust state. The host then evaluates exact workflow bytes.
         var untrustedPacket = CiWorkflowEvidencePacket.FromJson(
             json, expectedRepository, expectedRunId, expectedRunAttempt,
-            packetSha256, requiredChecks, workflowDefinitionTrusted: false);
+            packetSha256, workflowDefinitionTrusted: false);
 
         var provenance = untrustedPacket.Provenance;
         RequireObservedRunMatches(untrustedPacket.ObservedRun, independentlyObservedRun);
@@ -145,7 +144,9 @@ public static class CiAiWorkflowEvidencePacketConsumer
         // observations using the newly evaluated host trust decision, not the serialized flag.
         var packet = CiWorkflowEvidencePacket.FromJson(
             json, expectedRepository, expectedRunId, expectedRunAttempt,
-            packetSha256, requiredChecks, trustDecision);
+            packetSha256, trustDecision);
+
+        ValidateRequiredChecks(packet, requiredChecks);
 
         var staged = durableStore.Store(
             taskId, correlationId, expectedRepository, expectedRunId, expectedRunAttempt,
@@ -154,6 +155,38 @@ public static class CiAiWorkflowEvidencePacketConsumer
             throw new InvalidDataException("A different CiAi packet is already staged for this task/run/attempt identity.");
 
         return new ExecutionAcceptedCiAiWorkflowEvidence(packet, packetSha256);
+    }
+
+    private static void ValidateRequiredChecks(
+        CiWorkflowEvidencePacket packet,
+        IEnumerable<CiWorkflowRequiredCheckBinding> expectedRequiredChecks)
+    {
+        var bindings = expectedRequiredChecks.ToArray();
+        if (bindings.Length == 0)
+            throw new InvalidDataException("At least one host-registered required check is required.");
+
+        var definitions = bindings.Select(binding =>
+            new CiRequiredJobDefinition(
+                packet.Provenance.WorkflowPath,
+                binding.JobKey,
+                binding.JobName)).ToArray();
+        var policy = new CiRequiredJobPolicy(definitions);
+
+        foreach (var definition in definitions)
+        {
+            var jobs = packet.ObservedRun.Jobs.Where(job =>
+                job.RunId == packet.Provenance.RunId &&
+                job.RunAttempt == packet.Provenance.RunAttempt &&
+                string.Equals(job.Name, definition.JobName, StringComparison.Ordinal)).ToArray();
+            if (jobs.Length != 1)
+                throw new InvalidDataException(
+                    "Required workflow job '" + definition.JobKey + "' is missing or ambiguous in the exact run attempt.");
+
+            var status = policy.Evaluate(packet, jobs[0].JobId, definition.JobKey);
+            if (status is not (CiRequiredCheckStatus.Passed or CiRequiredCheckStatus.Failed))
+                throw new InvalidDataException(
+                    "Required workflow job '" + definition.JobKey + "' is incomplete, skipped, or not bound to the exact run attempt.");
+        }
     }
 
     private static void RequireProvenanceMatches(
