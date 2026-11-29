@@ -18,9 +18,7 @@ public sealed class GitHubActionsCiAiWorkflowDispatcherTests
         "results.trx",
         "GitHub Actions",
         "fsm-api-proof",
-        "Build, execute, and capture state evidence",
-        "Resolve candidate",
-        "Verify candidate checkout");
+        "Build, execute, and capture state evidence");
 
     [Fact]
     public async Task DispatchesExactCandidateAndDurableRequestIdentityToProtectedDevelopmentWorkflow()
@@ -126,7 +124,7 @@ public sealed class GitHubActionsCiAiWorkflowDispatcherTests
             eventSha)
         {
             JobKey = Profile.RequiredJobKey,
-            SourceArtifactName = Profile.TestArtifactNameForDispatch(1)
+            SourceArtifactName = Profile.TestArtifactNameTemplate
         };
     }
 
