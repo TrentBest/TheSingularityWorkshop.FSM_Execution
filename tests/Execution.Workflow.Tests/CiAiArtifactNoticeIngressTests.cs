@@ -95,6 +95,63 @@ public sealed class CiAiArtifactNoticeIngressTests
     }
 
     [Fact]
+    public void CancellingUnboundDispatchIsDurableAndPreventsLaterRunBinding()
+    {
+        var path = Path.Combine(Path.GetTempPath(), $"foundry-ingress-map-{Guid.NewGuid():N}.jsonl");
+        try
+        {
+            var journal = new JsonlCiAiRequestTaskMappingJournal(path);
+            journal.CreateDispatchIntent(Mapping());
+
+            Assert.Equal(CiAiRequestMappingAppendOutcome.Appended,
+                journal.CancelDispatchIntent("request-1"));
+            Assert.Equal(CiAiRequestMappingAppendOutcome.Duplicate,
+                journal.CancelDispatchIntent("request-1"));
+            Assert.Throws<InvalidOperationException>(() =>
+                journal.BindRun("request-1", new CiAiDispatchRunBinding(
+                    12345, 1, Mapping().Repository, Mapping().WorkflowPath,
+                    "refs/heads/development", new string('b', 40),
+                    "refs/heads/work/task-1", new string('a', 40), "workflow_dispatch",
+                    Created.AddMinutes(1)), Created.AddMinutes(1)));
+
+            var replayed = new JsonlCiAiRequestTaskMappingJournal(path);
+            Assert.True(replayed.Get("request-1").Cancelled);
+            Assert.Null(replayed.Get("request-1").RunBinding);
+            Assert.Throws<InvalidOperationException>(() =>
+                replayed.GetActionable("request-1", Created.AddMinutes(2)));
+        }
+        finally
+        {
+            if (File.Exists(path)) File.Delete(path);
+        }
+    }
+
+    [Fact]
+    public void CancellingBoundRequestIsDurableAndRemovesCallbackAuthorization()
+    {
+        var path = Path.Combine(Path.GetTempPath(), $"foundry-ingress-map-{Guid.NewGuid():N}.jsonl");
+        try
+        {
+            var journal = CreateMappings(path);
+            Assert.NotNull(journal.GetActionable("request-1", Created.AddMinutes(2)).RunBinding);
+
+            Assert.Equal(CiAiRequestMappingAppendOutcome.Appended,
+                journal.CancelDispatchIntent("request-1"));
+
+            var replayed = new JsonlCiAiRequestTaskMappingJournal(path);
+            var cancelled = replayed.Get("request-1");
+            Assert.True(cancelled.Cancelled);
+            Assert.NotNull(cancelled.RunBinding);
+            Assert.Throws<InvalidOperationException>(() =>
+                replayed.GetActionable("request-1", Created.AddMinutes(3)));
+        }
+        finally
+        {
+            if (File.Exists(path)) File.Delete(path);
+        }
+    }
+
+    [Fact]
     public async Task AuthenticatesValidatesAndPersistsBeforeReturningAccepted()
     {
         var suffix = Guid.NewGuid().ToString("N");
