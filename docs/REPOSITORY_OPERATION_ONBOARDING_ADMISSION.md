@@ -26,7 +26,7 @@ A base-SHA receipt must never be reused as proof for a candidate write. The cand
 
 The JSONL operation journal uses schema v3 for candidate onboarding evidence. The Pending identity binds repository, candidate SHA, required root path, CiAi contract version, eligibility outcome, reason/failure code, and content digest. Terminal records must preserve the same evidence. Replay rejects governed v1/v2 records that have no candidate-specific admission evidence; it does not infer or backfill eligibility from task provenance.
 
-A Pending operation after an ambiguous remote outcome remains pending for explicit reconciliation. It is never automatically replayed as a write. Candidate-introduction receipt consumption is a separate one-shot host authorization; it is not the same as task admission or structured operation approval.
+A Pending operation after an ambiguous remote outcome remains pending for explicit reconciliation. It is never automatically replayed as a write. Candidate-introduction receipt consumption is a separate one-shot host authorization; it is not the same as task admission or structured operation approval. The dedicated JSONL consumption ledger rejects receipt/candidate replay, validates sequence and event ordering on restart, and records the resulting commit SHA. Re-recording the same SHA is idempotent; changing it is rejected. `GetUnresolvedOutcomes()` projects consumed receipts whose resulting commit has not yet been recorded, enabling manual reconciliation without replay.
 
 ## Trust boundaries
 
