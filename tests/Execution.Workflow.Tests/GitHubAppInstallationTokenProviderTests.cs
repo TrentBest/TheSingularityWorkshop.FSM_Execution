@@ -47,8 +47,8 @@ public sealed class GitHubAppInstallationTokenProviderTests
         Assert.Equal(first, second);
         Assert.Equal(1, responseCount);
         Assert.Equal("https://api.github.com/app/installations/98765/access_tokens", requestUri!.AbsoluteUri);
-        Assert.StartsWith("Bearer ", authorization);
-        Assert.DoesNotContain("ghs_test-installation-token", authorization, StringComparison.Ordinal);
+        Assert.StartsWith("Bearer ", authorization!);
+        Assert.DoesNotContain("ghs_test-installation-token", authorization!, StringComparison.Ordinal);
 
         using var requestJson = JsonDocument.Parse(requestBody!);
         var root = requestJson.RootElement;
