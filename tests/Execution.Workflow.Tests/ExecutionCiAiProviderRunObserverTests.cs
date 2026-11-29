@@ -234,8 +234,11 @@ public sealed class ExecutionCiAiProviderRunObserverTests
             Assert.True(accepted.Packet.WorkflowDefinitionTrusted);
             Assert.True(accepted.Packet.CheckoutVerified);
             Assert.True(accepted.Packet.EvidenceComplete);
-            Assert.Single(accepted.Packet.RequiredChecks);
-            Assert.Equal("success", accepted.Packet.RequiredChecks[0].Conclusion);
+            var requiredJob = Assert.Single(accepted.Packet.ObservedRun.Jobs.Where(
+                job => job.Name == profile.RequiredJobName));
+            var requiredPolicy = profile.CreateRequiredJobPolicy(runBinding.RunId, runBinding.RunAttempt);
+            Assert.Equal(CiRequiredCheckStatus.Passed,
+                requiredPolicy.Evaluate(accepted.Packet, requiredJob.JobId, profile.RequiredJobKey));
             Assert.True(store.TryRead(mapping.TaskId, mapping.CorrelationId, repository,
                 runBinding.RunId, runBinding.RunAttempt, out var staged));
             Assert.NotNull(staged);
