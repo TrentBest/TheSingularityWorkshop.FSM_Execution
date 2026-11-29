@@ -49,6 +49,9 @@ public sealed record CandidateIntroductionApprovalRequest(
     public string ComputeRequestDigest()
     {
         ArgumentNullException.ThrowIfNull(Files);
+        var actualManifestDigest = ComputeManifestDigest(Files);
+        if (!string.Equals(ManifestSha256, actualManifestDigest, StringComparison.OrdinalIgnoreCase))
+            throw new InvalidDataException("Candidate approval request manifest digest does not match its file entries.");
         var canonical = JsonSerializer.Serialize(new
         {
             taskId = TaskId,
@@ -77,8 +80,10 @@ public sealed record ConsumedCandidateIntroductionApproval(
 
 /// <summary>
 /// Trusted host port for atomic one-shot receipt consumption and durable outcome recording.
-/// Implementations must authenticate issuer/approver and expiry, reject replay, and persist
-/// consumption before returning. This is not an approval queue or a model-callable capability.
+/// Implementations must resolve exactly one persisted candidate for the task/repository/base/manifest,
+/// verify the receipt's CandidateId and exact AllowedPaths against that candidate, authenticate
+/// issuer/approver/signature/expiry, reject replay, and persist consumption before returning.
+/// This is not an approval queue or a model-callable capability.
 /// </summary>
 public interface ICandidateIntroductionApprovalConsumer
 {
