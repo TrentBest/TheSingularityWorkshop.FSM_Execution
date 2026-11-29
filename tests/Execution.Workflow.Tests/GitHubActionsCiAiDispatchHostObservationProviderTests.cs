@@ -16,8 +16,8 @@ public sealed class GitHubActionsCiAiDispatchHostObservationProviderTests
     public async Task ObservesExactProtectedWorkflowCandidateAndCompletedSourceRun()
     {
         var handler = new StubHandler(
-            Json(HttpStatusCode.OK, $$"""{"object":{"type":"commit","sha":"{{WorkflowSha}}"}}"""),
-            Json(HttpStatusCode.OK, $$"""{"object":{"type":"commit","sha":"{{CandidateSha}}"}}"""),
+            Json(HttpStatusCode.OK, "{\"object\":{\"type\":\"commit\",\"sha\":\"" + WorkflowSha + "\"}}"),
+            Json(HttpStatusCode.OK, "{\"object\":{\"type\":\"commit\",\"sha\":\"" + CandidateSha + "\"}}"),
             Json(HttpStatusCode.OK, """
                 {
                   "id": 12345,
@@ -68,8 +68,8 @@ public sealed class GitHubActionsCiAiDispatchHostObservationProviderTests
     public async Task RejectsCandidateBranchMovementBeforeReadingSourceRun()
     {
         var handler = new StubHandler(
-            Json(HttpStatusCode.OK, $$"""{"object":{"type":"commit","sha":"{{WorkflowSha}}"}}"""),
-            Json(HttpStatusCode.OK, $$"""{"object":{"type":"commit","sha":"{{OtherSha}}"}}"""));
+            Json(HttpStatusCode.OK, "{\"object\":{\"type\":\"commit\",\"sha\":\"" + WorkflowSha + "\"}}"),
+            Json(HttpStatusCode.OK, "{\"object\":{\"type\":\"commit\",\"sha\":\"" + OtherSha + "\"}}"));
         using var client = new HttpClient(handler);
         var provider = new GitHubActionsCiAiDispatchHostObservationProvider(
             client, new StaticReadCredentialProvider(),
@@ -84,8 +84,8 @@ public sealed class GitHubActionsCiAiDispatchHostObservationProviderTests
     public async Task RejectsSourceRunFromDifferentAttemptOrIncompleteState()
     {
         var handler = new StubHandler(
-            Json(HttpStatusCode.OK, $$"""{"object":{"type":"commit","sha":"{{WorkflowSha}}"}}"""),
-            Json(HttpStatusCode.OK, $$"""{"object":{"type":"commit","sha":"{{CandidateSha}}"}}"""),
+            Json(HttpStatusCode.OK, "{\"object\":{\"type\":\"commit\",\"sha\":\"" + WorkflowSha + "\"}}"),
+            Json(HttpStatusCode.OK, "{\"object\":{\"type\":\"commit\",\"sha\":\"" + CandidateSha + "\"}}"),
             Json(HttpStatusCode.OK, """
                 {
                   "id": 12345,
@@ -108,8 +108,8 @@ public sealed class GitHubActionsCiAiDispatchHostObservationProviderTests
     public async Task ReportsWorkflowWithoutDispatchTriggerAsDisabled()
     {
         var handler = new StubHandler(
-            Json(HttpStatusCode.OK, $$"""{"object":{"type":"commit","sha":"{{WorkflowSha}}"}}"""),
-            Json(HttpStatusCode.OK, $$"""{"object":{"type":"commit","sha":"{{CandidateSha}}"}}"""),
+            Json(HttpStatusCode.OK, "{\"object\":{\"type\":\"commit\",\"sha\":\"" + WorkflowSha + "\"}}"),
+            Json(HttpStatusCode.OK, "{\"object\":{\"type\":\"commit\",\"sha\":\"" + CandidateSha + "\"}}"),
             Json(HttpStatusCode.OK, """
                 {
                   "id": 12345,
