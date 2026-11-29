@@ -226,5 +226,5 @@ public sealed class AuthorizedGitHubActionsCiAiWorkflowDispatcher : ICiAiWorkflo
     }
 
     public Task DispatchAsync(CiAiRequestTaskMapping mapping, CancellationToken cancellationToken)
-        => _inner.DispatchAsync(mapping, _gate.AuthorizeAndConsumeAsync, cancellationToken);
+        => _inner.DispatchAsync(mapping, token => _gate.AuthorizeAndConsumeAsync(mapping, token), cancellationToken);
 }
