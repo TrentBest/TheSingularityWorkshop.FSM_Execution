@@ -40,7 +40,7 @@ public sealed class GitHubAppInstallationTokenProviderTests
         var configuration = new StubConfiguration("12345", privatePem, "98765");
         var provider = new GitHubAppInstallationTokenProvider(client, configuration);
 
-        var first = await provider.GetTokenAsync("TrentBest/TheSingularityWorkshop.FSM_Execution");
+        var first = await provider.GetTokenAsync("TrentBest/TheSingularityWorkshop.FSM_Execution", CancellationToken.None);
         var second = await provider.GetTokenAsync("TrentBest/TheSingularityWorkshop.FSM_Execution");
 
         Assert.Equal("ghs_test-installation-token", first);
