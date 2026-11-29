@@ -135,7 +135,7 @@ public sealed class GitHubAppInstallationTokenProviderTests
             client, new StubConfiguration("12345", appKey.ExportPkcs8PrivateKeyPem(), "98765"));
 
         var readToken = await ((IGitHubActionsReadCredentialProvider)provider)
-            .GetTokenAsync("TrentBest/TheSingularityWorkshop.FSM_Execution");
+            .GetTokenAsync("TrentBest/TheSingularityWorkshop.FSM_Execution", CancellationToken.None);
         var dispatchToken = await ((IGitHubActionsWorkflowDispatchCredentialProvider)provider)
             .GetTokenAsync("TrentBest/TheSingularityWorkshop.FSM_Execution");
 
