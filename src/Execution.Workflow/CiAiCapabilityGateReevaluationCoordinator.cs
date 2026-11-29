@@ -91,6 +91,58 @@ public sealed record CiAiCapabilityGateObservation(
     }
 }
 
+/// <summary>Host-owned provider/capability policy for one dependency gate.</summary>
+public sealed record CiAiCapabilityGatePolicy(
+    string GateId,
+    string ProviderRepository,
+    string CapabilityVersion,
+    bool RequireProtectedPush)
+{
+    public CiAiCapabilityGatePolicy Validate()
+    {
+        static bool Clean(string? value, int maximum) =>
+            !string.IsNullOrWhiteSpace(value) && value.Length <= maximum && !value.Any(char.IsControl);
+        var parts = ProviderRepository?.Split('/') ?? Array.Empty<string>();
+        if (!Clean(GateId, 256) || parts.Length != 2 ||
+            parts.Any(part => !Clean(part, 100)) || !Clean(CapabilityVersion, 128))
+            throw new ArgumentException("CiAi capability gate policy is malformed.");
+        return this;
+    }
+}
+
+/// <summary>
+/// Immutable host-owned policy registry. Workflow/model/callback data cannot select a provider
+/// repository, capability version, or protected-push requirement.
+/// </summary>
+public sealed class CiAiCapabilityGatePolicyRegistry
+{
+    private readonly IReadOnlyDictionary<string, CiAiCapabilityGatePolicy> _policies;
+
+    public CiAiCapabilityGatePolicyRegistry(IEnumerable<CiAiCapabilityGatePolicy> policies)
+    {
+        ArgumentNullException.ThrowIfNull(policies);
+        var registered = new Dictionary<string, CiAiCapabilityGatePolicy>(StringComparer.Ordinal);
+        foreach (var policy in policies)
+        {
+            ArgumentNullException.ThrowIfNull(policy);
+            policy.Validate();
+            if (!registered.TryAdd(policy.GateId, policy))
+                throw new ArgumentException("CiAi capability gate policy IDs must be unique.", nameof(policies));
+        }
+        if (registered.Count == 0)
+            throw new ArgumentException("At least one CiAi capability gate policy is required.", nameof(policies));
+        _policies = new System.Collections.ObjectModel.ReadOnlyDictionary<string, CiAiCapabilityGatePolicy>(registered);
+    }
+
+    public CiAiCapabilityGatePolicy Resolve(string gateId)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(gateId);
+        return _policies.TryGetValue(gateId, out var policy)
+            ? policy
+            : throw new KeyNotFoundException($"No host-owned CiAi capability gate policy is registered for '{gateId}'.");
+    }
+}
+
 /// <summary>
 /// Trusted host adapter seam. Implementations must invoke CiAi's complete exact-SHA observer,
 /// including envelope, TRX/provenance, provider ZIP bytes, FSMB identity, and exact-source blobs.
@@ -266,9 +318,7 @@ public static class CiAiCapabilityGateReevaluationCoordinator
         ICiAiGateReevaluationSink sink,
         string requestId,
         string gateId,
-        string providerRepository,
-        string capabilityVersion,
-        bool requireProtectedPush,
+        CiAiCapabilityGatePolicyRegistry policyRegistry,
         DateTimeOffset now,
         CancellationToken cancellationToken = default)
     {
@@ -276,24 +326,24 @@ public static class CiAiCapabilityGateReevaluationCoordinator
         ArgumentNullException.ThrowIfNull(observationJournal);
         ArgumentNullException.ThrowIfNull(observer);
         ArgumentNullException.ThrowIfNull(sink);
+        ArgumentNullException.ThrowIfNull(policyRegistry);
         ArgumentException.ThrowIfNullOrWhiteSpace(requestId);
         ArgumentException.ThrowIfNullOrWhiteSpace(gateId);
-        ArgumentException.ThrowIfNullOrWhiteSpace(providerRepository);
-        ArgumentException.ThrowIfNullOrWhiteSpace(capabilityVersion);
         if (now == default)
             throw new ArgumentException("A current observation time is required.", nameof(now));
 
+        var policy = policyRegistry.Resolve(gateId);
         var snapshot = requestJournal.GetActionable(requestId, now);
         var consumerBinding = snapshot.RunBinding!;
         var observation = await observer.ObserveAsync(
-            snapshot.Mapping, consumerBinding, gateId, providerRepository, capabilityVersion, cancellationToken)
-            .ConfigureAwait(false);
-        observation.ValidateAgainst(snapshot.Mapping, consumerBinding, gateId, providerRepository,
-            capabilityVersion, now);
+            snapshot.Mapping, consumerBinding, gateId, policy.ProviderRepository,
+            policy.CapabilityVersion, cancellationToken).ConfigureAwait(false);
+        observation.ValidateAgainst(snapshot.Mapping, consumerBinding, gateId,
+            policy.ProviderRepository, policy.CapabilityVersion, now);
 
         // A valid PR candidate is useful diagnostic evidence but cannot satisfy a protected
         // dependency gate. Preserve it as Waiting until protected development-push evidence exists.
-        if (requireProtectedPush && observation.State == CiAiCapabilityGateState.Satisfied &&
+        if (policy.RequireProtectedPush && observation.State == CiAiCapabilityGateState.Satisfied &&
             !observation.IsProtectedPushEvidence)
             observation = observation with
             {
