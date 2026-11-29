@@ -29,6 +29,10 @@ public interface ICandidateIntroductionApprovalReceiptAuthority
         CancellationToken cancellationToken);
 }
 
+/// <summary>A consumed approval whose resulting commit still requires explicit reconciliation.</summary>
+public sealed record PendingCandidateIntroductionOutcome(
+    string ReceiptId, string CandidateId, string RequestDigest, DateTimeOffset ConsumedAt);
+
 /// <summary>
 /// Single-host append-only consumption ledger. It is deliberately not an approval queue:
 /// it stores only one-shot consumption and resulting-commit outcomes.
@@ -100,6 +104,8 @@ public sealed class JsonlCandidateIntroductionApprovalConsumptionStore
                 !string.Equals(entry.RequestDigest, consumption.RequestDigest, StringComparison.Ordinal))
                 throw new UnauthorizedAccessException("Outcome does not match a durably consumed candidate approval.");
 
+            if (recordedAt < entry.ConsumedAt)
+                throw new ArgumentException("An outcome cannot be recorded before its approval was consumed.", nameof(recordedAt));
             if (entry.ResultingCommitSha is not null)
             {
                 if (string.Equals(entry.ResultingCommitSha, resultingCommitSha, StringComparison.OrdinalIgnoreCase))
@@ -112,6 +118,22 @@ public sealed class JsonlCandidateIntroductionApprovalConsumptionStore
                 consumption.CandidateId, consumption.RequestDigest, recordedAt, resultingCommitSha.ToLowerInvariant()));
             _byReceipt[consumption.ReceiptId] = entry with { ResultingCommitSha = resultingCommitSha.ToLowerInvariant() };
             _sequence++;
+        }
+    }
+
+    public IReadOnlyList<PendingCandidateIntroductionOutcome> GetUnresolvedOutcomes()
+    {
+        lock (_gate)
+        {
+            using var fileLock = AcquireFileLock();
+            Replay();
+            return Array.AsReadOnly(_byReceipt
+                .Where(pair => pair.Value.ResultingCommitSha is null)
+                .Select(pair => new PendingCandidateIntroductionOutcome(
+                    pair.Key, pair.Value.CandidateId, pair.Value.RequestDigest, pair.Value.ConsumedAt))
+                .OrderBy(entry => entry.ConsumedAt)
+                .ThenBy(entry => entry.ReceiptId, StringComparer.Ordinal)
+                .ToArray());
         }
     }
 
@@ -200,7 +222,7 @@ public sealed class JsonlCandidateIntroductionApprovalConsumptionStore
                 if (!_byReceipt.TryGetValue(record.ReceiptId, out var entry) ||
                     !string.Equals(entry.CandidateId, record.CandidateId, StringComparison.Ordinal) ||
                     !string.Equals(entry.RequestDigest, record.RequestDigest, StringComparison.Ordinal) ||
-                    entry.ResultingCommitSha is not null)
+                    record.Timestamp < entry.ConsumedAt || entry.ResultingCommitSha is not null)
                     throw new InvalidDataException($"Candidate-approval outcome has no unique matching consumption at record {lineNumber}.");
                 _byReceipt[record.ReceiptId] = entry with { ResultingCommitSha = record.ResultingCommitSha };
             }
