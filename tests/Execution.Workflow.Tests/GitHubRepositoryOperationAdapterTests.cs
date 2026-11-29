@@ -173,7 +173,7 @@ public sealed class GitHubRepositoryOperationAdapterTests
                 return Json(HttpStatusCode.OK, JsonSerializer.Serialize(new
                 {
                     @ref = "refs/heads/agents/task-123",
-                    @object = new { sha = ++refReads == 1 ? CandidateSha : commitSha, type = "commit" }
+                    @object = new { sha = ++refReads <= 2 ? CandidateSha : commitSha, type = "commit" }
                 }));
             if (request.Method == HttpMethod.Patch && path.Contains("/git/refs/", StringComparison.Ordinal))
                 return Json(HttpStatusCode.OK, JsonSerializer.Serialize(new
@@ -209,12 +209,12 @@ public sealed class GitHubRepositoryOperationAdapterTests
         Assert.Equal(commitSha, approvalConsumer.RecordedOutcomeSha);
         Assert.Equal(CandidateSha, result.RequestedCandidateSha);
         Assert.Equal(commitSha, result.ResultingCandidateSha);
-        var patch = Assert.Single(handler.Requests.Where(request => request.Method == HttpMethod.Patch));
+        var patch = Assert.Single(handler.Requests, request => request.Method == HttpMethod.Patch);
         using var patchBody = JsonDocument.Parse(patch.Body!);
         Assert.False(patchBody.RootElement.GetProperty("force").GetBoolean());
         Assert.Equal(commitSha, patchBody.RootElement.GetProperty("sha").GetString());
-        var commitPost = Assert.Single(handler.Requests.Where(request =>
-            request.Method == HttpMethod.Post && request.Path.EndsWith("/git/commits", StringComparison.Ordinal)));
+        var commitPost = Assert.Single(handler.Requests, request =>
+            request.Method == HttpMethod.Post && request.Path.EndsWith("/git/commits", StringComparison.Ordinal));
         using var commitBody = JsonDocument.Parse(commitPost.Body!);
         Assert.Equal(CandidateSha, commitBody.RootElement.GetProperty("parents")[0].GetString());
         Assert.Equal(message, commitBody.RootElement.GetProperty("message").GetString());
