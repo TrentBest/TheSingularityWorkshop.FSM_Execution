@@ -95,8 +95,7 @@ public sealed class CiAiCapabilityGateReevaluationCoordinatorTests
             JsonlCiAiCapabilityGateObservationJournal Observations,
             string RequestPath, string ObservationPath) files,
         FixedObserver observer,
-        ICiAiGateReevaluationSink sink,
-        bool requireProtectedPush = true) =>
+        ICiAiGateReevaluationSink sink) =>
         CiAiCapabilityGateReevaluationCoordinator.ObserveAsync(
             files.Requests, files.Observations, observer, sink, "request-1", GateId,
             Policies(), Now);
@@ -196,7 +195,7 @@ public sealed class CiAiCapabilityGateReevaluationCoordinatorTests
             var observer = new FixedObserver(candidateSatisfied);
             var sink = new RecordingSink();
 
-            var result = await ObserveAsync(files, observer, sink, requireProtectedPush: true);
+            var result = await ObserveAsync(files, observer, sink);
 
             Assert.Equal(CiAiCapabilityGateState.Waiting, result.Observation.State);
             Assert.Equal("devcap.protected-push-evidence-required", result.Observation.ReasonCode);
