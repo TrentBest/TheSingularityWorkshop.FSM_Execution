@@ -76,6 +76,17 @@ public sealed class CiAiCapabilityGateReevaluationCoordinatorTests
         }
     }
 
+    private sealed class FailOnceSink : ICiAiGateReevaluationSink
+    {
+        public CiAiGateReevaluationEvent? Event { get; private set; }
+
+        public Task ReevaluateAsync(CiAiGateReevaluationEvent reevaluation, CancellationToken cancellationToken)
+        {
+            Event = reevaluation;
+            return Task.FromException(new InvalidOperationException("Simulated sink outage after durable append."));
+        }
+    }
+
     private static Task<CiAiCapabilityGateReevaluationResult> ObserveAsync(
         (JsonlCiAiRequestTaskMappingJournal Requests,
             JsonlCiAiCapabilityGateObservationJournal Observations,
@@ -235,6 +246,54 @@ public sealed class CiAiCapabilityGateReevaluationCoordinatorTests
 
             Assert.Equal(0, observer.Calls);
             Assert.Empty(sink.Events);
+        }
+        finally { Cleanup(files.RequestPath, files.ObservationPath); }
+    }
+
+    [Fact]
+    public void ObservationJournalReplaysDurableStateAcrossProcessRestart()
+    {
+        var files = Journals();
+        try
+        {
+            var waiting = Observation();
+            Assert.Equal(CiAiCapabilityGateJournalOutcome.Appended, files.Observations.Record(waiting));
+
+            var reopened = new JsonlCiAiCapabilityGateObservationJournal(files.ObservationPath);
+            Assert.Equal(waiting, reopened.Get("request-1", GateId));
+
+            var satisfied = Observation(CiAiCapabilityGateState.Satisfied,
+                new string('d', 64), ObservedAt.AddMinutes(1), protectedPush: true);
+            Assert.Equal(CiAiCapabilityGateJournalOutcome.Appended, reopened.Record(satisfied));
+
+            var reopenedAgain = new JsonlCiAiCapabilityGateObservationJournal(files.ObservationPath);
+            Assert.Equal(satisfied, reopenedAgain.Get("request-1", GateId));
+            Assert.Equal(CiAiCapabilityGateJournalOutcome.Conflict,
+                reopenedAgain.Record(Observation(CiAiCapabilityGateState.Blocked,
+                    new string('e', 64), ObservedAt.AddMinutes(2), protectedPush: true)));
+        }
+        finally { Cleanup(files.RequestPath, files.ObservationPath); }
+    }
+
+    [Fact]
+    public async Task SinkFailureAfterDurableAppendCanBeRecoveredByExactReplay()
+    {
+        var files = Journals();
+        try
+        {
+            var observer = new FixedObserver(Observation());
+            var failingSink = new FailOnceSink();
+
+            await Assert.ThrowsAsync<InvalidOperationException>(() =>
+                ObserveAsync(files, observer, failingSink));
+            Assert.Equal(Observation(), files.Observations.Get("request-1", GateId));
+
+            var recoverySink = new RecordingSink();
+            var replay = await ObserveAsync(files, observer, recoverySink);
+
+            Assert.Equal(CiAiCapabilityGateReevaluationOutcome.DuplicateReevaluated, replay.Outcome);
+            Assert.Single(recoverySink.Events);
+            Assert.Equal(failingSink.Event!.TransitionId, recoverySink.Events[0].TransitionId);
         }
         finally { Cleanup(files.RequestPath, files.ObservationPath); }
     }
