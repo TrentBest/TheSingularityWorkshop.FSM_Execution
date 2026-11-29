@@ -118,8 +118,8 @@ Execution appends the normalized leaf observation to `JsonlCiAiCapabilityGateObs
 
 State progression is monotonic for one immutable run binding:
 
-- `Waiting` may be refreshed while required evidence is still arriving, then advance to `Satisfied` or `Blocked`.
-- `Satisfied` and `Blocked` are terminal. A contradictory later verdict for the same run/gate is a conflict, not a replacement.
+- `Waiting` may be refreshed while required evidence is still arriving. The consumer run/candidate and provider repository/capability version remain fixed, but the provider source SHA and provider run/attempt may advance from a PR candidate to a newer protected `development` push.
+- `Satisfied` and `Blocked` are terminal for the consumer request/gate. A contradictory later verdict—even if it comes from a newer provider run—is a conflict, not a replacement.
 - An unbound, cancelled, or expired request cannot be observed or reevaluated.
 - The journal is append-only and single-process. It fails closed on torn or discontinuous history; it is not a distributed lock.
 
