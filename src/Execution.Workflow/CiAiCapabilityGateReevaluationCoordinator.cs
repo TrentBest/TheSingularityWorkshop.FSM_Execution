@@ -4,7 +4,6 @@ using System.Text.Json;
 
 namespace TheSingularityWorkshop.Execution;
 
-/// <summary>The normalized state returned only by a host adapter that completed CiAi evidence verification.</summary>
 public enum CiAiCapabilityGateState
 {
     Waiting,
@@ -13,18 +12,24 @@ public enum CiAiCapabilityGateState
 }
 
 /// <summary>
-/// A complete observation of one capability leaf, bound to the persisted request and exact GitHub run.
-/// EvidenceSha256 is the digest of the canonical, independently verified observation material.
+/// A provider capability result correlated to a distinct consumer candidate and target CI run.
+/// Provider and consumer repository/SHA/run identities are intentionally never conflated.
 /// </summary>
 public sealed record CiAiCapabilityGateObservation(
     int SchemaVersion,
     string RequestId,
     string OperationId,
-    string Repository,
+    string ConsumerRepository,
     string GateId,
-    long RunId,
-    int RunAttempt,
+    long ConsumerRunId,
+    int ConsumerRunAttempt,
     string CandidateSha,
+    string ProviderRepository,
+    string ProviderSourceSha,
+    long ProviderRunId,
+    int ProviderRunAttempt,
+    string CapabilityVersion,
+    bool IsProtectedPushEvidence,
     CiAiCapabilityGateState State,
     string EvidenceSha256,
     string? ReasonCode,
@@ -36,15 +41,21 @@ public sealed record CiAiCapabilityGateObservation(
     {
         static bool Clean(string? value, int maximum = 256) =>
             !string.IsNullOrWhiteSpace(value) && value.Length <= maximum && !value.Any(char.IsControl);
+        static bool Repository(string? value)
+        {
+            var parts = value?.Split('/') ?? Array.Empty<string>();
+            return parts.Length == 2 && parts.All(part => Clean(part, 100));
+        }
+        static bool Sha(string? value, int length) =>
+            value is { Length: var actual } && actual == length && value.All(Uri.IsHexDigit);
 
-        var repositoryParts = Repository?.Split('/') ?? Array.Empty<string>();
         if (SchemaVersion != CurrentSchemaVersion ||
-            !Clean(RequestId) || !Clean(OperationId) ||
-            repositoryParts.Length != 2 || repositoryParts.Any(part => !Clean(part, 100)) ||
-            !Clean(GateId) || RunId <= 0 || RunAttempt <= 0 ||
-            CandidateSha is not { Length: 40 } || !CandidateSha.All(Uri.IsHexDigit) ||
-            !Enum.IsDefined(State) || EvidenceSha256 is not { Length: 64 } ||
-            !EvidenceSha256.All(Uri.IsHexDigit) ||
+            !Clean(RequestId) || !Clean(OperationId) || !Repository(ConsumerRepository) ||
+            !Clean(GateId) || ConsumerRunId <= 0 || ConsumerRunAttempt <= 0 ||
+            !Sha(CandidateSha, 40) || !Repository(ProviderRepository) ||
+            !Sha(ProviderSourceSha, 40) || ProviderRunId <= 0 || ProviderRunAttempt <= 0 ||
+            !Clean(CapabilityVersion, 128) || !Enum.IsDefined(State) ||
+            !Sha(EvidenceSha256, 64) ||
             (ReasonCode is not null && !Clean(ReasonCode, 128)) ||
             ObservedAt == default)
             throw new ArgumentException("CiAi capability observation fields are malformed.");
@@ -55,42 +66,50 @@ public sealed record CiAiCapabilityGateObservation(
         CiAiRequestTaskMapping mapping,
         CiAiDispatchRunBinding binding,
         string expectedGateId,
+        string expectedProviderRepository,
+        string expectedCapabilityVersion,
         DateTimeOffset now)
     {
         ArgumentNullException.ThrowIfNull(mapping);
         ArgumentNullException.ThrowIfNull(binding);
         ArgumentException.ThrowIfNullOrWhiteSpace(expectedGateId);
-        if (now == default || SchemaVersion != CurrentSchemaVersion ||
+        ArgumentException.ThrowIfNullOrWhiteSpace(expectedProviderRepository);
+        ArgumentException.ThrowIfNullOrWhiteSpace(expectedCapabilityVersion);
+        ValidateStructure();
+
+        if (now == default ||
             RequestId != mapping.RequestId || OperationId != mapping.OperationId ||
-            !string.Equals(Repository, mapping.Repository, StringComparison.OrdinalIgnoreCase) ||
-            GateId != expectedGateId || RunId != binding.RunId || RunAttempt != binding.RunAttempt ||
+            !string.Equals(ConsumerRepository, mapping.Repository, StringComparison.OrdinalIgnoreCase) ||
+            GateId != expectedGateId || ConsumerRunId != binding.RunId ||
+            ConsumerRunAttempt != binding.RunAttempt ||
             !string.Equals(CandidateSha, mapping.CandidateSha, StringComparison.OrdinalIgnoreCase) ||
-            !Enum.IsDefined(State) || ObservedAt == default ||
-            ObservedAt < binding.BoundAt || ObservedAt > now ||
-            EvidenceSha256 is not { Length: 64 } || !EvidenceSha256.All(Uri.IsHexDigit) ||
-            (ReasonCode is not null && (ReasonCode.Length > 128 || ReasonCode.Any(char.IsControl))))
-            throw new InvalidOperationException("CiAi capability observation does not match the persisted request and exact run binding.");
+            !string.Equals(ProviderRepository, expectedProviderRepository, StringComparison.OrdinalIgnoreCase) ||
+            CapabilityVersion != expectedCapabilityVersion ||
+            ObservedAt < binding.BoundAt || ObservedAt > now)
+            throw new InvalidOperationException("CiAi capability observation does not match the persisted consumer request, provider policy, or exact target run binding.");
         return this;
     }
 }
 
 /// <summary>
-/// Host adapter contract. Implementations must call the CiAi exact-SHA observer, including envelope,
-/// TRX/provenance, provider ZIP bytes, and exact-source blob verification. Callback fields and provider
-/// self-reported booleans are not verification inputs.
+/// Trusted host adapter seam. Implementations must invoke CiAi's complete exact-SHA observer,
+/// including envelope, TRX/provenance, provider ZIP bytes, FSMB identity, and exact-source blobs.
+/// Provider-authored booleans or callback metadata are never verification inputs.
 /// </summary>
 public interface ICiAiCapabilityGateObserver
 {
     Task<CiAiCapabilityGateObservation> ObserveAsync(
         CiAiRequestTaskMapping mapping,
-        CiAiDispatchRunBinding binding,
+        CiAiDispatchRunBinding consumerRunBinding,
         string gateId,
+        string providerRepository,
+        string capabilityVersion,
         CancellationToken cancellationToken);
 }
 
 /// <summary>
-/// Idempotent sink that schedules deterministic composite-gate reevaluation. It must not allocate an
-/// LLM turn, dispatch a workflow, or grant repository authority. TransitionId is the idempotency key.
+/// Idempotent sink for deterministic composite-gate reevaluation only. It must not allocate
+/// an LLM turn, dispatch a workflow, or grant repository authority. TransitionId is its key.
 /// </summary>
 public interface ICiAiGateReevaluationSink
 {
@@ -103,7 +122,17 @@ public sealed record CiAiGateReevaluationEvent(
     string OperationId,
     string TaskId,
     string CorrelationId,
+    string ConsumerRepository,
+    string CandidateSha,
+    long ConsumerRunId,
+    int ConsumerRunAttempt,
     string GateId,
+    string ProviderRepository,
+    string ProviderSourceSha,
+    long ProviderRunId,
+    int ProviderRunAttempt,
+    string CapabilityVersion,
+    bool IsProtectedPushEvidence,
     CiAiCapabilityGateState State,
     string EvidenceSha256,
     string? ReasonCode,
@@ -117,8 +146,8 @@ public enum CiAiCapabilityGateJournalOutcome
 }
 
 /// <summary>
-/// Append-only, single-process observation journal. Waiting may be refreshed; Satisfied and Blocked
-/// are terminal for an immutable run binding. Replays fail closed on discontinuous history.
+/// Append-only single-process journal. Waiting may be refreshed; Satisfied and Blocked are
+/// terminal for one immutable consumer/provider run pair. Replay rejects discontinuous history.
 /// </summary>
 public sealed class JsonlCiAiCapabilityGateObservationJournal
 {
@@ -151,10 +180,6 @@ public sealed class JsonlCiAiCapabilityGateObservationJournal
                     observation.ObservedAt < previous.ObservedAt ||
                     !SameRun(previous, observation))
                     return CiAiCapabilityGateJournalOutcome.Conflict;
-            }
-            else if (observation.SchemaVersion != CiAiCapabilityGateObservation.CurrentSchemaVersion)
-            {
-                return CiAiCapabilityGateJournalOutcome.Conflict;
             }
 
             Append(observation);
@@ -209,29 +234,29 @@ public sealed class JsonlCiAiCapabilityGateObservationJournal
             }
 
             var key = Scope(observation.RequestId, observation.GateId);
-            if (_latest.TryGetValue(key, out var previous))
-            {
-                if (previous.State != CiAiCapabilityGateState.Waiting ||
-                    observation.ObservedAt < previous.ObservedAt || !SameRun(previous, observation))
-                    throw new InvalidDataException($"CiAi gate observation history conflicts at line {lineNumber}.");
-            }
+            if (_latest.TryGetValue(key, out var previous) &&
+                (previous.State != CiAiCapabilityGateState.Waiting ||
+                 observation.ObservedAt < previous.ObservedAt || !SameRun(previous, observation)))
+                throw new InvalidDataException($"CiAi gate observation history conflicts at line {lineNumber}.");
             _latest[key] = observation;
         }
     }
 
     private static bool SameRun(CiAiCapabilityGateObservation left, CiAiCapabilityGateObservation right) =>
         left.RequestId == right.RequestId && left.OperationId == right.OperationId &&
-        string.Equals(left.Repository, right.Repository, StringComparison.OrdinalIgnoreCase) &&
-        left.GateId == right.GateId && left.RunId == right.RunId &&
-        left.RunAttempt == right.RunAttempt && left.CandidateSha == right.CandidateSha;
+        string.Equals(left.ConsumerRepository, right.ConsumerRepository, StringComparison.OrdinalIgnoreCase) &&
+        left.GateId == right.GateId && left.ConsumerRunId == right.ConsumerRunId &&
+        left.ConsumerRunAttempt == right.ConsumerRunAttempt && left.CandidateSha == right.CandidateSha &&
+        string.Equals(left.ProviderRepository, right.ProviderRepository, StringComparison.OrdinalIgnoreCase) &&
+        left.ProviderSourceSha == right.ProviderSourceSha && left.ProviderRunId == right.ProviderRunId &&
+        left.ProviderRunAttempt == right.ProviderRunAttempt && left.CapabilityVersion == right.CapabilityVersion;
 
     private static string Scope(string requestId, string gateId) => requestId + "\n" + gateId;
 }
 
 /// <summary>
-/// Re-observes a bound capability leaf and requests composite-gate reevaluation only after the
-/// verified observation is durably recorded. Replaying an exact observation replays the same
-/// idempotent sink event, covering a crash between journal append and sink delivery.
+/// Re-observes one capability leaf, persists the provider/consumer-bound result, then requests
+/// composite-gate reevaluation. Exact replay re-emits the same idempotent transition for recovery.
 /// </summary>
 public static class CiAiCapabilityGateReevaluationCoordinator
 {
@@ -242,6 +267,9 @@ public static class CiAiCapabilityGateReevaluationCoordinator
         ICiAiGateReevaluationSink sink,
         string requestId,
         string gateId,
+        string providerRepository,
+        string capabilityVersion,
+        bool requireProtectedPush,
         DateTimeOffset now,
         CancellationToken cancellationToken = default)
     {
@@ -251,14 +279,28 @@ public static class CiAiCapabilityGateReevaluationCoordinator
         ArgumentNullException.ThrowIfNull(sink);
         ArgumentException.ThrowIfNullOrWhiteSpace(requestId);
         ArgumentException.ThrowIfNullOrWhiteSpace(gateId);
+        ArgumentException.ThrowIfNullOrWhiteSpace(providerRepository);
+        ArgumentException.ThrowIfNullOrWhiteSpace(capabilityVersion);
         if (now == default)
             throw new ArgumentException("A current observation time is required.", nameof(now));
 
         var snapshot = requestJournal.GetActionable(requestId, now);
-        var binding = snapshot.RunBinding!;
+        var consumerBinding = snapshot.RunBinding!;
         var observation = await observer.ObserveAsync(
-            snapshot.Mapping, binding, gateId, cancellationToken).ConfigureAwait(false);
-        observation.ValidateAgainst(snapshot.Mapping, binding, gateId, now);
+            snapshot.Mapping, consumerBinding, gateId, providerRepository, capabilityVersion, cancellationToken)
+            .ConfigureAwait(false);
+        observation.ValidateAgainst(snapshot.Mapping, consumerBinding, gateId, providerRepository,
+            capabilityVersion, now);
+
+        // A valid PR candidate is useful diagnostic evidence but cannot satisfy a protected
+        // dependency gate. Preserve it as Waiting until protected development-push evidence exists.
+        if (requireProtectedPush && observation.State == CiAiCapabilityGateState.Satisfied &&
+            !observation.IsProtectedPushEvidence)
+            observation = observation with
+            {
+                State = CiAiCapabilityGateState.Waiting,
+                ReasonCode = "devcap.protected-push-evidence-required"
+            };
 
         var journalOutcome = observationJournal.Record(observation);
         if (journalOutcome == CiAiCapabilityGateJournalOutcome.Conflict)
@@ -267,8 +309,12 @@ public static class CiAiCapabilityGateReevaluationCoordinator
         var transitionId = CreateTransitionId(observation);
         var reevaluation = new CiAiGateReevaluationEvent(
             transitionId, snapshot.Mapping.RequestId, snapshot.Mapping.OperationId,
-            snapshot.Mapping.TaskId, snapshot.Mapping.CorrelationId, gateId,
-            observation.State, observation.EvidenceSha256, observation.ReasonCode, observation.ObservedAt);
+            snapshot.Mapping.TaskId, snapshot.Mapping.CorrelationId, snapshot.Mapping.Repository,
+            snapshot.Mapping.CandidateSha, consumerBinding.RunId, consumerBinding.RunAttempt,
+            gateId, observation.ProviderRepository, observation.ProviderSourceSha,
+            observation.ProviderRunId, observation.ProviderRunAttempt, observation.CapabilityVersion,
+            observation.IsProtectedPushEvidence, observation.State, observation.EvidenceSha256,
+            observation.ReasonCode, observation.ObservedAt);
 
         await sink.ReevaluateAsync(reevaluation, cancellationToken).ConfigureAwait(false);
         return new(
@@ -282,10 +328,16 @@ public static class CiAiCapabilityGateReevaluationCoordinator
     {
         var canonical = string.Join("\n",
             observation.RequestId, observation.OperationId, observation.GateId,
-            observation.RunId.ToString(System.Globalization.CultureInfo.InvariantCulture),
-            observation.RunAttempt.ToString(System.Globalization.CultureInfo.InvariantCulture),
-            observation.CandidateSha.ToLowerInvariant(), observation.State.ToString(),
-            observation.EvidenceSha256.ToLowerInvariant());
+            observation.ConsumerRepository.ToUpperInvariant(),
+            observation.ConsumerRunId.ToString(System.Globalization.CultureInfo.InvariantCulture),
+            observation.ConsumerRunAttempt.ToString(System.Globalization.CultureInfo.InvariantCulture),
+            observation.CandidateSha.ToLowerInvariant(),
+            observation.ProviderRepository.ToUpperInvariant(),
+            observation.ProviderSourceSha.ToLowerInvariant(),
+            observation.ProviderRunId.ToString(System.Globalization.CultureInfo.InvariantCulture),
+            observation.ProviderRunAttempt.ToString(System.Globalization.CultureInfo.InvariantCulture),
+            observation.CapabilityVersion, observation.IsProtectedPushEvidence ? "protected" : "candidate",
+            observation.State.ToString(), observation.EvidenceSha256.ToLowerInvariant());
         return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(canonical))).ToLowerInvariant();
     }
 }
