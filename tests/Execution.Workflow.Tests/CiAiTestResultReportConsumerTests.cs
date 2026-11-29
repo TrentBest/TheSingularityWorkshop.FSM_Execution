@@ -404,8 +404,7 @@ public sealed class CiAiTestResultReportConsumerTests
         var receipt = new CiAiArtifactNoticeReceipt(
             CiAiArtifactNoticeReceipt.CurrentSchemaVersion, "receipt-1", mapping.ProviderIdentity,
             notice.NoticeId,
-            new CiAiArtifactDeliveryIdentity(mapping.RequestId, mapping.OperationId, mapping.IdempotencyKey)
-                .DeriveIdempotencyKey(CiTestResultExecutionNoticeEnqueuer.CapabilityId),
+            mapping.IdempotencyKey,
             noticePayloadDigest, noticePayload, Now);
         var retrieved = CiAiArtifactContentVerifier.Verify(notice, bytes, Now);
         return ExecutionVerifiedCiAiReportArtifact.Verify(retrieved, receipt, Now);
