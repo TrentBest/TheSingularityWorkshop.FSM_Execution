@@ -237,7 +237,7 @@ public sealed class GitHubRepositoryOperationAdapter : IRepositoryOperationAdapt
         var manifestDigest = CandidateIntroductionApprovalRequest.ComputeManifestDigest(files);
         var approvalRequest = new CandidateIntroductionApprovalRequest(
             operation.TaskId, operation.Repository, operation.CandidateSha, operation.Branch,
-            CandidateIntroductionApprovalRequest.IntroduceOperation, manifestDigest, files);
+            CandidateIntroductionApprovalRequest.IntroduceOperation, manifestDigest, Array.AsReadOnly(files));
         var approvalConsumer = _introductionApprovalConsumer ?? throw new UnauthorizedAccessException(
             "A trusted one-shot candidate-introduction approval consumer is required before source can be introduced.");
         var consumedApproval = await approvalConsumer.ConsumeAsync(approvalRequest, cancellationToken)
