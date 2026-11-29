@@ -191,12 +191,22 @@ public sealed class GitHubRepositoryOperationAdapterTests
                 }));
             return Json(HttpStatusCode.NotFound, "{}");
         });
-        var adapter = CreateAdapter(handler, store);
+        var approvalConsumer = new TestCandidateIntroductionApprovalConsumer();
+        var adapter = CreateAdapter(handler, store, approvalConsumer);
         var operation = new CreateRepositoryCommitOperation(
             "task-123", Repository, "agents/task-123", CandidateSha, message);
 
         var result = await adapter.ExecuteAsync(operation, CancellationToken.None);
 
+        var approvalRequest = Assert.IsType<CandidateIntroductionApprovalRequest>(approvalConsumer.LastRequest);
+        Assert.Equal("task-123", approvalRequest.TaskId);
+        Assert.Equal(Repository, approvalRequest.Repository);
+        Assert.Equal(CandidateSha, approvalRequest.BaseSha);
+        Assert.Equal("agents/task-123", approvalRequest.CandidateBranch);
+        Assert.Equal(CandidateIntroductionApprovalRequest.IntroduceOperation, approvalRequest.Operation);
+        Assert.Equal("src/Example.cs", Assert.Single(approvalRequest.Files).Path);
+        Assert.Equal(approvalRequest.ComputeRequestDigest(), approvalConsumer.LastConsumption!.RequestDigest);
+        Assert.Equal(commitSha, approvalConsumer.RecordedOutcomeSha);
         Assert.Equal(CandidateSha, result.RequestedCandidateSha);
         Assert.Equal(commitSha, result.ResultingCandidateSha);
         var patch = Assert.Single(handler.Requests.Where(request => request.Method == HttpMethod.Patch));
@@ -211,7 +221,7 @@ public sealed class GitHubRepositoryOperationAdapterTests
     }
 
     [Fact]
-    public async Task CommitRetryRecognizesAlreadyAdvancedDeterministicCandidate()
+    public async Task CommitDoesNotReplayWhenCandidateBranchHasAlreadyAdvanced()
     {
         const string baseTree = "1111111111111111111111111111111111111111";
         const string newTree = "2222222222222222222222222222222222222222";
@@ -250,13 +260,15 @@ public sealed class GitHubRepositoryOperationAdapterTests
                 }));
             return Json(HttpStatusCode.NotFound, "{}");
         });
-        var adapter = CreateAdapter(handler, store);
+        var approvalConsumer = new TestCandidateIntroductionApprovalConsumer();
+        var adapter = CreateAdapter(handler, store, approvalConsumer);
         var operation = new CreateRepositoryCommitOperation(
             "task-123", Repository, "agents/task-123", CandidateSha, message);
 
-        var result = await adapter.ExecuteAsync(operation, CancellationToken.None);
+        await Assert.ThrowsAsync<InvalidOperationException>(
+            async () => await adapter.ExecuteAsync(operation, CancellationToken.None));
 
-        Assert.Equal(commitSha, result.ResultingCandidateSha);
+        Assert.Null(approvalConsumer.LastRequest);
         Assert.DoesNotContain(handler.Requests, request => request.Method == HttpMethod.Patch);
     }
 
@@ -328,14 +340,16 @@ public sealed class GitHubRepositoryOperationAdapterTests
     }
 
     private static GitHubRepositoryOperationAdapter CreateAdapter(
-        StubGitHubHandler handler, IGitHubRepositoryStagingStore? stagingStore = null)
+        StubGitHubHandler handler, IGitHubRepositoryStagingStore? stagingStore = null,
+        ICandidateIntroductionApprovalConsumer? approvalConsumer = null)
     {
         var client = new HttpClient(handler) { BaseAddress = new Uri("https://api.github.com/") };
         stagingStore ??= new JsonlGitHubRepositoryStagingStore(Path.Combine(
             Path.GetTempPath(), "FoundryGitHubHostTests", Guid.NewGuid().ToString("N") + ".jsonl"));
         return new GitHubRepositoryOperationAdapter(
             client, new TestTokenProvider(),
-            new GitHubRepositoryOperationPolicy([Repository]), stagingStore);
+            new GitHubRepositoryOperationPolicy([Repository]), stagingStore,
+            introductionApprovalConsumer: approvalConsumer ?? new TestCandidateIntroductionApprovalConsumer());
     }
 
     private static HttpResponseMessage Json(HttpStatusCode status, string content) =>
@@ -362,6 +376,32 @@ public sealed class GitHubRepositoryOperationAdapterTests
         public IReadOnlyList<GitHubStagedBlob> FreezeBatch(
             string repository, string branch, string candidateSha) =>
             GetStaged(repository, branch, candidateSha);
+    }
+
+
+    private sealed class TestCandidateIntroductionApprovalConsumer : ICandidateIntroductionApprovalConsumer
+    {
+        public CandidateIntroductionApprovalRequest? LastRequest { get; private set; }
+        public ConsumedCandidateIntroductionApproval? LastConsumption { get; private set; }
+        public string? RecordedOutcomeSha { get; private set; }
+
+        public ValueTask<ConsumedCandidateIntroductionApproval> ConsumeAsync(
+            CandidateIntroductionApprovalRequest request, CancellationToken cancellationToken)
+        {
+            LastRequest = request;
+            LastConsumption = new ConsumedCandidateIntroductionApproval(
+                "receipt-test-1", "candidate-test-1", request.ComputeRequestDigest(), DateTimeOffset.UtcNow);
+            return ValueTask.FromResult(LastConsumption);
+        }
+
+        public ValueTask RecordOutcomeAsync(
+            ConsumedCandidateIntroductionApproval consumption, string resultingCommitSha,
+            CancellationToken cancellationToken)
+        {
+            Assert.Equal(LastConsumption, consumption);
+            RecordedOutcomeSha = resultingCommitSha;
+            return ValueTask.CompletedTask;
+        }
     }
 
     private sealed class TestTokenProvider : IGitHubAccessTokenProvider
