@@ -48,7 +48,7 @@ public sealed class EnvironmentGitHubAppInstallationConfiguration : IGitHubAppIn
 
     public string GetInstallationId(string repository)
     {
-        if (!RepositoryIdentity.IsValid(repository))
+        if (!IsCanonicalRepository(repository))
             throw new ArgumentException("Repository must use canonical owner/repository identity.", nameof(repository));
         return _installationId;
     }
@@ -99,7 +99,7 @@ public sealed class GitHubAppInstallationTokenProvider :
     public async ValueTask<string?> GetInstallationTokenAsync(
         string targetRepository, CancellationToken cancellationToken = default)
     {
-        if (!RepositoryIdentity.IsValid(targetRepository))
+        if (!IsCanonicalRepository(targetRepository))
             throw new ArgumentException("Repository must use canonical owner/repository identity.", nameof(targetRepository));
 
         var now = _timeProvider.GetUtcNow();
@@ -224,6 +224,17 @@ public sealed class GitHubAppInstallationTokenProvider :
 
     private static string Base64Url(ReadOnlySpan<byte> bytes)
         => Convert.ToBase64String(bytes).TrimEnd('=').Replace('+', '-').Replace('/', '_');
+
+    private static bool IsCanonicalRepository(string? repository)
+    {
+        if (string.IsNullOrWhiteSpace(repository) || repository.Length > 201)
+            return false;
+        var parts = repository.Split('/');
+        return parts.Length == 2 && parts.All(part =>
+            part.Length is > 0 and <= 100 &&
+            part is not "." and not ".." &&
+            part.All(character => char.IsAsciiLetterOrDigit(character) || character is '-' or '_' or '.'));
+    }
 
     private static string SplitRepositoryName(string repository) => repository.Split('/')[1];
 
