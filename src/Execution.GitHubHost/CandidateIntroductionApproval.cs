@@ -33,7 +33,7 @@ public sealed record CandidateIntroductionApprovalRequest(
         foreach (var file in ordered)
         {
             if (string.IsNullOrWhiteSpace(file.Path) || file.Path.Length > 512 ||
-                file.Path.StartsWith('/') || file.Path.Contains('\\\\') || file.Path.Contains(':') ||
+                file.Path.StartsWith('/') || file.Path.Contains('\\') || file.Path.Contains(':') ||
                 file.Path.Any(char.IsControl) ||
                 file.Path.Split('/').Any(segment => segment.Length == 0 || segment is "." or "..") ||
                 file.ContentSha256 is not { Length: 64 } || !file.ContentSha256.All(Uri.IsHexDigit))
