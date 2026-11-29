@@ -221,6 +221,61 @@ public sealed class GitHubRepositoryOperationAdapterTests
     }
 
     [Fact]
+    public async Task CommitFailsClosedWhenNoTrustedApprovalConsumerIsConfigured()
+    {
+        var store = new InMemoryStagingStore();
+        store.Stage(new GitHubStagedBlob(
+            Repository, "agents/task-123", CandidateSha, "src/Example.cs",
+            "abcdef0123456789abcdef0123456789abcdef01", new string('a', 64), DateTimeOffset.UtcNow));
+        var handler = new StubGitHubHandler((request, _) =>
+        {
+            if (request.Method == HttpMethod.Get && request.RequestUri!.AbsolutePath.Contains("/git/ref/", StringComparison.Ordinal))
+                return Json(HttpStatusCode.OK, JsonSerializer.Serialize(new
+                {
+                    @ref = "refs/heads/agents/task-123",
+                    @object = new { sha = CandidateSha, type = "commit" }
+                }));
+            return Json(HttpStatusCode.NotFound, "{}");
+        });
+        var adapter = CreateAdapter(handler, store, omitApprovalConsumer: true);
+        var operation = new CreateRepositoryCommitOperation(
+            "task-123", Repository, "agents/task-123", CandidateSha, "Require human approval");
+
+        await Assert.ThrowsAsync<UnauthorizedAccessException>(
+            async () => await adapter.ExecuteAsync(operation, CancellationToken.None));
+
+        Assert.DoesNotContain(handler.Requests, request => request.Method == HttpMethod.Post || request.Method == HttpMethod.Patch);
+    }
+
+    [Fact]
+    public async Task CommitRejectsApprovalConsumptionProofForDifferentManifest()
+    {
+        var store = new InMemoryStagingStore();
+        store.Stage(new GitHubStagedBlob(
+            Repository, "agents/task-123", CandidateSha, "src/Example.cs",
+            "abcdef0123456789abcdef0123456789abcdef01", new string('a', 64), DateTimeOffset.UtcNow));
+        var handler = new StubGitHubHandler((request, _) =>
+        {
+            if (request.Method == HttpMethod.Get && request.RequestUri!.AbsolutePath.Contains("/git/ref/", StringComparison.Ordinal))
+                return Json(HttpStatusCode.OK, JsonSerializer.Serialize(new
+                {
+                    @ref = "refs/heads/agents/task-123",
+                    @object = new { sha = CandidateSha, type = "commit" }
+                }));
+            return Json(HttpStatusCode.NotFound, "{}");
+        });
+        var consumer = new TestCandidateIntroductionApprovalConsumer(returnInvalidDigest: true);
+        var adapter = CreateAdapter(handler, store, consumer);
+        var operation = new CreateRepositoryCommitOperation(
+            "task-123", Repository, "agents/task-123", CandidateSha, "Reject mismatched approval");
+
+        await Assert.ThrowsAsync<UnauthorizedAccessException>(
+            async () => await adapter.ExecuteAsync(operation, CancellationToken.None));
+
+        Assert.DoesNotContain(handler.Requests, request => request.Method == HttpMethod.Post || request.Method == HttpMethod.Patch);
+    }
+
+    [Fact]
     public async Task CommitDoesNotReplayWhenCandidateBranchHasAlreadyAdvanced()
     {
         const string baseTree = "1111111111111111111111111111111111111111";
@@ -341,7 +396,8 @@ public sealed class GitHubRepositoryOperationAdapterTests
 
     private static GitHubRepositoryOperationAdapter CreateAdapter(
         StubGitHubHandler handler, IGitHubRepositoryStagingStore? stagingStore = null,
-        ICandidateIntroductionApprovalConsumer? approvalConsumer = null)
+        ICandidateIntroductionApprovalConsumer? approvalConsumer = null,
+        bool omitApprovalConsumer = false)
     {
         var client = new HttpClient(handler) { BaseAddress = new Uri("https://api.github.com/") };
         stagingStore ??= new JsonlGitHubRepositoryStagingStore(Path.Combine(
@@ -349,7 +405,7 @@ public sealed class GitHubRepositoryOperationAdapterTests
         return new GitHubRepositoryOperationAdapter(
             client, new TestTokenProvider(),
             new GitHubRepositoryOperationPolicy([Repository]), stagingStore,
-            introductionApprovalConsumer: approvalConsumer ?? new TestCandidateIntroductionApprovalConsumer());
+            introductionApprovalConsumer: approvalConsumer ?? (omitApprovalConsumer ? null : new TestCandidateIntroductionApprovalConsumer()));
     }
 
     private static HttpResponseMessage Json(HttpStatusCode status, string content) =>
@@ -379,7 +435,7 @@ public sealed class GitHubRepositoryOperationAdapterTests
     }
 
 
-    private sealed class TestCandidateIntroductionApprovalConsumer : ICandidateIntroductionApprovalConsumer
+    private sealed class TestCandidateIntroductionApprovalConsumer(bool returnInvalidDigest = false) : ICandidateIntroductionApprovalConsumer
     {
         public CandidateIntroductionApprovalRequest? LastRequest { get; private set; }
         public ConsumedCandidateIntroductionApproval? LastConsumption { get; private set; }
@@ -390,7 +446,8 @@ public sealed class GitHubRepositoryOperationAdapterTests
         {
             LastRequest = request;
             LastConsumption = new ConsumedCandidateIntroductionApproval(
-                "receipt-test-1", "candidate-test-1", request.ComputeRequestDigest(), DateTimeOffset.UtcNow);
+                "receipt-test-1", "candidate-test-1",
+                returnInvalidDigest ? new string('0', 64) : request.ComputeRequestDigest(), DateTimeOffset.UtcNow);
             return ValueTask.FromResult(LastConsumption);
         }
 
