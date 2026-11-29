@@ -24,10 +24,12 @@ public sealed class CandidateIntroductionApprovalConsumerTests
         Assert.Equal("receipt-1", consumed.ReceiptId);
         Assert.Equal(CandidateId, consumed.CandidateId);
         Assert.Equal(request.ComputeRequestDigest(), consumed.RequestDigest);
+        Assert.Single(store.GetUnresolvedOutcomes());
         await consumer.RecordOutcomeAsync(consumed, CommitSha, CancellationToken.None);
 
         var reopened = new JsonlCandidateIntroductionApprovalConsumptionStore(path);
         Assert.Equal(CommitSha, reopened.GetResultingCommitSha("receipt-1"));
+        Assert.Empty(reopened.GetUnresolvedOutcomes());
         await Assert.ThrowsAsync<UnauthorizedAccessException>(
             async () => await new JsonlCandidateIntroductionApprovalConsumer(
                 authority, reopened, () => Now).ConsumeAsync(request, CancellationToken.None));
@@ -57,6 +59,19 @@ public sealed class CandidateIntroductionApprovalConsumerTests
 
         await Assert.ThrowsAsync<InvalidOperationException>(
             async () => await consumer.RecordOutcomeAsync(consumed, new string('c', 40), CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task OutcomeCannotBeRecordedBeforeReceiptConsumption()
+    {
+        var store = new JsonlCandidateIntroductionApprovalConsumptionStore(NewJournalPath());
+        var consumer = new JsonlCandidateIntroductionApprovalConsumer(
+            new TestReceiptAuthority(), store, () => Now);
+        var consumed = await consumer.ConsumeAsync(CreateRequest(), CancellationToken.None);
+
+        Assert.Throws<ArgumentException>(() =>
+            store.RecordOutcome(consumed, CommitSha, Now.AddTicks(-1)));
+        Assert.Single(store.GetUnresolvedOutcomes());
     }
 
     [Fact]
