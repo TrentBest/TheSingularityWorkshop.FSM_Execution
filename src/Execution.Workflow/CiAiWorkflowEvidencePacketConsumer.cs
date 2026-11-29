@@ -168,7 +168,7 @@ public static class CiAiWorkflowEvidencePacketConsumer
         var definitions = bindings.Select(binding =>
             new CiRequiredJobDefinition(
                 packet.Provenance.WorkflowPath,
-                binding.JobKey,
+                binding.Key,
                 binding.JobName)).ToArray();
         var policy = new CiRequiredJobPolicy(definitions);
 
