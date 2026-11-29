@@ -156,7 +156,7 @@ jobs:
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           repository: TrentBest/TheSingularityWorkshop.CiAi
-          ref: 054dc2ed4ad766cc8ac86a3010b5bb47b3a0c707
+          ref: e646f95612bfaae5c670b2301a2ff37f230936ab
           path: candidate/dependencies/CiAi
           submodules: recursive
           persist-credentials: false
