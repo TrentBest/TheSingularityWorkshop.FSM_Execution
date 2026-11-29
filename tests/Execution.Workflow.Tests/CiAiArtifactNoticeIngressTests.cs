@@ -88,8 +88,8 @@ public sealed class CiAiArtifactNoticeIngressTests
             CreateMappings(mappingPath),
             new CiAiArtifactNoticeValidationPolicy(
                 "foundry-production", Mapping().Repository,
-                CiWorkflowEvidenceExecutionNoticeEnqueuer.CapabilityId,
-                CiWorkflowEvidenceExecutionNoticeEnqueuer.CapabilityVersion,
+                CapabilityId,
+                CapabilityVersion,
                 Mapping().TrustedWorkflowSha),
             new JsonlCiAiArtifactNoticeReceiptLedger(receiptPath));
     }
