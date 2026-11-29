@@ -13,6 +13,16 @@ public sealed class GitHubRepositoryOperationAdapterTests
     private const string Repository = "TrentBest/Sample";
 
     [Fact]
+    public void CandidateManifestDigestMatchesCiAiCandidateIdentityCanonicalization()
+    {
+        var file = new CandidateIntroductionFile("src/Example.cs", new string('a', 64));
+        var expected = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(
+            Encoding.UTF8.GetBytes("src/Example.cs\\0" + new string('a', 64)))).ToLowerInvariant();
+
+        Assert.Equal(expected, CandidateIntroductionApprovalRequest.ComputeManifestDigest([file]));
+    }
+
+    [Fact]
     public async Task CreateBranchUsesExactBaseShaAndCandidateNamespace()
     {
         var handler = new StubGitHubHandler((request, _) =>
