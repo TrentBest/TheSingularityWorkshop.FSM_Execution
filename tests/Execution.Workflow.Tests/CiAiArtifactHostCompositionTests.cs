@@ -363,9 +363,7 @@ public sealed class CiAiArtifactHostCompositionTests
         {
             ["requestId"] = "request-1",
             ["operationId"] = "operation-1",
-            ["idempotencyKey"] = new CiAiArtifactDeliveryIdentity(
-                "request-1", "operation-1", "idempotency-1")
-                .DeriveIdempotencyKey(CiTestResultExecutionNoticeEnqueuer.CapabilityId),
+            ["idempotencyKey"] = "idempotency-1",
             ["providerRepository"] = ProviderRepository,
             ["capabilityId"] = CiTestResultExecutionNoticeEnqueuer.CapabilityId,
             ["capabilityVersion"] = "1",
