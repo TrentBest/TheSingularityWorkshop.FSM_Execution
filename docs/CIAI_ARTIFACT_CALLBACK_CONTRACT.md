@@ -106,6 +106,23 @@ An exact retry returns HTTP 200 with the same `receiptId` and `outcome: "duplica
 
 **Accepted means only that the notice is durably recorded.** It does not mean the artifact has been retrieved, its digest verified, its packet accepted, its CI run passed, or the task is review-ready.
 
+## 5.1 Capability-leaf observation and composite-gate reevaluation
+
+The Execution workflow boundary exposes `ICiAiCapabilityGateObserver` and `CiAiCapabilityGateReevaluationCoordinator`. A host adapter implements the observer by invoking CiAi's complete exact-SHA validation path: envelope binding, all required TRX/provenance archives, provider artifact ZIP digest/size, embedded envelope equality, binary MicroBundle identity, and exact-commit source blobs. The interface is a trusted host composition seam, not a wire format. The adapter must never derive a verdict from callback metadata, provider-authored `satisfied` booleans, or unverified artifact bytes.
+
+The observer result is bound again by Execution to the durable request mapping and independently reconciled GitHub run: request/operation IDs, repository, capability gate ID, run ID/attempt, and candidate SHA must all match. A mismatched result is rejected before persistence or reevaluation.
+
+Execution appends the normalized leaf observation to `JsonlCiAiCapabilityGateObservationJournal` before notifying `ICiAiGateReevaluationSink`. The sink receives a deterministic transition ID and must be idempotent. Exact replays re-emit the same transition ID so a crash after journal persistence but before sink delivery can be recovered safely. The sink's responsibility is deterministic composite-gate reevaluation only; it must not allocate an LLM turn, dispatch a workflow, or grant repository authority.
+
+State progression is monotonic for one immutable run binding:
+
+- `Waiting` may be refreshed while required evidence is still arriving, then advance to `Satisfied` or `Blocked`.
+- `Satisfied` and `Blocked` are terminal. A contradictory later verdict for the same run/gate is a conflict, not a replacement.
+- An unbound, cancelled, or expired request cannot be observed or reevaluated.
+- The journal is append-only and single-process. It fails closed on torn or discontinuous history; it is not a distributed lock.
+
+This is a host-side reevaluation seam. It does not by itself provide the HTTPS receiver, provider artifact downloader, JWT authentication, or concrete production adapter/sink. Those remain explicit host deployment work and must not be represented as operational until independently exercised end to end.
+
 ## 5. Artifact retrieval and verification
 
 After durable notice acceptance, a host-owned worker retrieves the immutable artifact using read-only access. It does not execute, apply, or otherwise act on artifact contents.
