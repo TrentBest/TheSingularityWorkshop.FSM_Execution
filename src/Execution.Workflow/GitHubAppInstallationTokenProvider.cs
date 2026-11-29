@@ -72,7 +72,6 @@ public sealed class GitHubAppInstallationTokenProvider :
     IGitHubActionsWorkflowDispatchCredentialProvider,
     IGitHubActionsReadCredentialProvider
 {
-    private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
     private readonly HttpClient _httpClient;
     private readonly IGitHubAppInstallationConfiguration _configuration;
     private readonly TimeProvider _timeProvider;
@@ -122,7 +121,7 @@ public sealed class GitHubAppInstallationTokenProvider :
 
             var jwt = CreateAppJwt(_configuration.AppId, _configuration.PrivateKeyPem, now);
             var endpoint = new Uri($"https://api.github.com/app/installations/{parsedInstallationId}/access_tokens");
-            var (owner, name) = SplitRepository(targetRepository);
+            var name = SplitRepositoryName(targetRepository);
             var payload = JsonSerializer.SerializeToUtf8Bytes(new
             {
                 repositories = new[] { name },
@@ -226,11 +225,7 @@ public sealed class GitHubAppInstallationTokenProvider :
     private static string Base64Url(ReadOnlySpan<byte> bytes)
         => Convert.ToBase64String(bytes).TrimEnd('=').Replace('+', '-').Replace('/', '_');
 
-    private static (string Owner, string Name) SplitRepository(string repository)
-    {
-        var parts = repository.Split('/');
-        return (parts[0], parts[1]);
-    }
+    private static string SplitRepositoryName(string repository) => repository.Split('/')[1];
 
     private sealed record TokenEntry(string Token, DateTimeOffset ExpiresAtUtc);
 }
