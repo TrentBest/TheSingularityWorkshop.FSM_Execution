@@ -39,8 +39,18 @@ public sealed class GitHubActionsCiAiWorkflowDispatcher : ICiAiWorkflowDispatche
         _protectedWorkflowRef = protectedWorkflowRef;
     }
 
+    public Task DispatchAsync(
+        CiAiRequestTaskMapping mapping,
+        CancellationToken cancellationToken = default)
+        => DispatchAsync(mapping, preDispatchAuthorization: null, cancellationToken);
+
+    /// <summary>
+    /// The optional pre-dispatch gate runs after credential acquisition and request construction,
+    /// immediately before the GitHub POST. Production ADP composition uses the authorized wrapper.
+    /// </summary>
     public async Task DispatchAsync(
         CiAiRequestTaskMapping mapping,
+        Func<CancellationToken, Task>? preDispatchAuthorization,
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(mapping);
@@ -92,6 +102,9 @@ public sealed class GitHubActionsCiAiWorkflowDispatcher : ICiAiWorkflowDispatche
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
         request.Content = new ByteArrayContent(JsonSerializer.SerializeToUtf8Bytes(payload));
         request.Content.Headers.ContentType = new MediaTypeHeaderValue("application/json");
+
+        if (preDispatchAuthorization is not null)
+            await preDispatchAuthorization(cancellationToken).ConfigureAwait(false);
 
         using var response = await _httpClient.SendAsync(
             request, HttpCompletionOption.ResponseHeadersRead, cancellationToken).ConfigureAwait(false);
