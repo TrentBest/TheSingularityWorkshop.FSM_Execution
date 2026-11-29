@@ -33,14 +33,16 @@ public sealed record CandidateIntroductionApprovalRequest(
         foreach (var file in ordered)
         {
             if (string.IsNullOrWhiteSpace(file.Path) || file.Path.Length > 512 ||
-                file.Path.StartsWith('/') || file.Path.Contains('\\') || file.Path.Contains(':') ||
+                file.Path.StartsWith('/') || file.Path.Contains('\\') || file.Path.Contains(':') || file.Path.Contains('%') ||
                 file.Path.Any(char.IsControl) ||
                 file.Path.Split('/').Any(segment => segment.Length == 0 || segment is "." or "..") ||
                 file.ContentSha256 is not { Length: 64 } || !file.ContentSha256.All(Uri.IsHexDigit))
                 throw new ArgumentException("A candidate manifest entry is invalid.", nameof(files));
         }
-        var canonical = JsonSerializer.Serialize(ordered.Select(file =>
-            new { path = file.Path, contentSha256 = file.ContentSha256.ToLowerInvariant() }).ToArray());
+        // Match CiAiDevelopmentCandidate.ManifestSha256 exactly: ordinal path order,
+        // path + NUL + lowercase content digest, with newline-delimited entries.
+        var canonical = string.Join("\n", ordered.Select(file =>
+            $"{file.Path}\0{file.ContentSha256.ToLowerInvariant()}"));
         return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(canonical))).ToLowerInvariant();
     }
 
