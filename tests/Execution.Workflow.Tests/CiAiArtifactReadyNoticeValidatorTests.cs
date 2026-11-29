@@ -8,6 +8,9 @@ namespace Execution.Workflow.Tests;
 
 public sealed class CiAiArtifactReadyNoticeValidatorTests
 {
+    private const string CapabilityId = "workflow-evidence";
+    private const string CapabilityVersion = "1";
+
     private static readonly DateTimeOffset Created =
         new(2026, 10, 31, 0, 0, 0, TimeSpan.Zero);
 
@@ -20,14 +23,12 @@ public sealed class CiAiArtifactReadyNoticeValidatorTests
             "https://ciai.example.test/api/v1/integrations/ciai/artifact-receipts",
             "ciai-ack-profile", Created, Created.AddHours(2));
 
-    private static string ArtifactIdempotencyKey() =>
-        new CiAiArtifactDeliveryIdentity("request-1", "operation-1", "idempotency-1")
-            .DeriveIdempotencyKey(CiWorkflowEvidenceExecutionNoticeEnqueuer.CapabilityId);
+    private static string ArtifactIdempotencyKey() => Mapping().IdempotencyKey;
 
     private static CiAiArtifactNoticeValidationPolicy Policy() =>
         new("foundry-production", Mapping().Repository,
-            CiWorkflowEvidenceExecutionNoticeEnqueuer.CapabilityId,
-            CiWorkflowEvidenceExecutionNoticeEnqueuer.CapabilityVersion,
+            CapabilityId,
+            CapabilityVersion,
             Mapping().TrustedWorkflowSha);
 
     private static JsonlCiAiRequestTaskMappingJournal CreateJournal(string path, bool bind = true)
