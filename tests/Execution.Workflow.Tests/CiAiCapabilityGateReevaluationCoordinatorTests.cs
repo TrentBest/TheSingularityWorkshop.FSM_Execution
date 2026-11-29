@@ -27,6 +27,9 @@ public sealed class CiAiCapabilityGateReevaluationCoordinatorTests
             ".github/workflows/build.yml", "refs/heads/development", new string('b', 40),
             "refs/heads/work/task-1", new string('a', 40), "workflow_dispatch", BoundAt);
 
+    private static CiAiCapabilityGatePolicyRegistry Policies() =>
+        new([new CiAiCapabilityGatePolicy(GateId, ProviderRepository, CapabilityVersion, true)]);
+
     private static CiAiCapabilityGateObservation Observation(
         CiAiCapabilityGateState state = CiAiCapabilityGateState.Waiting,
         string digest = null!,
@@ -96,7 +99,7 @@ public sealed class CiAiCapabilityGateReevaluationCoordinatorTests
         bool requireProtectedPush = true) =>
         CiAiCapabilityGateReevaluationCoordinator.ObserveAsync(
             files.Requests, files.Observations, observer, sink, "request-1", GateId,
-            ProviderRepository, CapabilityVersion, requireProtectedPush, Now);
+            Policies(), Now);
 
     [Fact]
     public async Task PersistsProviderEvidenceBoundToDistinctConsumerRunBeforeReevaluation()
@@ -222,8 +225,7 @@ public sealed class CiAiCapabilityGateReevaluationCoordinatorTests
             };
             var protectedResult = await CiAiCapabilityGateReevaluationCoordinator.ObserveAsync(
                 files.Requests, files.Observations, new FixedObserver(protectedObservation), sink,
-                "request-1", GateId, ProviderRepository, CapabilityVersion, true,
-                Now.AddMinutes(1));
+                "request-1", GateId, Policies(), Now.AddMinutes(1));
 
             Assert.Equal(CiAiCapabilityGateReevaluationOutcome.RecordedAndReevaluated, candidateResult.Outcome);
             Assert.Equal(CiAiCapabilityGateReevaluationOutcome.RecordedAndReevaluated, protectedResult.Outcome);
