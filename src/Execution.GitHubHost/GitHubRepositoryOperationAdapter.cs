@@ -234,9 +234,7 @@ public sealed class GitHubRepositoryOperationAdapter : IRepositoryOperationAdapt
         var files = staged.OrderBy(entry => entry.Path, StringComparer.Ordinal)
             .Select(entry => new CandidateIntroductionFile(entry.Path, entry.ContentSha256.ToLowerInvariant()))
             .ToArray();
-        var manifestCanonical = JsonSerializer.Serialize(files.Select(file =>
-            new { path = file.Path, contentSha256 = file.ContentSha256 }).ToArray());
-        var manifestDigest = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(manifestCanonical))).ToLowerInvariant();
+        var manifestDigest = CandidateIntroductionApprovalRequest.ComputeManifestDigest(files);
         var approvalRequest = new CandidateIntroductionApprovalRequest(
             operation.TaskId, operation.Repository, operation.CandidateSha, operation.Branch,
             CandidateIntroductionApprovalRequest.IntroduceOperation, manifestDigest, files);
