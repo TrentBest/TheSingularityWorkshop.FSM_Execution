@@ -53,6 +53,17 @@ public sealed class EnvironmentGitHubAppInstallationConfiguration : IGitHubAppIn
         return _installationId;
     }
 
+    private static bool IsCanonicalRepository(string? repository)
+    {
+        if (string.IsNullOrWhiteSpace(repository) || repository.Length > 201)
+            return false;
+        var parts = repository.Split('/');
+        return parts.Length == 2 && parts.All(part =>
+            part.Length is > 0 and <= 100 &&
+            part is not "." and not ".." &&
+            part.All(character => char.IsAsciiLetterOrDigit(character) || character is '-' or '_' or '.'));
+    }
+
     private static string RequiredEnvironmentValue(string name)
     {
         var value = Environment.GetEnvironmentVariable(name);
