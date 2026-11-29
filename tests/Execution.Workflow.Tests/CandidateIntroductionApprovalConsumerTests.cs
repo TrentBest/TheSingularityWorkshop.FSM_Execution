@@ -25,6 +25,7 @@ public sealed class CandidateIntroductionApprovalConsumerTests
         Assert.Equal(CandidateId, consumed.CandidateId);
         Assert.Equal(request.ComputeRequestDigest(), consumed.RequestDigest);
         Assert.Single(store.GetUnresolvedOutcomes());
+        Assert.Single(new JsonlCandidateIntroductionApprovalConsumptionStore(path).GetUnresolvedOutcomes());
         await consumer.RecordOutcomeAsync(consumed, CommitSha, CancellationToken.None);
 
         var reopened = new JsonlCandidateIntroductionApprovalConsumptionStore(path);
