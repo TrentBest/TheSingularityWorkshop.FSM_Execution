@@ -32,16 +32,19 @@ public sealed class GitHubRepositoryOperationHost
         IGitHubAccessTokenProvider tokens,
         GitHubRepositoryOperationPolicy repositoryPolicy,
         IGitHubRepositoryStagingStore stagingStore,
+        ICandidateIntroductionApprovalConsumer introductionApprovalConsumer,
         Func<DateTimeOffset>? clock = null)
     {
         ArgumentNullException.ThrowIfNull(apiClient);
         ArgumentNullException.ThrowIfNull(tokens);
         ArgumentNullException.ThrowIfNull(repositoryPolicy);
         ArgumentNullException.ThrowIfNull(stagingStore);
+        ArgumentNullException.ThrowIfNull(introductionApprovalConsumer);
         if (apiClient.DefaultRequestHeaders.Authorization is not null)
             throw new ArgumentException("The GitHub API client must not carry ambient Authorization headers.", nameof(apiClient));
         var verifier = new GitHubAgentOnboardingAdmissionVerifier(apiClient, tokens);
-        var adapter = new GitHubRepositoryOperationAdapter(apiClient, tokens, repositoryPolicy, stagingStore, clock, verifier);
+        var adapter = new GitHubRepositoryOperationAdapter(
+            apiClient, tokens, repositoryPolicy, stagingStore, clock, verifier, introductionApprovalConsumer);
         return new GitHubRepositoryOperationHost(adapter, verifier);
     }
 }
