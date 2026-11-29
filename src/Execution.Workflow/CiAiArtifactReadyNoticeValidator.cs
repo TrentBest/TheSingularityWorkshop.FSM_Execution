@@ -126,9 +126,7 @@ public static class CiAiArtifactReadyNoticeValidator
         var mapping = snapshot.Mapping;
 
         var capabilityIdentity = ReadText(manifest, "capabilityId", 128);
-        var expectedArtifactIdempotencyKey = new CiAiArtifactDeliveryIdentity(
-            mapping.RequestId, mapping.OperationId, mapping.IdempotencyKey)
-            .DeriveIdempotencyKey(capabilityIdentity);
+        var expectedArtifactIdempotencyKey = mapping.IdempotencyKey;
         if (!string.Equals(notice.SenderIdentity, mapping.ProviderIdentity, StringComparison.Ordinal) ||
             !string.Equals(ReadText(manifest, "operationId", 128), mapping.OperationId, StringComparison.Ordinal) ||
             !string.Equals(ReadText(manifest, "idempotencyKey", 128), expectedArtifactIdempotencyKey, StringComparison.Ordinal))
