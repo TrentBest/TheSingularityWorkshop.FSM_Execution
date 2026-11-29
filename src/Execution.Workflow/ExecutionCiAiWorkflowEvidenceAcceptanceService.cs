@@ -73,11 +73,12 @@ public static class ExecutionCiAiWorkflowEvidenceAcceptanceService
             runBinding.RunAttempt,
             observedRun.WorkflowSha,
             expectedEventSha,
+            mapping.CandidateRef,
             mapping.CandidateSha,
             mapping.TrustedWorkflowRef,
             mapping.TrustedWorkflowSha,
             runBinding.Event,
-            mapping.CandidateRef,
+            mapping.TrustedWorkflowRef,
             observedRun.ProviderPullRequestObservation);
 
         var trustPolicy = new CiWorkflowDefinitionTrustPolicy(
@@ -117,7 +118,7 @@ public static class ExecutionCiAiWorkflowEvidenceAcceptanceService
             mapping.CandidateRef,
             mapping.CandidateSha,
             runBinding.Event,
-            mapping.CandidateRef,
+            mapping.TrustedWorkflowRef,
             expectedEventSha,
             observedRun,
             provenanceEvidence,
@@ -207,11 +208,12 @@ public static class ExecutionCiAiWorkflowEvidenceAcceptanceService
             runBinding.RunAttempt,
             independentlyObservedRun.Run.WorkflowSha,
             expectedEventSha,
+            mapping.CandidateRef,
             mapping.CandidateSha,
             mapping.TrustedWorkflowRef,
             mapping.TrustedWorkflowSha,
             runBinding.Event,
-            mapping.CandidateRef,
+            mapping.TrustedWorkflowRef,
             independentlyObservedRun.Run.ProviderPullRequestObservation);
 
         var requiredChecks = new[]
