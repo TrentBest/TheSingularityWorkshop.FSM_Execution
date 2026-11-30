@@ -6,6 +6,7 @@
     "master"
   ],
   "actual_branches": [
+    "adp/github-app-host-credentials",
     "chore/fsm-execution-rename",
     "chore/retire-fsm-foundry-name",
     "development",
@@ -37,9 +38,9 @@
     "master",
     "work/explicit-workflow-timeouts"
   ],
-  "branch_count": 30,
+  "branch_count": 31,
   "status": "NON-COMPLIANT",
-  "evaluated_at": "2026-11-29T13:25:33Z",
-  "workflow_run": "https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/actions/runs/46267370050",
-  "triggering_commit": "323f471a0c04080dcd65e036dfb00629636fc81f"
+  "evaluated_at": "2026-11-30T15:28:42Z",
+  "workflow_run": "https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/actions/runs/46450731698",
+  "triggering_commit": "b73ec9566472b443689d5475790d054379a6782f"
 }
