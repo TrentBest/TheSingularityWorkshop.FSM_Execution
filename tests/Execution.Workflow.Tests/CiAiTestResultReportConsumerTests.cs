@@ -308,7 +308,7 @@ public sealed class CiAiTestResultReportConsumerTests
     {
         var bytes = CreateReport("IncompleteOrUntrusted", "Passed", "success", EventSha);
         var json = Encoding.UTF8.GetString(bytes);
-        var duplicate = Encoding.UTF8.GetBytes(json[..^1] + ",\"schema\":\"ciai.test-results.v1\"}");
+        var duplicate = Encoding.UTF8.GetBytes(json[..^1] + ",\"schema\":\"ciai.test-results\"}");
         Assert.Throws<FormatException>(() =>
             Consume(duplicate));
     }
@@ -426,8 +426,7 @@ public sealed class CiAiTestResultReportConsumerTests
         };
         var report = new
         {
-            ContractVersion = 1,
-            Schema = "ciai.test-results.v1",
+            Schema = "ciai.test-results",
             Repository,
             CandidateRef = BranchRef,
             CandidateSha,
