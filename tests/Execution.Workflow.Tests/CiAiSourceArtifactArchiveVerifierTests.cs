@@ -15,7 +15,7 @@ public sealed class CiAiSourceArtifactArchiveVerifierTests
     public void VerifiesProviderDigestAndExtractsExactPayloadsInMemory()
     {
         var trx = Encoding.UTF8.GetBytes("<TestRun />");
-        var provenance = Encoding.UTF8.GetBytes("{\"schema\":\"ciai.workflow-provenance.v1\"}");
+        var provenance = Encoding.UTF8.GetBytes("{\"schema\":\"ciai.workflow-provenance\"}");
         var archive = CreateArchive((TrxName, trx), (ProvenanceName, provenance));
         var digest = "sha256:" + Convert.ToHexString(SHA256.HashData(archive)).ToLowerInvariant();
 
