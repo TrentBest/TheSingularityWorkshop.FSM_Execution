@@ -99,7 +99,7 @@ public sealed class CiAiTestResultReportConsumerTests
             PriorTurnId = repairRequest.PriorTurnId,
             PriorCandidateCommitSha = repairRequest.PriorCandidateCommitSha,
             IdempotencyKey = repairRequest.IdempotencyKey,
-            AcceptedReportSchemaVersion = consumed.AcceptedReport.SchemaVersion,
+            AcceptedReportSchema = consumed.AcceptedReport.SchemaVersion,
             AcceptedReportVerdict = consumed.AcceptedReport.Verdict,
             AcceptedReportIdentity = consumed.AcceptedReport.ReportIdentity,
             AcceptedReportNoticeIdentitySha256 = consumed.AcceptedReport.NoticeIdentitySha256,
