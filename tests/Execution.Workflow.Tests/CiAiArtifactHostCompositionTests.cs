@@ -417,8 +417,7 @@ public sealed class CiAiArtifactHostCompositionTests
         };
         var report = new
         {
-            ContractVersion = 1,
-            Schema = "ciai.test-results.v1",
+            Schema = "ciai.test-results",
             Repository,
             CandidateRef = BranchRef,
             CandidateSha,
