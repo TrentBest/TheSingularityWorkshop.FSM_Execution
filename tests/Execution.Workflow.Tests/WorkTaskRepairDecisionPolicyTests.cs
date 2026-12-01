@@ -51,7 +51,7 @@ public sealed class WorkTaskRepairDecisionPolicyTests
     [Fact]
     public void TestResultSchemaCannotBePresentedAsAuthoritativeEvidence()
     {
-        var attempt = Attempt() with { EvidenceSchema = "ciai.test-results.v1" };
+        var attempt = Attempt() with { EvidenceSchema = "ciai.test-results" };
         Assert.Throws<ArgumentException>(() =>
             Evaluate(Array.Empty<WorkTaskRepairAttempt>(), attempt));
     }
