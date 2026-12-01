@@ -121,7 +121,7 @@ public sealed class FileExecutionCiAiDispatchAuthorizationReplayLedger
 
     private static void ValidateAuthorization(CiWorkflowDispatchAuthorization authorization, DateTimeOffset consumedAtUtc)
     {
-        if (!string.Equals(authorization.SchemaVersion, CiWorkflowDispatchAuthorizationEvaluator.ExpectedAuthorizationSchema, StringComparison.Ordinal) ||
+        if (!string.Equals(authorization.Schema, CiWorkflowDispatchAuthorizationEvaluator.ExpectedAuthorizationSchema, StringComparison.Ordinal) ||
             string.IsNullOrWhiteSpace(authorization.AuthorizationId) || authorization.AuthorizationId.Length > 128 ||
             string.IsNullOrWhiteSpace(authorization.AuthorityIdentity) ||
             authorization.RequestId is null || authorization.RequestDigest is not { Length: 64 } ||
