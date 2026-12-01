@@ -100,6 +100,7 @@ public static class ExecutionCiAiWorkflowEvidenceAcceptanceService
             observedRun,
             provenanceEvidence.Provenance,
             trustDecision,
+            requiredChecks,
             candidateCheckoutEvidence: checkoutEvidence);
         var packetBytes = new UTF8Encoding(false, true).GetBytes(packet.ToJson());
         var packetSha256 = Convert.ToHexString(SHA256.HashData(packetBytes)).ToLowerInvariant();
