@@ -11,7 +11,7 @@ namespace TheSingularityWorkshop.Execution;
 /// </summary>
 public sealed class ExecutionAcceptedCiAiReportContext
 {
-    public const string RequiredSchema = "ciai.test-results.v1";
+    public const string RequiredSchema = "ciai.test-results";
     public const int MaximumReportBytes = 1024 * 1024;
 
     public string Repository { get; }
@@ -21,7 +21,7 @@ public sealed class ExecutionAcceptedCiAiReportContext
     public string Verdict { get; }
     public string ReportIdentity { get; }
     public string NoticeIdentitySha256 { get; }
-    /// <summary>Digest of the authoritative ciai.workflow-evidence.v1 packet that gated repair.</summary>
+    /// <summary>Digest of the authoritative ciai.workflow-evidence packet that gated repair.</summary>
     public string AuthoritativeWorkflowEvidenceSha256 { get; }
     public string CanonicalReportJson { get; }
     public string ReportSha256 { get; }
@@ -85,7 +85,7 @@ public sealed class ExecutionAcceptedCiAiReportContext
             !AuthoritativeWorkflowEvidenceSha256.All(Uri.IsHexDigit) ||
             !string.Equals(AuthoritativeWorkflowEvidenceSha256,
                 AuthoritativeWorkflowEvidenceSha256.ToLowerInvariant(), StringComparison.Ordinal))
-            throw new InvalidDataException("Accepted diagnostic report must retain the authoritative workflow-evidence v1 digest.");
+            throw new InvalidDataException("Accepted diagnostic report must retain the authoritative workflow-evidence initial digest.");
 
         if (string.IsNullOrWhiteSpace(WorkflowPath) || WorkflowPath.Length > 512 ||
             !WorkflowPath.StartsWith(".github/workflows/", StringComparison.Ordinal) ||
@@ -126,7 +126,7 @@ public sealed class ExecutionAcceptedCiAiReportContext
 }
 
 /// <summary>
-/// Diagnostic-only projection of a validated ciai.test-results.v1 report. It cannot transition
+/// Diagnostic-only projection of a validated ciai.test-results report. It cannot transition
 /// task lifecycle, satisfy required checks, or grant repository capabilities.
 /// </summary>
 public sealed class CiAiDiagnosticReportContext
@@ -169,7 +169,7 @@ public sealed class CiAiDiagnosticReportContext
 }
 
 /// <summary>
-/// Consumes the versioned ciai.test-results.v1 JSON report after Execution has authenticated
+/// Consumes the versioned ciai.test-results JSON report after Execution has authenticated
 /// the sender, validated its dispatch notice, retrieved the artifact, and verified its bytes.
 /// This adapter verifies the report's binding to Execution's persisted dispatch intent; it does
 /// not parse TRX, reinterpret test failures, or decide whether diagnostics are actionable.
@@ -177,11 +177,11 @@ public sealed class CiAiDiagnosticReportContext
 public static class CiAiTestResultReportConsumer
 {
     public const int MaximumReportBytes = 1024 * 1024;
-    private const string Schema = "ciai.test-results.v1";
+    private const string Schema = "ciai.test-results";
 
     private static readonly HashSet<string> RootProperties = new(StringComparer.Ordinal)
     {
-        "contractVersion", "schema", "repository", "candidateRef", "candidateSha",
+        "schema", "repository", "candidateRef", "candidateSha",
         "workflowPath", "workflowDefinitionRef", "pullRequestNumber", "pullRequestHeadRef",
         "pullRequestHeadSha", "pullRequestBaseRef", "pullRequestBaseSha", "runEvidenceUrl",
         "jobEvidenceUrl", "workflowDefinitionSha", "workflowEvidenceSha256", "eventName", "eventRef", "eventSha",
@@ -239,7 +239,7 @@ public static class CiAiTestResultReportConsumer
             string.IsNullOrWhiteSpace(repairRequiredEvent.EvidencePayloadSha256) ||
             repairRequiredEvent.EvidencePayloadSha256.Length != 64 ||
             !repairRequiredEvent.EvidencePayloadSha256.All(Uri.IsHexDigit))
-            throw new UnauthorizedAccessException("Diagnostic report does not match the exact run/attempt, candidate SHA, and ciai.workflow-evidence.v1 digest that placed the task in RepairRequired.");
+            throw new UnauthorizedAccessException("Diagnostic report does not match the exact run/attempt, candidate SHA, and ciai.workflow-evidence digest that placed the task in RepairRequired.");
 
         var bytes = artifact.Bytes;
         if (bytes.IsEmpty || bytes.Length > MaximumReportBytes || bytes.Length != artifact.SizeBytes)
@@ -262,9 +262,9 @@ public static class CiAiTestResultReportConsumer
         var properties = root.EnumerateObject().ToDictionary(item => item.Name, item => item.Value, StringComparer.Ordinal);
         if (properties.Keys.Any(name => !RootProperties.Contains(name)) ||
             RootProperties.Any(name => !properties.ContainsKey(name)))
-            throw new FormatException("CiAi test-result report has unknown or missing v1 properties.");
+            throw new FormatException("CiAi test-result report has unknown or missing initial properties.");
 
-        if (ReadInt32(properties, "contractVersion") != 1 || ReadText(properties, "schema", 64) != Schema)
+        if (ReadText(properties, "schema", 64) != Schema)
             throw new FormatException("CiAi test-result report contract version or schema is unsupported.");
 
         RequireEqual(ReadText(properties, "repository", 256), mapping.Repository, "repository");
