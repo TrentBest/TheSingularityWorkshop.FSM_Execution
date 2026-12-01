@@ -124,7 +124,7 @@ jobs:
           set -euo pipefail
           mkdir -p candidate/artifacts
           jq -n \
-            --arg schema "ciai.workflow-provenance.v1" \
+            --arg schema "ciai.workflow-provenance" \
             --arg repository "$GITHUB_REPOSITORY" \
             --argjson runId "$GITHUB_RUN_ID" \
             --argjson runAttempt "$GITHUB_RUN_ATTEMPT" \
@@ -152,7 +152,7 @@ jobs:
           ref: da730f0e33239c6031e44fdcc5ee350ac57b385d
           path: candidate/dependencies/FSM_Serialization
 
-      - name: Check out pinned CiAi V1 contract source and its source dependencies
+      - name: Check out pinned initial CiAi contract source and its source dependencies
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           repository: TrentBest/TheSingularityWorkshop.CiAi
