@@ -220,7 +220,7 @@ public sealed record ExecutionHeadlessAiTurnResult
     public string? PriorTurnId { get; init; }
     public string? PriorCandidateCommitSha { get; init; }
     public string? IdempotencyKey { get; init; }
-    public string? AcceptedReportSchemaVersion { get; init; }
+    public string? AcceptedReportSchema { get; init; }
     public string? AcceptedReportVerdict { get; init; }
     public string? AcceptedReportIdentity { get; init; }
     public string? AcceptedReportNoticeIdentitySha256 { get; init; }
@@ -262,7 +262,7 @@ public sealed record ExecutionHeadlessAiTurnResult
         var accepted = request.AcceptedCiAiReport;
         if (accepted is null)
         {
-            if (AcceptedReportSchemaVersion is not null || AcceptedReportVerdict is not null ||
+            if (AcceptedReportSchema is not null || AcceptedReportVerdict is not null ||
                 AcceptedReportIdentity is not null || AcceptedReportSha256 is not null ||
                 AcceptedReportNoticeIdentitySha256 is not null || AcceptedReportWorkflowRunId is not null ||
                 AcceptedReportRunAttempt is not null || AcceptedReportCandidateCommitSha is not null ||
@@ -270,7 +270,7 @@ public sealed record ExecutionHeadlessAiTurnResult
                 AcceptedReportAuthoritativeWorkflowEvidenceSha256 is not null)
                 throw new InvalidOperationException("HeadlessAi returned accepted-report lineage for a turn that supplied no accepted report.");
         }
-        else if (AcceptedReportSchemaVersion != accepted.SchemaVersion ||
+        else if (AcceptedReportSchema != accepted.Schema ||
             AcceptedReportVerdict != accepted.Verdict ||
             AcceptedReportIdentity != accepted.ReportIdentity ||
             AcceptedReportNoticeIdentitySha256 != accepted.NoticeIdentitySha256 ||
