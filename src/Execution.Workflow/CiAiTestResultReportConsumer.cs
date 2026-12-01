@@ -17,7 +17,7 @@ public sealed class ExecutionAcceptedCiAiReportContext
     public string Repository { get; }
     public string WorkflowPath { get; }
     public DateTimeOffset ReportObservedAt { get; }
-    public string SchemaVersion { get; }
+    public string Schema { get; }
     public string Verdict { get; }
     public string ReportIdentity { get; }
     public string NoticeIdentitySha256 { get; }
@@ -36,7 +36,7 @@ public sealed class ExecutionAcceptedCiAiReportContext
         string repository,
         string workflowPath,
         DateTimeOffset reportObservedAt,
-        string schemaVersion,
+        string schema,
         string verdict,
         string reportIdentity,
         string noticeIdentitySha256,
@@ -51,7 +51,7 @@ public sealed class ExecutionAcceptedCiAiReportContext
         Repository = repository;
         WorkflowPath = workflowPath;
         ReportObservedAt = reportObservedAt;
-        SchemaVersion = schemaVersion;
+        Schema = schema;
         Verdict = verdict;
         ReportIdentity = reportIdentity;
         NoticeIdentitySha256 = noticeIdentitySha256;
@@ -68,7 +68,7 @@ public sealed class ExecutionAcceptedCiAiReportContext
     {
         if (!string.Equals(Repository, repository, StringComparison.OrdinalIgnoreCase))
             throw new UnauthorizedAccessException("Accepted CiAi report repository does not match the HeadlessAi task.");
-        if (SchemaVersion != RequiredSchema ||
+        if (Schema != RequiredSchema ||
             string.IsNullOrWhiteSpace(ReportIdentity) ||
             string.IsNullOrWhiteSpace(CanonicalReportJson) ||
             ReportSha256 is not { Length: 64 } || !ReportSha256.All(Uri.IsHexDigit) ||
