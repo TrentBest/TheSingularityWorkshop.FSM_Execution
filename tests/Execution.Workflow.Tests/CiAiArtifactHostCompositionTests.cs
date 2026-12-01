@@ -366,7 +366,7 @@ public sealed class CiAiArtifactHostCompositionTests
             ["idempotencyKey"] = "idempotency-1",
             ["providerRepository"] = ProviderRepository,
             ["capabilityId"] = CiTestResultExecutionNoticeEnqueuer.CapabilityId,
-            ["capabilityVersion"] = "1",
+            ["capabilityVersion"] = CiTestResultExecutionNoticeEnqueuer.CapabilityVersion,
             ["implementationRevision"] = WorkflowSha,
             ["artifactId"] = "artifact-123",
             ["artifactVersion"] = "1",
