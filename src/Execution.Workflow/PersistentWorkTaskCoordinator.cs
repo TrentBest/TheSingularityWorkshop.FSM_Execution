@@ -136,7 +136,7 @@ public sealed class PersistentWorkTaskCoordinator
                 authoritativeEvent.CiRunId != run.RunId ||
                 authoritativeEvent.CiRunAttempt != run.RunAttempt ||
                 string.IsNullOrWhiteSpace(authoritativeEvent.EvidencePayloadSha256))
-                throw new UnauthorizedAccessException("The diagnostic report does not match the exact ciai.workflow-evidence.v1 task event.");
+                throw new UnauthorizedAccessException("The diagnostic report does not match the exact ciai.workflow-evidence task event.");
 
             var authoritativeAttempt = journal.GetAttempts(taskId).SingleOrDefault(item =>
                 item.CiRunId == run.RunId && item.CiRunAttempt == run.RunAttempt);
