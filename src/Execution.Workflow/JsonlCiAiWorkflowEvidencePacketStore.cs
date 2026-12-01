@@ -23,7 +23,7 @@ public sealed record StoredCiAiWorkflowEvidencePacket(
     byte[] PacketBytes);
 
 /// <summary>
-/// Content-addressed, append-only durable staging for authoritative CiAi V1 packet bytes.
+/// Content-addressed, append-only durable staging for authoritative CiAi initial packet bytes.
 /// A packet is written and flushed before its index record is appended. Recovery verifies every
 /// indexed packet digest; an orphaned packet from a crash before index append can be safely retried.
 /// </summary>
