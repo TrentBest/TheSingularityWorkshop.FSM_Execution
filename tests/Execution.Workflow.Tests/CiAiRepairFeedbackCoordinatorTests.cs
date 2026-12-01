@@ -298,7 +298,7 @@ public sealed class CiAiRepairFeedbackCoordinatorTests
                 PriorTurnId = request.PriorTurnId,
                 PriorCandidateCommitSha = request.PriorCandidateCommitSha,
                 IdempotencyKey = request.IdempotencyKey,
-                AcceptedReportSchema = request.AcceptedCiAiReport?.SchemaVersion,
+                AcceptedReportSchema = request.AcceptedCiAiReport?.Schema,
                 AcceptedReportVerdict = request.AcceptedCiAiReport?.Verdict,
                 AcceptedReportIdentity = request.AcceptedCiAiReport?.ReportIdentity,
                 AcceptedReportNoticeIdentitySha256 = request.AcceptedCiAiReport?.NoticeIdentitySha256,
