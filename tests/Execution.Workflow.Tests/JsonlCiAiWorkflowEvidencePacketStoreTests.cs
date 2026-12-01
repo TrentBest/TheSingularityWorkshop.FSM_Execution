@@ -18,7 +18,7 @@ public sealed class JsonlCiAiWorkflowEvidencePacketStoreTests
     public void StoresExactBytesIdempotentlyAndReplaysAfterRestart()
     {
         var directory = Path.Combine(Path.GetTempPath(), $"execution-ciai-packets-{Guid.NewGuid():N}");
-        var bytes = Encoding.UTF8.GetBytes("{\"schema\":\"ciai.workflow-evidence.v1\",\"payload\":\"exact\"}");
+        var bytes = Encoding.UTF8.GetBytes("{\"schema\":\"ciai.workflow-evidence\",\"payload\":\"exact\"}");
         var digest = Digest(bytes);
         try
         {
