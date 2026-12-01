@@ -96,7 +96,7 @@ public sealed class HeadlessAiAgentTurnClient : IHeadlessAiAgentTurnClient
 
             acceptedReport = new HeadlessAiAcceptedCiReportContext
             {
-                SchemaVersion = foundryReport.SchemaVersion,
+                Schema = foundryReport.Schema,
                 Verdict = foundryReport.Verdict,
                 Repository = foundryReport.Repository,
                 WorkflowPath = foundryReport.WorkflowPath,
@@ -157,7 +157,7 @@ public sealed class HeadlessAiAgentTurnClient : IHeadlessAiAgentTurnClient
             ModelId = result.ModelId,
             StartedAt = result.StartedAt,
             CompletedAt = result.CompletedAt,
-            AcceptedReportSchemaVersion = result.AcceptedReportSchemaVersion,
+            AcceptedReportSchema = result.AcceptedReportSchema,
             AcceptedReportVerdict = result.AcceptedReportVerdict,
             AcceptedReportIdentity = result.AcceptedReportIdentity,
             AcceptedReportNoticeIdentitySha256 = result.AcceptedReportNoticeIdentitySha256,
