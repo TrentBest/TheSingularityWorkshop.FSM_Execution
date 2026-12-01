@@ -121,7 +121,7 @@ public static class CiAiWorkflowEvidencePacketConsumer
         // the packet's historical trust state. The host then evaluates exact workflow bytes.
         var untrustedPacket = CiWorkflowEvidencePacket.FromJson(
             json, expectedRepository, expectedRunId, expectedRunAttempt,
-            packetSha256, workflowDefinitionTrusted: false);
+            packetSha256, requiredChecks, workflowDefinitionTrusted: false);
 
         var provenance = untrustedPacket.Provenance;
         RequireObservedRunMatches(untrustedPacket.ObservedRun, independentlyObservedRun);
@@ -144,7 +144,7 @@ public static class CiAiWorkflowEvidencePacketConsumer
         // observations using the newly evaluated host trust decision, not the serialized flag.
         var packet = CiWorkflowEvidencePacket.FromJson(
             json, expectedRepository, expectedRunId, expectedRunAttempt,
-            packetSha256, trustDecision);
+            packetSha256, requiredChecks, trustDecision);
 
         ValidateRequiredChecks(packet, requiredChecks);
 
