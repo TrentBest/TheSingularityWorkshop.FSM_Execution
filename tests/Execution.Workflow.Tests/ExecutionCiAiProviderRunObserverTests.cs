@@ -111,6 +111,50 @@ public sealed class ExecutionCiAiProviderRunObserverTests
     }
 
     [Fact]
+    public async Task RejectsCandidateCheckoutStepNamesThatDifferFromTrustedObserverProfile()
+    {
+        var now = new DateTimeOffset(2026, 11, 27, 21, 0, 0, TimeSpan.Zero);
+        var workflowSha = new string('a', 40);
+        var eventSha = new string('b', 40);
+        var candidateSha = new string('c', 40);
+        var profile = new CiWorkflowObserverProfile(
+            "rawwar-test",
+            ".github/workflows/build.yml",
+            "rawwar-workflow-provenance-{runId}-{attempt}",
+            "rawwar-contract-results-{runId}-{attempt}",
+            "workflow-provenance.json",
+            "results.trx",
+            "GitHub Actions",
+            "build-and-contracts",
+            "build-and-contracts",
+            "Resolve CiAi candidate ref",
+            "Verify CiAi candidate checkout");
+        var mapping = new CiAiRequestTaskMapping(
+            1, "request-rawwar", "operation-rawwar", "idempotency-rawwar",
+            "task-rawwar", "correlation-rawwar", "TrentBest/raWWar",
+            "refs/heads/feature/candidate", candidateSha,
+            profile.WorkflowPath, "refs/heads/development", workflowSha,
+            profile.RequiredJobName, "Untrusted resolve step", "Untrusted checkout step",
+            profile.TestArtifactNameTemplate, "https://artifacts.example.test/",
+            "https://execution.example.test/api/v1/ack", "execution-read",
+            now.AddHours(-1), now.AddHours(1), eventSha)
+        {
+            JobKey = profile.RequiredJobKey
+        };
+        var runBinding = new CiAiDispatchRunBinding(
+            42, 1, mapping.Repository, mapping.WorkflowPath,
+            mapping.TrustedWorkflowRef, mapping.TrustedWorkflowSha,
+            mapping.CandidateRef, mapping.CandidateSha,
+            "workflow_dispatch", now, eventSha);
+        var snapshot = new CiAiRequestTaskMappingSnapshot(mapping, runBinding, false);
+        using var http = new HttpClient();
+        var observer = new ExecutionCiAiProviderRunObserver(http, new StaticCredentialProvider());
+
+        await Assert.ThrowsAsync<UnauthorizedAccessException>(() =>
+            observer.ObserveAsync(snapshot, profile, now));
+    }
+
+    [Fact]
     public async Task ObserveAndAcceptBuildsAndDurablyStagesCanonicalV1Packet()
     {
         var now = new DateTimeOffset(2026, 11, 27, 21, 0, 0, TimeSpan.Zero);
