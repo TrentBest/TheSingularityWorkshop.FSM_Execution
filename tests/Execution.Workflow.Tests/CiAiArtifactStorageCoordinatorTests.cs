@@ -39,7 +39,9 @@ public sealed class CiAiArtifactStorageCoordinatorTests
         var receipt = await producer.StoreAsync("request-1", bytes, Now);
         var expectedDigest = Convert.ToHexString(SHA256.HashData(bytes)).ToLowerInvariant();
 
-        Assert.Equal(expectedDigest, receipt.ArtifactId);
+        Assert.Equal(expectedDigest, receipt.Digest);
+        Assert.Equal(64, receipt.ArtifactId.Length);
+        Assert.NotEqual(expectedDigest, receipt.ArtifactId);
         Assert.Equal(bytes.Length, receipt.SizeBytes);
         Assert.Equal(Now, receipt.CreatedAt);
         Assert.Equal(Created.AddHours(2), receipt.ExpiresAt);
