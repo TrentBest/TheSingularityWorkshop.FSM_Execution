@@ -73,7 +73,7 @@ public static class CiAiArtifactStorageEndpointRouteBuilderExtensions
                         artifactId = receipt.ArtifactId,
                         artifactVersion = ArtifactVersion,
                         digestAlgorithm = "SHA-256",
-                        digest = receipt.ArtifactId,
+                        digest = receipt.Digest,
                         mediaType = MediaType,
                         sizeBytes = receipt.SizeBytes,
                         retrievalUri = retrievalUri.AbsoluteUri,
