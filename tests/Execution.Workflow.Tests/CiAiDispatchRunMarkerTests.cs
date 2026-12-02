@@ -8,7 +8,7 @@ public sealed class CiAiDispatchRunMarkerTests
 {
     private const string ValidMarker = """
         {
-          "contract": "execution.ciai-dispatch-marker.v1",
+          "contract": "execution.ciai-dispatch-marker",
           "requestId": "request-1",
           "operationId": "operation-1",
           "idempotencyKey": "idempotency-1",
@@ -56,10 +56,10 @@ public sealed class CiAiDispatchRunMarkerTests
     [InlineData("{")]
     [InlineData("[]")]
     [InlineData("{\"contract\":\"wrong\",\"requestId\":\"r\",\"operationId\":\"o\",\"idempotencyKey\":\"k\",\"runId\":1,\"runAttempt\":1}")]
-    [InlineData("{\"contract\":\"execution.ciai-dispatch-marker.v1\",\"requestId\":\"r\",\"requestId\":\"r2\",\"operationId\":\"o\",\"idempotencyKey\":\"k\",\"runId\":1,\"runAttempt\":1}")]
-    [InlineData("{\"contract\":\"execution.ciai-dispatch-marker.v1\",\"requestId\":\"r\",\"operationId\":\"o\",\"idempotencyKey\":\"k\",\"runId\":0,\"runAttempt\":1}")]
-    [InlineData("{\"contract\":\"execution.ciai-dispatch-marker.v1\",\"requestId\":\"r\",\"operationId\":\"o\",\"idempotencyKey\":\"k\",\"runId\":1,\"runAttempt\":0}")]
-    [InlineData("{\"contract\":\"execution.ciai-dispatch-marker.v1\",\"requestId\":\"r\",\"operationId\":\"o\",\"idempotencyKey\":\"k\",\"runId\":1,\"runAttempt\":1,\"unexpected\":true}")]
+    [InlineData("{\"contract\":\"execution.ciai-dispatch-marker\",\"requestId\":\"r\",\"requestId\":\"r2\",\"operationId\":\"o\",\"idempotencyKey\":\"k\",\"runId\":1,\"runAttempt\":1}")]
+    [InlineData("{\"contract\":\"execution.ciai-dispatch-marker\",\"requestId\":\"r\",\"operationId\":\"o\",\"idempotencyKey\":\"k\",\"runId\":0,\"runAttempt\":1}")]
+    [InlineData("{\"contract\":\"execution.ciai-dispatch-marker\",\"requestId\":\"r\",\"operationId\":\"o\",\"idempotencyKey\":\"k\",\"runId\":1,\"runAttempt\":0}")]
+    [InlineData("{\"contract\":\"execution.ciai-dispatch-marker\",\"requestId\":\"r\",\"operationId\":\"o\",\"idempotencyKey\":\"k\",\"runId\":1,\"runAttempt\":1,\"unexpected\":true}")]
     public void RejectsMalformedDuplicateUnknownOrUnsupportedMarker(string payload)
     {
         Assert.Throws<FormatException>(() => CiAiDispatchRunMarker.Parse(Encoding.UTF8.GetBytes(payload)));
