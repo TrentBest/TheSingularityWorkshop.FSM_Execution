@@ -41,8 +41,10 @@ public static class CiAiArtifactStorageEndpointRouteBuilderExtensions
             async (HttpContext context, string requestId, CiAiArtifactStorageCoordinator storage,
                 CancellationToken cancellationToken) =>
             {
-                if (!string.Equals(context.Request.ContentType?.Split(';', 2)[0].Trim(),
-                    MediaType, StringComparison.OrdinalIgnoreCase))
+                var contentType = context.Request.ContentType;
+                if (contentType is null ||
+                    !string.Equals(contentType.Split(';', 2)[0].Trim(),
+                        MediaType, StringComparison.OrdinalIgnoreCase))
                     return Results.StatusCode(StatusCodes.Status415UnsupportedMediaType);
                 if (context.Request.ContentLength is > CiAiArtifactStorageCoordinator.MaximumArtifactBytes)
                     return Results.StatusCode(StatusCodes.Status413PayloadTooLarge);
