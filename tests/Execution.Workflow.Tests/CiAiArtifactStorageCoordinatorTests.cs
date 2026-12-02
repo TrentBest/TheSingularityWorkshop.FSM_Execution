@@ -33,7 +33,7 @@ public sealed class CiAiArtifactStorageCoordinatorTests
         var store = new FileSystemQuarantinedSupportingArtifactStore(Path.Combine(directory.Path, "artifacts"));
         var producerAuth = new FixedAuthenticator("ciai-production");
         var producer = new CiAiArtifactStorageCoordinator(
-            mappings, store, producerAuth, "foundry-production");
+            mappings, store, producerAuth, new Uri("https://artifacts.example.test/"), "foundry-production");
         var bytes = System.Text.Encoding.UTF8.GetBytes("{\"schema\":\"ciai.workflow-evidence\"}");
 
         var receipt = await producer.StoreAsync("request-1", bytes, Now);
@@ -49,7 +49,7 @@ public sealed class CiAiArtifactStorageCoordinatorTests
 
         var receiverAuth = new FixedAuthenticator("foundry-production");
         var receiver = new CiAiArtifactStorageCoordinator(
-            mappings, store, receiverAuth, "foundry-production");
+            mappings, store, receiverAuth, new Uri("https://artifacts.example.test/"), "foundry-production");
         var retrieved = await receiver.RetrieveAsync("request-1", receipt.ArtifactId, Now.AddMinutes(1));
 
         Assert.Equal(bytes, retrieved);
@@ -63,7 +63,7 @@ public sealed class CiAiArtifactStorageCoordinatorTests
         var mappings = CreateMappingJournal(Path.Combine(directory.Path, "mappings.jsonl"));
         var store = new FileSystemQuarantinedSupportingArtifactStore(Path.Combine(directory.Path, "artifacts"));
         var coordinator = new CiAiArtifactStorageCoordinator(
-            mappings, store, new FixedAuthenticator("unregistered-provider"), "foundry-production");
+            mappings, store, new FixedAuthenticator("unregistered-provider"), new Uri("https://artifacts.example.test/"), "foundry-production");
 
         await Assert.ThrowsAsync<UnauthorizedAccessException>(() =>
             coordinator.StoreAsync("request-1", new byte[] { 1, 2, 3 }, Now).AsTask());
@@ -79,7 +79,7 @@ public sealed class CiAiArtifactStorageCoordinatorTests
             mappings, store, new FixedAuthenticator("ciai-production"), "foundry-production");
         var receipt = await producer.StoreAsync("request-1", new byte[] { 1, 2, 3 }, Now);
         var untrustedReceiver = new CiAiArtifactStorageCoordinator(
-            mappings, store, new FixedAuthenticator("other-receiver"), "foundry-production");
+            mappings, store, new FixedAuthenticator("other-receiver"), new Uri("https://artifacts.example.test/"), "foundry-production");
 
         await Assert.ThrowsAsync<UnauthorizedAccessException>(() =>
             untrustedReceiver.RetrieveAsync("request-1", receipt.ArtifactId, Now).AsTask());
@@ -93,10 +93,25 @@ public sealed class CiAiArtifactStorageCoordinatorTests
         var store = new FileSystemQuarantinedSupportingArtifactStore(Path.Combine(directory.Path, "artifacts"));
         var auth = new FixedAuthenticator("ciai-production");
         var coordinator = new CiAiArtifactStorageCoordinator(
-            mappings, store, auth, "foundry-production");
+            mappings, store, auth, new Uri("https://artifacts.example.test/"), "foundry-production");
 
         await Assert.ThrowsAsync<InvalidOperationException>(() =>
             coordinator.StoreAsync("request-1", new byte[] { 1 }, Created.AddHours(2).AddTicks(1)).AsTask());
+        Assert.Null(auth.LastScope);
+    }
+
+    [Fact]
+    public async Task RejectsPersistedMappingForDifferentArtifactOriginBeforeAuthentication()
+    {
+        using var directory = new TemporaryDirectory();
+        var mappings = CreateMappingJournal(Path.Combine(directory.Path, "mappings.jsonl"));
+        var store = new FileSystemQuarantinedSupportingArtifactStore(Path.Combine(directory.Path, "artifacts"));
+        var auth = new FixedAuthenticator("ciai-production");
+        var coordinator = new CiAiArtifactStorageCoordinator(
+            mappings, store, auth, new Uri("https://other.example.test/"), "foundry-production");
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            coordinator.StoreAsync("request-1", new byte[] { 1, 2, 3 }, Now).AsTask());
         Assert.Null(auth.LastScope);
     }
 
@@ -108,7 +123,7 @@ public sealed class CiAiArtifactStorageCoordinatorTests
         var store = new FileSystemQuarantinedSupportingArtifactStore(Path.Combine(directory.Path, "artifacts"));
         var auth = new FixedAuthenticator("ciai-production");
         var coordinator = new CiAiArtifactStorageCoordinator(
-            mappings, store, auth, "foundry-production");
+            mappings, store, auth, new Uri("https://artifacts.example.test/"), "foundry-production");
 
         await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() =>
             coordinator.StoreAsync("request-1", ReadOnlyMemory<byte>.Empty, Now).AsTask());
