@@ -52,7 +52,7 @@ public sealed class PinnedHttpsCiAiArtifactTransport : ICiAiArtifactTransport, I
             if (clients.Count == 0)
                 throw new ArgumentException("At least one registered artifact origin is required.", nameof(registeredOrigins));
 
-            return new PinnedHttpsCiAiArtifactTransport(clients, ownsClients: true, credentials);
+            return new PinnedHttpsCiAiArtifactTransport(clients, ownsClients: true, credentials: credentials);
         }
         catch
         {
