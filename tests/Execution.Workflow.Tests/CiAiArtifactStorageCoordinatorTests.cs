@@ -76,7 +76,7 @@ public sealed class CiAiArtifactStorageCoordinatorTests
         var mappings = CreateMappingJournal(Path.Combine(directory.Path, "mappings.jsonl"));
         var store = new FileSystemQuarantinedSupportingArtifactStore(Path.Combine(directory.Path, "artifacts"));
         var producer = new CiAiArtifactStorageCoordinator(
-            mappings, store, new FixedAuthenticator("ciai-production"), "foundry-production");
+            mappings, store, new FixedAuthenticator("ciai-production"), new Uri("https://artifacts.example.test/"), "foundry-production");
         var receipt = await producer.StoreAsync("request-1", new byte[] { 1, 2, 3 }, Now);
         var untrustedReceiver = new CiAiArtifactStorageCoordinator(
             mappings, store, new FixedAuthenticator("other-receiver"), new Uri("https://artifacts.example.test/"), "foundry-production");
