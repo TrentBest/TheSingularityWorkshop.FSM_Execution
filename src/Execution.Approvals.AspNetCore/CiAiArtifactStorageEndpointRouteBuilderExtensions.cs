@@ -19,19 +19,10 @@ public static class CiAiArtifactStorageEndpointRouteBuilderExtensions
 
     public static void MapCiAiArtifactStorage(
         this IEndpointRouteBuilder endpoints,
-        Uri publicOrigin,
         string pattern = DefaultRoute)
     {
         ArgumentNullException.ThrowIfNull(endpoints);
-        ArgumentNullException.ThrowIfNull(publicOrigin);
         ArgumentException.ThrowIfNullOrWhiteSpace(pattern);
-        if (!publicOrigin.IsAbsoluteUri ||
-            !string.Equals(publicOrigin.Scheme, Uri.UriSchemeHttps, StringComparison.OrdinalIgnoreCase) ||
-            publicOrigin.Port != 443 || publicOrigin.AbsolutePath != "/" ||
-            !string.IsNullOrEmpty(publicOrigin.UserInfo) ||
-            !string.IsNullOrEmpty(publicOrigin.Query) ||
-            !string.IsNullOrEmpty(publicOrigin.Fragment))
-            throw new ArgumentException("CiAi artifact public origin must be a credential-free HTTPS origin on port 443.", nameof(publicOrigin));
 
         var route = pattern.TrimEnd('/');
         if (!route.StartsWith("/", StringComparison.Ordinal))
@@ -65,7 +56,7 @@ public static class CiAiArtifactStorageEndpointRouteBuilderExtensions
                     var now = DateTimeOffset.UtcNow;
                     var receipt = await storage.StoreAsync(requestId, body, now, cancellationToken)
                         .ConfigureAwait(false);
-                    var retrievalUri = new Uri(publicOrigin,
+                    var retrievalUri = new Uri(storage.PublicOrigin,
                         route + "/" + Uri.EscapeDataString(requestId) + "/" + receipt.ArtifactId);
                     return Results.Json(new
                     {
