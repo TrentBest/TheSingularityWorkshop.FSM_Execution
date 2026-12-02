@@ -36,17 +36,30 @@ public sealed class CiAiArtifactStorageCoordinator
         JsonlCiAiRequestTaskMappingJournal mappings,
         IQuarantinedSupportingArtifactStore store,
         ICiAiArtifactStorageAuthenticator authenticator,
+        Uri publicOrigin,
         string receiverIdentity)
     {
         _mappings = mappings ?? throw new ArgumentNullException(nameof(mappings));
         _store = store ?? throw new ArgumentNullException(nameof(store));
         _authenticator = authenticator ?? throw new ArgumentNullException(nameof(authenticator));
+        ArgumentNullException.ThrowIfNull(publicOrigin);
+        if (!publicOrigin.IsAbsoluteUri ||
+            !string.Equals(publicOrigin.Scheme, Uri.UriSchemeHttps, StringComparison.OrdinalIgnoreCase) ||
+            publicOrigin.Port != 443 || publicOrigin.AbsolutePath != "/" ||
+            !string.IsNullOrEmpty(publicOrigin.UserInfo) ||
+            !string.IsNullOrEmpty(publicOrigin.Query) ||
+            !string.IsNullOrEmpty(publicOrigin.Fragment))
+            throw new ArgumentException("Artifact public origin must be a credential-free HTTPS origin on port 443.", nameof(publicOrigin));
+        PublicOrigin = publicOrigin;
         ArgumentException.ThrowIfNullOrWhiteSpace(receiverIdentity);
         if (receiverIdentity.Length > 128 || receiverIdentity.Any(char.IsControl) ||
             receiverIdentity.Any(char.IsWhiteSpace))
             throw new ArgumentException("Receiver identity must be a bounded token-free identity.", nameof(receiverIdentity));
         _receiverIdentity = receiverIdentity;
     }
+
+    /// <summary>Configured HTTPS origin used to construct and validate retrieval URIs.</summary>
+    public Uri PublicOrigin { get; }
 
     /// <summary>
     /// Persists exact JSON bytes only for an active, exact-run-bound dispatch and its registered
@@ -69,6 +82,7 @@ public sealed class CiAiArtifactStorageCoordinator
         var request = _mappings.GetActionable(requestId, now);
         if (request.Mapping.ExpiresAt <= now)
             throw new InvalidOperationException("The dispatch mapping has expired.");
+        EnsureArtifactOriginMatches(request.Mapping.ArtifactOrigin);
 
         var sender = await _authenticator.AuthenticateAsync(UploadScope, cancellationToken)
             .ConfigureAwait(false);
@@ -105,6 +119,7 @@ public sealed class CiAiArtifactStorageCoordinator
         var request = _mappings.GetActionable(requestId, now);
         if (request.Mapping.ExpiresAt <= now)
             throw new InvalidOperationException("The dispatch mapping has expired.");
+        EnsureArtifactOriginMatches(request.Mapping.ArtifactOrigin);
         var receiver = await _authenticator.AuthenticateAsync(DownloadScope, cancellationToken)
             .ConfigureAwait(false);
         if (!string.Equals(receiver, _receiverIdentity, StringComparison.Ordinal))
@@ -150,6 +165,14 @@ public sealed class CiAiArtifactStorageCoordinator
             throw new UnauthorizedAccessException("CiAi artifact object is bound to a different dispatch request.");
 
         return envelope.Slice(16 + requestLength, payloadLength).ToArray();
+    }
+
+    private void EnsureArtifactOriginMatches(string mappingOrigin)
+    {
+        if (!Uri.TryCreate(mappingOrigin, UriKind.Absolute, out var parsed) ||
+            !string.Equals(parsed.GetLeftPart(UriPartial.Authority),
+                PublicOrigin.GetLeftPart(UriPartial.Authority), StringComparison.OrdinalIgnoreCase))
+            throw new InvalidOperationException("Persisted dispatch artifact origin does not match this ServerApp host.");
     }
 
     private static void ValidateDigest(string digest, string parameterName)
