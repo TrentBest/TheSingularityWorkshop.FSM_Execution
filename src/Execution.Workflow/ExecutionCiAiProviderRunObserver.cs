@@ -65,6 +65,11 @@ public sealed class ExecutionCiAiProviderRunObserver : IExecutionCiAiProviderRun
             observerProfile.RequiredJobKey != mapping.JobKey ||
             observerProfile.RequiredJobName != mapping.JobName)
             throw new UnauthorizedAccessException("Observer profile does not match the persisted workflow and required-check mapping.");
+        if (observerProfile.ResolutionStepName is not null &&
+                !string.Equals(observerProfile.ResolutionStepName, mapping.ResolutionStepName, StringComparison.Ordinal) ||
+            observerProfile.VerificationStepName is not null &&
+                !string.Equals(observerProfile.VerificationStepName, mapping.VerificationStepName, StringComparison.Ordinal))
+            throw new UnauthorizedAccessException("Observer profile candidate-checkout steps do not match the persisted dispatch mapping.");
         if (request.Cancelled)
             throw new InvalidOperationException("Cancelled dispatch intent cannot be observed as actionable evidence.");
 
