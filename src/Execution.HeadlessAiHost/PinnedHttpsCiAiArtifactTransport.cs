@@ -1,4 +1,5 @@
 using System.Net;
+using System.Net.Http.Headers;
 
 namespace TheSingularityWorkshop.Execution;
 
@@ -6,30 +7,34 @@ namespace TheSingularityWorkshop.Execution;
 /// Concrete CiAi artifact transport backed exclusively by clients created for explicitly
 /// registered HTTPS origins. Each client uses connection-time DNS/IP pinning and disables
 /// redirects, proxies, cookies, and automatic decompression. Requests are sent to the supplied
-/// absolute URI unchanged; credentials are deliberately not attached or forwarded.
+/// absolute URI unchanged; optional bearer credentials are supplied only by the host for the registered receiver.
 /// </summary>
 public sealed class PinnedHttpsCiAiArtifactTransport : ICiAiArtifactTransport, IDisposable
 {
     private readonly IReadOnlyDictionary<string, HttpClient> _clients;
     private readonly bool _ownsClients;
+    private readonly ICiAiArtifactRetrievalCredentialProvider? _credentials;
     private bool _disposed;
 
     private PinnedHttpsCiAiArtifactTransport(
         IReadOnlyDictionary<string, HttpClient> clients,
-        bool ownsClients)
+        bool ownsClients,
+        ICiAiArtifactRetrievalCredentialProvider? credentials)
     {
         _clients = clients;
         _ownsClients = ownsClients;
+        _credentials = credentials;
     }
 
     /// <summary>
     /// Creates one independently pinned client for each registered HTTPS DNS origin.
     /// Redirect destinations must be registered separately and retrieved with a separate
-    /// request; this transport never follows redirects or forwards source-origin credentials.
+    /// request. Optional receiver credentials are sent only to the explicitly registered origin.
     /// </summary>
     public static PinnedHttpsCiAiArtifactTransport Create(
         IEnumerable<Uri> registeredOrigins,
-        TimeSpan? timeout = null)
+        TimeSpan? timeout = null,
+        ICiAiArtifactRetrievalCredentialProvider? credentials = null)
     {
         ArgumentNullException.ThrowIfNull(registeredOrigins);
         var clients = new Dictionary<string, HttpClient>(StringComparer.OrdinalIgnoreCase);
@@ -47,7 +52,7 @@ public sealed class PinnedHttpsCiAiArtifactTransport : ICiAiArtifactTransport, I
             if (clients.Count == 0)
                 throw new ArgumentException("At least one registered artifact origin is required.", nameof(registeredOrigins));
 
-            return new PinnedHttpsCiAiArtifactTransport(clients, ownsClients: true);
+            return new PinnedHttpsCiAiArtifactTransport(clients, ownsClients: true, credentials);
         }
         catch
         {
@@ -70,6 +75,14 @@ public sealed class PinnedHttpsCiAiArtifactTransport : ICiAiArtifactTransport, I
 
         using var request = new HttpRequestMessage(HttpMethod.Get, validatedRetrievalUri);
         request.Headers.Accept.ParseAdd("application/json");
+        if (_credentials is not null)
+        {
+            var token = await _credentials.GetBearerTokenAsync(cancellationToken).ConfigureAwait(false);
+            if (string.IsNullOrWhiteSpace(token) || token.Length > 8192 || token.Any(char.IsControl))
+                throw new UnauthorizedAccessException("The host credential provider returned an invalid artifact retrieval token.");
+            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        }
+
         var response = await client.SendAsync(
             request, HttpCompletionOption.ResponseHeadersRead, cancellationToken).ConfigureAwait(false);
 
