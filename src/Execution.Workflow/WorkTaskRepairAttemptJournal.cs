@@ -27,7 +27,7 @@ public sealed record WorkTaskRepairAttempt(
     public string? EvidenceSchema { get; init; }
 
     public const int CurrentSchemaVersion = 1;
-    public const string RequiredEvidenceSchema = "ciai.workflow-evidence";
+    public const string RequiredEvidenceSchema = "ciai.workflow-evidence.v1";
 
     public WorkTaskRepairAttempt Validate()
     {
