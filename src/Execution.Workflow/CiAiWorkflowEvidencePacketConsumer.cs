@@ -6,7 +6,7 @@ using TheSingularityWorkshop.CiAi;
 namespace TheSingularityWorkshop.Execution;
 
 /// <summary>
-/// The producer-owned initial CiAi packet after Execution has rebound it to persisted dispatch intent
+/// The producer-owned CiAi v1 packet after Execution has rebound it to persisted dispatch intent
 /// and re-evaluated protected workflow-definition trust from independently retrieved workflow bytes.
 /// </summary>
 public sealed record ExecutionAcceptedCiAiWorkflowEvidence(
@@ -41,7 +41,7 @@ public static class CiAiWorkflowEvidencePacketConsumer
     public const int MaximumWorkflowDefinitionBytes = 256 * 1024;
 
     /// <summary>
-    /// Parses the exact initial CiAi packet, checks every identity against persisted dispatch intent,
+    /// Parses the exact CiAi v1 packet, checks every identity against persisted dispatch intent,
     /// and re-evaluates workflow trust using bytes independently fetched by the authenticated host.
     /// The caller remains responsible for durable packet staging before any lifecycle transition.
     /// </summary>
