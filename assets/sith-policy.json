@@ -35,12 +35,11 @@
     "feature/fsm-execution-core-identity-and-theory",
     "fix/code-red-expired-lease-reclaim",
     "identity/fsm-foundry-repo-reference-alignment",
-    "master",
-    "work/explicit-workflow-timeouts"
+    "master"
   ],
-  "branch_count": 31,
+  "branch_count": 30,
   "status": "NON-COMPLIANT",
-  "evaluated_at": "2026-12-01T22:40:49Z",
-  "workflow_run": "https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/actions/runs/46762225713",
-  "triggering_commit": "4d4aa815cfc4f53f11ebca45489e25b7bb269787"
+  "evaluated_at": "2026-12-03T01:47:36Z",
+  "workflow_run": "https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/actions/runs/47014373775",
+  "triggering_commit": "b27e56ea4532441ab887698f52c6444a60924761"
 }
