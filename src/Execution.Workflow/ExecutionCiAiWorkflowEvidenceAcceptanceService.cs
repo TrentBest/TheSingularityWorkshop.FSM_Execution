@@ -6,7 +6,7 @@ namespace TheSingularityWorkshop.Execution;
 
 /// <summary>
 /// Composes the authenticated notice/retrieval receipt, independent provider observations,
-/// CiAi's canonical initial packet parser, protected workflow trust, and durable packet staging.
+/// CiAi's canonical v1 packet parser, protected workflow trust, and durable packet staging.
 /// Returning from this method means the exact packet bytes have been durably staged; it does
 /// not itself authorize a task transition or a repair dispatch.
 /// </summary>
