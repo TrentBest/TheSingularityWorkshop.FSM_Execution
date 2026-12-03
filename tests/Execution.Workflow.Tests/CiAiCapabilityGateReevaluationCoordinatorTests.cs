@@ -274,6 +274,27 @@ public sealed class CiAiCapabilityGateReevaluationCoordinatorTests
     }
 
     [Fact]
+    public async Task DifferentWaitingReasonProducesDistinctReevaluationTransition()
+    {
+        var files = Journals();
+        try
+        {
+            var sink = new RecordingSink();
+            var first = Observation();
+            var second = first with { ReasonCode = "provider-run-not-yet-protected" };
+
+            await ObserveAsync(files, new FixedObserver(first), sink);
+            await ObserveAsync(files, new FixedObserver(second), sink);
+
+            Assert.Equal(2, sink.Events.Count);
+            Assert.NotEqual(sink.Events[0].TransitionId, sink.Events[1].TransitionId);
+            Assert.Equal("evidence-pending", sink.Events[0].ReasonCode);
+            Assert.Equal("provider-run-not-yet-protected", sink.Events[1].ReasonCode);
+        }
+        finally { Cleanup(files.RequestPath, files.ObservationPath); }
+    }
+
+    [Fact]
     public async Task CancellationDuringProviderObservationCannotReachJournalOrSink()
     {
         var files = Journals();
