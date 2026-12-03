@@ -7,7 +7,6 @@
   ],
   "actual_branches": [
     "adp/github-app-host-credentials",
-    "chore/fsm-execution-rename",
     "chore/retire-fsm-foundry-name",
     "development",
     "docs/foundry-domain-theory-foundation",
@@ -34,12 +33,11 @@
     "feature/foundry-pinned-artifact-transport",
     "feature/fsm-execution-core-identity-and-theory",
     "fix/code-red-expired-lease-reclaim",
-    "identity/fsm-foundry-repo-reference-alignment",
     "master"
   ],
-  "branch_count": 30,
+  "branch_count": 28,
   "status": "NON-COMPLIANT",
-  "evaluated_at": "2026-12-03T01:47:36Z",
-  "workflow_run": "https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/actions/runs/47014373775",
-  "triggering_commit": "b27e56ea4532441ab887698f52c6444a60924761"
+  "evaluated_at": "2026-12-03T01:57:03Z",
+  "workflow_run": "https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/actions/runs/47015703912",
+  "triggering_commit": "7b36dd7e112cfce3ce5501d0bccfc4452b409c16"
 }
