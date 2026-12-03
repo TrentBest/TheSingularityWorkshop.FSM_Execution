@@ -68,6 +68,19 @@ public sealed class CiAiCapabilityGateReevaluationCoordinatorTests
         }
     }
 
+    private sealed class CancellingObserver(
+        JsonlCiAiRequestTaskMappingJournal requests,
+        CiAiCapabilityGateObservation observation) : ICiAiCapabilityGateObserver
+    {
+        public Task<CiAiCapabilityGateObservation> ObserveAsync(
+            CiAiRequestTaskMapping mapping, CiAiDispatchRunBinding binding, string gateId,
+            string providerRepository, string capabilityVersion, CancellationToken cancellationToken)
+        {
+            requests.Cancel(mapping.RequestId);
+            return Task.FromResult(observation);
+        }
+    }
+
     private sealed class RecordingSink : ICiAiGateReevaluationSink
     {
         public List<CiAiGateReevaluationEvent> Events { get; } = [];
@@ -255,6 +268,27 @@ public sealed class CiAiCapabilityGateReevaluationCoordinatorTests
             await Assert.ThrowsAsync<InvalidOperationException>(() => ObserveAsync(files, observer, sink));
 
             Assert.Equal(0, observer.Calls);
+            Assert.Empty(sink.Events);
+        }
+        finally { Cleanup(files.RequestPath, files.ObservationPath); }
+    }
+
+    [Fact]
+    public async Task CancellationDuringProviderObservationCannotReachJournalOrSink()
+    {
+        var files = Journals();
+        try
+        {
+            var observer = new CancellingObserver(files.Requests, Observation());
+            var sink = new RecordingSink();
+
+            await Assert.ThrowsAsync<InvalidOperationException>(() =>
+                CiAiCapabilityGateReevaluationCoordinator.ObserveAsync(
+                    files.Requests, files.Observations, observer, sink,
+                    "request-1", GateId, Policies(), Now));
+
+            Assert.True(files.Requests.Get("request-1").Cancelled);
+            Assert.Null(files.Observations.Get("request-1", GateId));
             Assert.Empty(sink.Events);
         }
         finally { Cleanup(files.RequestPath, files.ObservationPath); }
