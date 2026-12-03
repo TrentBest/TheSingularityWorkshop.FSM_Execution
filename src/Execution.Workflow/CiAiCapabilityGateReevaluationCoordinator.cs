@@ -338,7 +338,14 @@ public static class CiAiCapabilityGateReevaluationCoordinator
         var observation = await observer.ObserveAsync(
             snapshot.Mapping, consumerBinding, gateId, policy.ProviderRepository,
             policy.CapabilityVersion, cancellationToken).ConfigureAwait(false);
-        observation.ValidateAgainst(snapshot.Mapping, consumerBinding, gateId,
+
+        // The observer may perform network and artifact work. Re-read the append-only request
+        // journal after that await so cancellation cannot be bypassed by an earlier snapshot.
+        var currentSnapshot = requestJournal.GetActionable(requestId, now);
+        if (currentSnapshot != snapshot)
+            throw new InvalidOperationException("CI request changed while capability evidence was being observed.");
+
+        observation.ValidateAgainst(currentSnapshot.Mapping, currentSnapshot.RunBinding!, gateId,
             policy.ProviderRepository, policy.CapabilityVersion, now);
 
         // A valid PR candidate is useful diagnostic evidence but cannot satisfy a protected
@@ -354,6 +361,12 @@ public static class CiAiCapabilityGateReevaluationCoordinator
         var journalOutcome = observationJournal.Record(observation);
         if (journalOutcome == CiAiCapabilityGateJournalOutcome.Conflict)
             return new(CiAiCapabilityGateReevaluationOutcome.Conflict, observation);
+
+        // Recheck immediately before the external sink. If cancellation raced with the durable
+        // observation append, leave the observation as inert evidence and do not reevaluate.
+        currentSnapshot = requestJournal.GetActionable(requestId, now);
+        if (currentSnapshot != snapshot)
+            throw new InvalidOperationException("CI request changed before capability-gate reevaluation.");
 
         var transitionId = CreateTransitionId(observation);
         var reevaluation = new CiAiGateReevaluationEvent(
