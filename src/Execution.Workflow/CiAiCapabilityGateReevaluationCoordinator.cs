@@ -399,7 +399,8 @@ public static class CiAiCapabilityGateReevaluationCoordinator
             observation.ProviderRunId.ToString(System.Globalization.CultureInfo.InvariantCulture),
             observation.ProviderRunAttempt.ToString(System.Globalization.CultureInfo.InvariantCulture),
             observation.CapabilityVersion, observation.IsProtectedPushEvidence ? "protected" : "candidate",
-            observation.State.ToString(), observation.EvidenceSha256.ToLowerInvariant());
+            observation.State.ToString(), observation.EvidenceSha256.ToLowerInvariant(),
+            observation.ReasonCode ?? string.Empty);
         return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(canonical))).ToLowerInvariant();
     }
 }
