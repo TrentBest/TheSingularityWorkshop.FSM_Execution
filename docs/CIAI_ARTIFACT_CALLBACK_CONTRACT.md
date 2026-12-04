@@ -8,7 +8,7 @@ This contract describes the Execution-side receipt and consumption boundary. It 
 
 CiAi's current alpha producer contract is `ciai.workflow-evidence.v1`. Alpha contract evolution stays within this single V1 contract; there is no parallel evidence schema or compatibility fallback.
 
-**Execution integration status: blocked/incomplete.** This branch's lifecycle journal and repair policy now require `ciai.workflow-evidence.v1`. However, this branch does not yet contain the authoritative V1 packet parser, current-policy revalidation, durable V1 evidence staging/recovery, or a composed V1 packet-delivery/receipt path. Therefore this branch does not yet consume the current CiAi authoritative packet and must not be described as end-to-end integrated or ADP-ready.
+**Execution integration status: V1 acceptance contracts implemented; lifecycle handoff remains incomplete.** `CiAiWorkflowEvidencePacketConsumer` uses CiAi's canonical V1 parser, rebinds the packet to persisted dispatch intent and exact run/attempt/candidate identity, verifies the packet digest, compares independently observed provider run/job and provenance facts, re-evaluates protected workflow trust from exact workflow bytes, validates host-registered required checks, and durably stages the exact bytes in `JsonlCiAiWorkflowEvidencePacketStore`. `ExecutionCiAiWorkflowEvidenceAcceptanceService` composes host-driven observation/acceptance and the authenticated notice/retrieval acceptance path. This is one V1 contract, with no V2 fallback. Acceptance returns a verified packet; it does not yet append a repair attempt or authorize a task transition.
 
 Only an independently validated V1 packet, rebound to the persisted dispatch intent and exact provider run/attempt under current host policy, may drive task lifecycle decisions or repair policy.
 
@@ -22,7 +22,7 @@ The authoritative consumer must bind the packet to the persisted dispatch intent
 - complete required-check discovery and each required check's terminal status/conclusion;
 - packet digest and observation time.
 
-The lifecycle journal and decision policy identify V1, but that identifier alone is not proof that a packet was accepted. The V1 parser, host trust re-evaluation, durable staging/recovery, exact packet digest binding, tests, and authenticated delivery/receipt path must work together before an attempt can be treated as authoritative.
+The lifecycle journal and decision policy identify V1, but that identifier alone is not proof that a packet was accepted. The consumer performs acceptance and durable staging. The remaining gap is a tested bridge from the accepted packet to a durable `WorkTaskRepairAttempt` and `WorkTaskRepairDecisionPolicy` evaluation. Until that bridge exists, evidence acceptance must not be mistaken for a task lifecycle transition or repair authorization.
 
 ### Diagnostic only: ciai.test-results.v1
 
@@ -34,7 +34,7 @@ The test-results report may contain bounded TRX summaries, failed test identitie
 - grant a repository capability;
 - authorize a write, merge, package publication, or deployment.
 
-Execution may consume this report only after the task is already RepairRequired from a matching independently validated V1 packet event and durable authoritative attempt. The missing authoritative V1 packet-delivery and acceptance path means this precondition is not yet satisfiable end to end. The report must match the same repository, candidate SHA, run ID, and attempt. Its provider-observed job status/conclusion and nested source-artifact identity are independently checked. The consumer returns a diagnostic-only context for HeadlessAi; it does not create a WorkTaskRepairAttempt or mutate task state.
+Execution may consume this report only after the task is already RepairRequired from a matching independently validated V1 packet event and durable authoritative attempt. The accepted-packet-to-repair-attempt lifecycle bridge is still missing, so this precondition is not yet satisfiable end to end. The report must match the same repository, candidate SHA, run ID, and attempt. Its provider-observed job status/conclusion and nested source-artifact identity are independently checked. The consumer returns a diagnostic-only context for HeadlessAi; it does not create a WorkTaskRepairAttempt or mutate task state.
 
 ## Artifact-ready notice
 
