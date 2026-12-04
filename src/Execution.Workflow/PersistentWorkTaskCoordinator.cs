@@ -97,6 +97,137 @@ public sealed class PersistentWorkTaskCoordinator
     }
 
     /// <summary>
+    /// Converts an already accepted and durably staged CiAi V1 packet into the exact repair
+    /// attempt journal entry, then applies the existing bounded lifecycle policy. All task,
+    /// branch, run, and timing identities are rebound to persisted host state.
+    /// </summary>
+    public WorkTaskSnapshot ApplyAcceptedWorkflowEvidence(
+        string taskId,
+        Guid leaseId,
+        CiAiRequestTaskMappingSnapshot request,
+        ExecutionAcceptedCiAiWorkflowEvidence acceptedEvidence,
+        TimeSpan maximumDuration,
+        DateTimeOffset now)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(taskId);
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(acceptedEvidence);
+        lock (_gate)
+        {
+            EnsureHealthy();
+            var journal = _repairAttemptJournal ?? throw new InvalidOperationException(
+                "A durable repair-attempt journal is required before accepted workflow evidence can change task state.");
+            var task = _coordinator.GetSnapshot(taskId);
+            if (now == default || task.Lease is not { } lease ||
+                lease.LeaseId != leaseId || lease.ExpiresAt <= now)
+                throw new UnauthorizedAccessException("A current, unexpired task lease is required to apply accepted workflow evidence.");
+
+            var mapping = request.Mapping.Validate();
+            var runBinding = request.RunBinding
+                ?? throw new UnauthorizedAccessException("Accepted workflow evidence requires a persisted exact-run binding.");
+            runBinding.ValidateAgainst(mapping);
+            if (request.Cancelled ||
+                !string.Equals(mapping.TaskId, taskId, StringComparison.Ordinal) ||
+                !string.Equals(mapping.CorrelationId, task.Request.CorrelationId, StringComparison.Ordinal) ||
+                !string.Equals(mapping.Repository, task.Request.Repository, StringComparison.OrdinalIgnoreCase))
+                throw new UnauthorizedAccessException("Persisted CiAi dispatch intent does not identify this Execution task.");
+
+            var packet = acceptedEvidence.Packet
+                ?? throw new InvalidDataException("Accepted workflow evidence has no canonical packet.");
+            if (packet.Schema != CiWorkflowEvidencePacket.CurrentSchema ||
+                acceptedEvidence.PacketSha256.Length != 64 ||
+                !string.Equals(acceptedEvidence.Repository, mapping.Repository, StringComparison.OrdinalIgnoreCase) ||
+                acceptedEvidence.RunId != runBinding.RunId ||
+                acceptedEvidence.RunAttempt != runBinding.RunAttempt ||
+                acceptedEvidence.WorkflowPath != mapping.WorkflowPath ||
+                acceptedEvidence.CandidateRef != mapping.CandidateRef ||
+                !string.Equals(acceptedEvidence.CandidateSha, mapping.CandidateSha, StringComparison.OrdinalIgnoreCase) ||
+                acceptedEvidence.WorkflowRef != mapping.Repository + "/" + mapping.WorkflowPath + "@" + mapping.TrustedWorkflowRef ||
+                !string.Equals(acceptedEvidence.WorkflowSha, mapping.TrustedWorkflowSha, StringComparison.OrdinalIgnoreCase) ||
+                acceptedEvidence.EventName != runBinding.Event ||
+                acceptedEvidence.EventRef != mapping.TrustedWorkflowRef ||
+                !string.Equals(acceptedEvidence.EventSha, runBinding.EventSha ?? mapping.TrustedEventSha ?? mapping.TrustedWorkflowSha, StringComparison.OrdinalIgnoreCase))
+                throw new UnauthorizedAccessException("Accepted V1 evidence does not match the persisted dispatch and exact-run identities.");
+
+            const string branchPrefix = "refs/heads/";
+            if (!mapping.CandidateRef.StartsWith(branchPrefix, StringComparison.Ordinal) ||
+                mapping.CandidateRef.Length == branchPrefix.Length)
+                throw new UnauthorizedAccessException("Persisted candidate ref is not an isolated branch ref.");
+            var branch = mapping.CandidateRef[branchPrefix.Length..];
+            if (branch is "master" or "development" || branch.StartsWith('/') ||
+                branch.Contains('\\') || branch.Split('/').Any(part =>
+                    part.Length == 0 || part is "." or ".."))
+                throw new UnauthorizedAccessException("Persisted candidate ref does not identify an isolated feature branch.");
+
+            if (task.Events.Count == 0)
+                throw new InvalidOperationException("Task has no persisted lifecycle start event.");
+            var taskStartedAt = task.Events[0].OccurredAt;
+            var validationEvent = task.Events.LastOrDefault(item => item.Current == WorkTaskStatus.Validating)
+                ?? throw new InvalidOperationException("Task has no persisted validation-attempt event.");
+            if (task.Status is not (WorkTaskStatus.Validating or WorkTaskStatus.CodeRed) ||
+                task.Attempt < 1 || validationEvent.OccurredAt < taskStartedAt ||
+                packet.StartedAt < validationEvent.OccurredAt || packet.ObservedAt < packet.StartedAt ||
+                now < packet.ObservedAt)
+                throw new InvalidOperationException("Accepted evidence is not bound to the current persisted validation lifecycle.");
+
+            var attempt = new WorkTaskRepairAttempt(
+                WorkTaskRepairAttempt.CurrentSchemaVersion,
+                taskId,
+                task.Request.CorrelationId,
+                task.Request.Repository,
+                branch,
+                mapping.WorkflowPath,
+                taskStartedAt,
+                task.Attempt,
+                packet.CandidateSha,
+                packet.RunId,
+                packet.RunAttempt,
+                acceptedEvidence.PacketSha256,
+                packet.EvidenceComplete && packet.WorkflowDefinitionTrusted && packet.CheckoutVerified,
+                packet.IsSuccessful,
+                packet.HasActionableDiagnostics,
+                packet.DiagnosticsFingerprint,
+                packet.StartedAt,
+                packet.ObservedAt)
+            {
+                EvidenceSchema = packet.Schema
+            }.Validate();
+
+            // A redelivery after a successful task-state append is a read-only success, but only
+            // when both the exact attempt journal record and the task event agree byte-for-byte.
+            var priorEvent = task.Events.LastOrDefault(item =>
+                item.CiRunId == attempt.CiRunId && item.CiRunAttempt == attempt.CiRunAttempt);
+            if (priorEvent is not null)
+            {
+                var recorded = journal.GetAttempts(taskId).SingleOrDefault(item =>
+                    item.AttemptNumber == attempt.AttemptNumber);
+                if (recorded != attempt ||
+                    priorEvent.EvidenceSchema != attempt.EvidenceSchema ||
+                    priorEvent.EvidencePayloadSha256 != attempt.EvidencePayloadSha256 ||
+                    !string.Equals(priorEvent.CandidateSha, attempt.CandidateSha, StringComparison.OrdinalIgnoreCase))
+                    throw new UnauthorizedAccessException("A prior lifecycle event conflicts with the redelivered V1 evidence.");
+                return task;
+            }
+
+            var append = journal.Append(attempt);
+            if (append is WorkTaskRepairAttemptAppendOutcome.Conflict or WorkTaskRepairAttemptAppendOutcome.OutOfOrder)
+                throw new InvalidDataException("Accepted V1 evidence conflicts with or is out of order in the durable repair-attempt journal.");
+
+            var expectation = new WorkTaskRepairEvidenceExpectation(
+                taskId,
+                task.Request.CorrelationId,
+                task.Request.Repository,
+                branch,
+                mapping.WorkflowPath,
+                mapping.CandidateSha,
+                taskStartedAt,
+                runBinding.RunId,
+                runBinding.RunAttempt);
+            return ApplyRepairDecision(taskId, leaseId, attempt, expectation, maximumDuration, now);
+        }
+    }
+
+    /// <summary>
     /// Consumes a verified CiAi report, appends its exact attempt idempotently, and applies
     /// the existing Execution lifecycle policy using only CiAi's versioned verdict.
     /// </summary>
