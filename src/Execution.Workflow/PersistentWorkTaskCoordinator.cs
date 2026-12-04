@@ -13,14 +13,17 @@ public sealed class PersistentWorkTaskCoordinator
     private readonly WorkTaskCoordinator _coordinator;
     private readonly JsonlWorkTaskStore _store;
     private readonly JsonlWorkTaskRepairAttemptJournal? _repairAttemptJournal;
+    private readonly JsonlCiAiRequestTaskMappingJournal? _requestMappingJournal;
     private Exception? _persistenceFailure;
 
     public PersistentWorkTaskCoordinator(JsonlWorkTaskStore store,
         JsonlWorkTaskRepairAttemptJournal? repairAttemptJournal = null,
-        ICodeRedRecoveryReceiptVerifier? recoveryReceiptVerifier = null)
+        ICodeRedRecoveryReceiptVerifier? recoveryReceiptVerifier = null,
+        JsonlCiAiRequestTaskMappingJournal? requestMappingJournal = null)
     {
         _store = store ?? throw new ArgumentNullException(nameof(store));
         _repairAttemptJournal = repairAttemptJournal;
+        _requestMappingJournal = requestMappingJournal;
         _coordinator = new WorkTaskCoordinator(recoveryReceiptVerifier);
         foreach (var snapshot in _store.GetAll())
             _coordinator.Restore(snapshot);
@@ -106,14 +109,14 @@ public sealed class PersistentWorkTaskCoordinator
     public WorkTaskSnapshot ApplyAcceptedWorkflowEvidence(
         string taskId,
         Guid leaseId,
-        CiAiRequestTaskMappingSnapshot request,
+        string requestId,
         ExecutionAcceptedCiAiWorkflowEvidence acceptedEvidence,
         JsonlCiAiWorkflowEvidencePacketStore packetStore,
         TimeSpan maximumDuration,
         DateTimeOffset now)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(taskId);
-        ArgumentNullException.ThrowIfNull(request);
+        ArgumentException.ThrowIfNullOrWhiteSpace(requestId);
         ArgumentNullException.ThrowIfNull(acceptedEvidence);
         ArgumentNullException.ThrowIfNull(packetStore);
         lock (_gate)
@@ -121,14 +124,16 @@ public sealed class PersistentWorkTaskCoordinator
             EnsureHealthy();
             var journal = _repairAttemptJournal ?? throw new InvalidOperationException(
                 "A durable repair-attempt journal is required before accepted workflow evidence can change task state.");
+            var mappingJournal = _requestMappingJournal ?? throw new InvalidOperationException(
+                "The persistent request-mapping journal is required before accepted workflow evidence can change task state.");
             var task = _coordinator.GetSnapshot(taskId);
+            var request = mappingJournal.GetActionable(requestId, now);
 
             var mapping = request.Mapping.Validate();
             var runBinding = request.RunBinding
                 ?? throw new UnauthorizedAccessException("Accepted workflow evidence requires a persisted exact-run binding.");
             runBinding.ValidateAgainst(mapping);
-            if (request.Cancelled ||
-                !string.Equals(mapping.TaskId, taskId, StringComparison.Ordinal) ||
+            if (!string.Equals(mapping.TaskId, taskId, StringComparison.Ordinal) ||
                 !string.Equals(mapping.CorrelationId, task.Request.CorrelationId, StringComparison.Ordinal) ||
                 !string.Equals(mapping.Repository, task.Request.Repository, StringComparison.OrdinalIgnoreCase))
                 throw new UnauthorizedAccessException("Persisted CiAi dispatch intent does not identify this Execution task.");
