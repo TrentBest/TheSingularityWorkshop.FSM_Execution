@@ -130,6 +130,59 @@ public static class ExecutionCiAiWorkflowEvidenceAcceptanceService
             receivedAt);
     }
 
+    /// <summary>
+    /// Authenticated callback composition for the persistent task lifecycle. This method
+    /// accepts only the already-authenticated ingress receipt and independently observed
+    /// provider facts, stages the exact V1 bytes, then asks the persistent coordinator to
+    /// derive and apply the bounded repair decision from its own durable journals.
+    /// </summary>
+    public static WorkTaskSnapshot AcceptAndApply(
+        CiAiArtifactNoticeIngressResult ingress,
+        CiAiVerifiedArtifactContent retrievedArtifact,
+        ExecutionObservedCiAiProviderRun independentlyObservedRun,
+        ReadOnlyMemory<byte> providerProvenanceArchiveBytes,
+        CiWorkflowObserverProfile observerProfile,
+        string expectedCapabilityIdentity,
+        string expectedCapabilityVersion,
+        string expectedImplementationRevision,
+        ReadOnlyMemory<byte> workflowBytesAtRunRevision,
+        ReadOnlyMemory<byte> workflowBytesAtApprovedRevision,
+        JsonlCiAiWorkflowEvidencePacketStore durableStore,
+        PersistentWorkTaskCoordinator taskCoordinator,
+        Guid leaseId,
+        TimeSpan maximumDuration,
+        DateTimeOffset receivedAt)
+    {
+        ArgumentNullException.ThrowIfNull(ingress);
+        ArgumentNullException.ThrowIfNull(taskCoordinator);
+        if (leaseId == Guid.Empty)
+            throw new ArgumentException("An active task lease is required.", nameof(leaseId));
+
+        var accepted = Accept(
+            ingress,
+            retrievedArtifact,
+            independentlyObservedRun,
+            providerProvenanceArchiveBytes,
+            observerProfile,
+            expectedCapabilityIdentity,
+            expectedCapabilityVersion,
+            expectedImplementationRevision,
+            workflowBytesAtRunRevision,
+            workflowBytesAtApprovedRevision,
+            durableStore,
+            receivedAt);
+
+        var request = ingress.ValidatedNotice.Request;
+        return taskCoordinator.ApplyAcceptedWorkflowEvidence(
+            request.Mapping.TaskId,
+            leaseId,
+            request.Mapping.RequestId,
+            accepted,
+            durableStore,
+            maximumDuration,
+            receivedAt);
+    }
+
     private static void ValidateProviderArtifact(
         CiProviderArtifactObservation artifact,
         CiAiRequestTaskMapping mapping,
