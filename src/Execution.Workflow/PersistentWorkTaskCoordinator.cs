@@ -122,9 +122,6 @@ public sealed class PersistentWorkTaskCoordinator
             var journal = _repairAttemptJournal ?? throw new InvalidOperationException(
                 "A durable repair-attempt journal is required before accepted workflow evidence can change task state.");
             var task = _coordinator.GetSnapshot(taskId);
-            if (now == default || task.Lease is not { } lease ||
-                lease.LeaseId != leaseId || lease.ExpiresAt <= now)
-                throw new UnauthorizedAccessException("A current, unexpired task lease is required to apply accepted workflow evidence.");
 
             var mapping = request.Mapping.Validate();
             var runBinding = request.RunBinding
@@ -233,6 +230,9 @@ public sealed class PersistentWorkTaskCoordinator
                 return task;
             }
 
+            if (now == default || task.Lease is not { } lease ||
+                lease.LeaseId != leaseId || lease.ExpiresAt <= now)
+                throw new UnauthorizedAccessException("A current, unexpired task lease is required to apply new accepted workflow evidence.");
             if (task.Status is not (WorkTaskStatus.Validating or WorkTaskStatus.CodeRed))
                 throw new InvalidOperationException("New accepted evidence can be applied only while the task is validating or under CODE RED review.");
 
