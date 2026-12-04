@@ -137,6 +137,9 @@ public sealed class PersistentWorkTaskCoordinator
                 throw new UnauthorizedAccessException("Persisted CiAi dispatch intent does not identify this Execution task.");
 
             if (mapping.JobKey is null ||
+                string.IsNullOrWhiteSpace(acceptedEvidence.PacketSha256) ||
+                acceptedEvidence.PacketSha256.Length != 64 ||
+                !acceptedEvidence.PacketSha256.All(Uri.IsHexDigit) ||
                 !packetStore.TryRead(taskId, mapping.CorrelationId, mapping.Repository,
                     runBinding.RunId, runBinding.RunAttempt, out var stagedPacket) ||
                 stagedPacket is null ||
@@ -186,8 +189,7 @@ public sealed class PersistentWorkTaskCoordinator
             var taskStartedAt = task.Events[0].OccurredAt;
             var validationEvent = task.Events.LastOrDefault(item => item.Current == WorkTaskStatus.Validating)
                 ?? throw new InvalidOperationException("Task has no persisted validation-attempt event.");
-            if (task.Status is not (WorkTaskStatus.Validating or WorkTaskStatus.CodeRed) ||
-                task.Attempt < 1 || validationEvent.OccurredAt < taskStartedAt ||
+            if (task.Attempt < 1 || validationEvent.OccurredAt < taskStartedAt ||
                 packet.StartedAt < validationEvent.OccurredAt || packet.ObservedAt < packet.StartedAt ||
                 now < packet.ObservedAt)
                 throw new InvalidOperationException("Accepted evidence is not bound to the current persisted validation lifecycle.");
@@ -230,6 +232,9 @@ public sealed class PersistentWorkTaskCoordinator
                     throw new UnauthorizedAccessException("A prior lifecycle event conflicts with the redelivered V1 evidence.");
                 return task;
             }
+
+            if (task.Status is not (WorkTaskStatus.Validating or WorkTaskStatus.CodeRed))
+                throw new InvalidOperationException("New accepted evidence can be applied only while the task is validating or under CODE RED review.");
 
             var append = journal.Append(attempt);
             if (append is WorkTaskRepairAttemptAppendOutcome.Conflict or WorkTaskRepairAttemptAppendOutcome.OutOfOrder)
