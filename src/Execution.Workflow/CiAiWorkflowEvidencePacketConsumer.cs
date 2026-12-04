@@ -84,7 +84,7 @@ public static class CiAiWorkflowEvidencePacketConsumer
         ArgumentException.ThrowIfNullOrWhiteSpace(expectedEventSha);
 
         if (packetBytes.IsEmpty || packetBytes.Length > MaximumPacketBytes)
-            throw new InvalidDataException("CiAi workflow-evidence packet is empty or exceeds the four-megabyte limit.");
+            throw new InvalidDataException("CiAi workflow-evidence packet is empty or exceeds the one-megabyte limit.");
         if (workflowBytesAtRunRevision.IsEmpty ||
             workflowBytesAtRunRevision.Length > MaximumWorkflowDefinitionBytes ||
             workflowBytesAtApprovedRevision.IsEmpty ||
