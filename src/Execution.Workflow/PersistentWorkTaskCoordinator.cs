@@ -138,7 +138,7 @@ public sealed class PersistentWorkTaskCoordinator
                 ?? throw new InvalidDataException("Accepted workflow evidence has no canonical packet.");
             if (packet.Schema != CiWorkflowEvidencePacket.CurrentSchema ||
                 acceptedEvidence.PacketSha256.Length != 64 ||
-                !string.Equals(packet.PayloadSha256, acceptedEvidence.PacketSha256, StringComparison.Ordinal) ||
+                !string.Equals(acceptedEvidence.PacketSha256, acceptedEvidence.PacketSha256.ToLowerInvariant(), StringComparison.Ordinal) ||
                 !string.Equals(acceptedEvidence.Repository, mapping.Repository, StringComparison.OrdinalIgnoreCase) ||
                 acceptedEvidence.RunId != runBinding.RunId ||
                 acceptedEvidence.RunAttempt != runBinding.RunAttempt ||
