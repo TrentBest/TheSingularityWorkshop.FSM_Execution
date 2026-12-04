@@ -1,3 +1,5 @@
+using TheSingularityWorkshop.CiAi;
+
 namespace TheSingularityWorkshop.Execution;
 
 /// <summary>
@@ -136,6 +138,7 @@ public sealed class PersistentWorkTaskCoordinator
                 ?? throw new InvalidDataException("Accepted workflow evidence has no canonical packet.");
             if (packet.Schema != CiWorkflowEvidencePacket.CurrentSchema ||
                 acceptedEvidence.PacketSha256.Length != 64 ||
+                !string.Equals(packet.PayloadSha256, acceptedEvidence.PacketSha256, StringComparison.Ordinal) ||
                 !string.Equals(acceptedEvidence.Repository, mapping.Repository, StringComparison.OrdinalIgnoreCase) ||
                 acceptedEvidence.RunId != runBinding.RunId ||
                 acceptedEvidence.RunAttempt != runBinding.RunAttempt ||
@@ -159,8 +162,8 @@ public sealed class PersistentWorkTaskCoordinator
                     part.Length == 0 || part is "." or ".."))
                 throw new UnauthorizedAccessException("Persisted candidate ref does not identify an isolated feature branch.");
 
-            if (task.Events.Count == 0)
-                throw new InvalidOperationException("Task has no persisted lifecycle start event.");
+            if (task.Events.Count == 0 || task.Events[0].Current != WorkTaskStatus.Claimed)
+                throw new InvalidOperationException("Task has no persisted claim event to anchor its lifecycle start.");
             var taskStartedAt = task.Events[0].OccurredAt;
             var validationEvent = task.Events.LastOrDefault(item => item.Current == WorkTaskStatus.Validating)
                 ?? throw new InvalidOperationException("Task has no persisted validation-attempt event.");
