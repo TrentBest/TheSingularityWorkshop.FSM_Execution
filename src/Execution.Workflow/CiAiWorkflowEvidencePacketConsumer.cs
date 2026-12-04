@@ -9,10 +9,19 @@ namespace TheSingularityWorkshop.Execution;
 /// The producer-owned CiAi V1 packet after Execution has rebound it to persisted dispatch intent
 /// and re-evaluated protected workflow-definition trust from independently retrieved workflow bytes.
 /// </summary>
-public sealed record ExecutionAcceptedCiAiWorkflowEvidence(
-    CiWorkflowEvidencePacket Packet,
-    string PacketSha256)
+public sealed record ExecutionAcceptedCiAiWorkflowEvidence
 {
+    internal ExecutionAcceptedCiAiWorkflowEvidence(
+        CiWorkflowEvidencePacket packet,
+        string packetSha256)
+    {
+        Packet = packet ?? throw new ArgumentNullException(nameof(packet));
+        PacketSha256 = packetSha256 ?? throw new ArgumentNullException(nameof(packetSha256));
+    }
+
+    public CiWorkflowEvidencePacket Packet { get; }
+    public string PacketSha256 { get; }
+
     public string Repository => Packet.Provenance.Repository;
     public long RunId => Packet.Provenance.RunId;
     public int RunAttempt => Packet.Provenance.RunAttempt;
