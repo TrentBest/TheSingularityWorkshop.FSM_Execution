@@ -108,12 +108,14 @@ public sealed class PersistentWorkTaskCoordinator
         Guid leaseId,
         CiAiRequestTaskMappingSnapshot request,
         ExecutionAcceptedCiAiWorkflowEvidence acceptedEvidence,
+        JsonlCiAiWorkflowEvidencePacketStore packetStore,
         TimeSpan maximumDuration,
         DateTimeOffset now)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(taskId);
         ArgumentNullException.ThrowIfNull(request);
         ArgumentNullException.ThrowIfNull(acceptedEvidence);
+        ArgumentNullException.ThrowIfNull(packetStore);
         lock (_gate)
         {
             EnsureHealthy();
@@ -134,8 +136,25 @@ public sealed class PersistentWorkTaskCoordinator
                 !string.Equals(mapping.Repository, task.Request.Repository, StringComparison.OrdinalIgnoreCase))
                 throw new UnauthorizedAccessException("Persisted CiAi dispatch intent does not identify this Execution task.");
 
+            if (mapping.JobKey is null ||
+                !packetStore.TryRead(taskId, mapping.CorrelationId, mapping.Repository,
+                    runBinding.RunId, runBinding.RunAttempt, out var stagedPacket) ||
+                stagedPacket is null ||
+                !string.Equals(stagedPacket.PacketSha256, acceptedEvidence.PacketSha256, StringComparison.Ordinal) ||
+                !string.Equals(stagedPacket.CandidateSha, mapping.CandidateSha, StringComparison.OrdinalIgnoreCase))
+                throw new UnauthorizedAccessException("The exact accepted V1 packet is not present in the durable packet store.");
+
             var packet = acceptedEvidence.Packet
                 ?? throw new InvalidDataException("Accepted workflow evidence has no canonical packet.");
+            var stagedPacketJson = new System.Text.UTF8Encoding(false, true).GetString(stagedPacket.PacketBytes);
+            var reloadedPacket = CiWorkflowEvidencePacket.FromJson(
+                stagedPacketJson, mapping.Repository, runBinding.RunId, runBinding.RunAttempt,
+                stagedPacket.PacketSha256,
+                new[] { new CiWorkflowRequiredCheckBinding(mapping.JobKey, mapping.JobName) },
+                workflowDefinitionTrusted: packet.WorkflowDefinitionTrusted);
+            if (!string.Equals(reloadedPacket.ToJson(indented: false), packet.ToJson(indented: false), StringComparison.Ordinal))
+                throw new UnauthorizedAccessException("The accepted packet object does not match the exact durably staged V1 packet bytes.");
+
             if (packet.Schema != CiWorkflowEvidencePacket.CurrentSchema ||
                 acceptedEvidence.PacketSha256.Length != 64 ||
                 !string.Equals(acceptedEvidence.PacketSha256, acceptedEvidence.PacketSha256.ToLowerInvariant(), StringComparison.Ordinal) ||
