@@ -22,7 +22,7 @@ The authoritative consumer must bind the packet to the persisted dispatch intent
 - complete required-check discovery and each required check's terminal status/conclusion;
 - packet digest and observation time.
 
-The lifecycle journal and decision policy identify V1, but that identifier alone is not proof that a packet was accepted. The consumer performs acceptance and durable staging. The bridge now exists in the persistent coordinator. Its dedicated integration tests and current-head CI validation remain outstanding; until those pass, do not treat the new composition as a proven live lifecycle path.
+The lifecycle journal and decision policy identify V1, but that identifier alone is not proof that a packet was accepted. The consumer performs acceptance and durable staging. The bridge now exists in the persistent coordinator. The current PR #56 head passed the ADP Host Credential Contract build/test workflow (312/312 existing tests) and Sith Policy. Dedicated bridge-specific integration tests remain outstanding; do not yet treat the new composition as a proven live lifecycle path.
 
 ### Diagnostic only: ciai.test-results.v1
 
