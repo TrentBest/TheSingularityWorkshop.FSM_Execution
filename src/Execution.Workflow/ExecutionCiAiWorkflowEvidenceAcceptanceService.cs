@@ -148,6 +148,53 @@ public static class ExecutionCiAiWorkflowEvidenceAcceptanceService
             throw new UnauthorizedAccessException("Provider artifact metadata does not match the exact registered run and observer profile.");
     }
 
+    public static WorkTaskSnapshot AcceptAndApply(
+            CiAiArtifactNoticeIngressResult ingress,
+            CiAiVerifiedArtifactContent retrievedArtifact,
+            ExecutionObservedCiAiProviderRun independentlyObservedRun,
+            ReadOnlyMemory<byte> providerProvenanceArchiveBytes,
+            CiWorkflowObserverProfile observerProfile,
+            string expectedCapabilityIdentity,
+            string expectedCapabilityVersion,
+            string expectedImplementationRevision,
+            ReadOnlyMemory<byte> workflowBytesAtRunRevision,
+            ReadOnlyMemory<byte> workflowBytesAtApprovedRevision,
+            JsonlCiAiWorkflowEvidencePacketStore durableStore,
+            PersistentWorkTaskCoordinator taskCoordinator,
+            Guid leaseId,
+            TimeSpan maximumDuration,
+            DateTimeOffset receivedAt)
+        {
+            ArgumentNullException.ThrowIfNull(ingress);
+            ArgumentNullException.ThrowIfNull(taskCoordinator);
+            if (leaseId == Guid.Empty)
+                throw new ArgumentException("An active task lease is required.", nameof(leaseId));
+    
+            var accepted = Accept(
+                ingress,
+                retrievedArtifact,
+                independentlyObservedRun,
+                providerProvenanceArchiveBytes,
+                observerProfile,
+                expectedCapabilityIdentity,
+                expectedCapabilityVersion,
+                expectedImplementationRevision,
+                workflowBytesAtRunRevision,
+                workflowBytesAtApprovedRevision,
+                durableStore,
+                receivedAt);
+    
+            var request = ingress.ValidatedNotice.Request;
+            return taskCoordinator.ApplyAcceptedWorkflowEvidence(
+                request.Mapping.TaskId,
+                leaseId,
+                request.Mapping.RequestId,
+                accepted,
+                durableStore,
+                maximumDuration,
+                receivedAt);
+        }
+
     public static ExecutionAcceptedCiAiWorkflowEvidence Accept(
         CiAiArtifactNoticeIngressResult ingress,
         CiAiVerifiedArtifactContent retrievedArtifact,
