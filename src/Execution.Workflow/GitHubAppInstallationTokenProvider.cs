@@ -102,6 +102,19 @@ public sealed class GitHubAppInstallationTokenProvider :
         if (string.IsNullOrWhiteSpace(_configuration.PrivateKeyPem) ||
             !_configuration.PrivateKeyPem.Contains("BEGIN", StringComparison.Ordinal))
             throw new ArgumentException("GitHub App private key PEM is missing or malformed.", nameof(configuration));
+
+        try
+        {
+            using var rsa = RSA.Create();
+            rsa.ImportFromPem(_configuration.PrivateKeyPem);
+        }
+        catch (Exception exception) when (exception is ArgumentException or CryptographicException)
+        {
+            throw new ArgumentException(
+                "GitHub App private key must be a supported RSA private key PEM for RS256 authentication.",
+                nameof(configuration),
+                exception);
+        }
     }
 
     public ValueTask<string?> GetTokenAsync(string repository, CancellationToken cancellationToken = default)
@@ -220,16 +233,16 @@ public sealed class GitHubAppInstallationTokenProvider :
     {
         var issuedAt = now.ToUnixTimeSeconds() - 60;
         var expiresAt = now.ToUnixTimeSeconds() + 540;
-        var header = Base64Url(JsonSerializer.SerializeToUtf8Bytes(new { alg = "ES256", typ = "JWT" }));
+        var header = Base64Url(JsonSerializer.SerializeToUtf8Bytes(new { alg = "RS256", typ = "JWT" }));
         var payload = Base64Url(JsonSerializer.SerializeToUtf8Bytes(new { iat = issuedAt, exp = expiresAt, iss = appId }));
         var unsigned = header + "." + payload;
 
-        using var ecdsa = ECDsa.Create();
-        ecdsa.ImportFromPem(privateKeyPem);
-        var signature = ecdsa.SignData(
+        using var rsa = RSA.Create();
+        rsa.ImportFromPem(privateKeyPem);
+        var signature = rsa.SignData(
             Encoding.ASCII.GetBytes(unsigned),
             HashAlgorithmName.SHA256,
-            DSASignatureFormat.IeeeP1363FixedFieldConcatenation);
+            RSASignaturePadding.Pkcs1);
         return unsigned + "." + Base64Url(signature);
     }
 
