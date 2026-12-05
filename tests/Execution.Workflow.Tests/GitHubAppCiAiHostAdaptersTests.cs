@@ -10,7 +10,7 @@ public sealed class GitHubAppCiAiHostAdaptersTests
     [Fact]
     public void CompositionSharesOneCredentialProviderAcrossDispatchAndObservationAdapters()
     {
-        using var appKey = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        using var appKey = RSA.Create(2048);
         using var client = new HttpClient(new NoNetworkHandler());
         var profile = new CiWorkflowObserverProfile(
             "execution-fsm-api-probe-v1",
