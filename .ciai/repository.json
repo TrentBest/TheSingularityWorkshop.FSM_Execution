@@ -1,0 +1,54 @@
+{
+  "schema": "ciai.repository.v2",
+  "repository": "TrentBest/TheSingularityWorkshop.FSM_Execution",
+  "observerProfile": null,
+  "badges": [
+    {
+      "id": "pages",
+      "label": "GitHub Pages",
+      "workflowFile": "pages.yml"
+    },
+    {
+      "id": "sith-policy",
+      "label": "Sith Policy",
+      "workflowFile": "sith-policy.yml"
+    },
+    {
+      "id": "fsm-api-probe",
+      "label": "FSM_API execution probe",
+      "workflowFile": "execution-fsm-api-probe.yml"
+    }
+  ],
+  "dependencies": [
+    {
+      "repository": "TrentBest/FSM_API",
+      "capability": "finite-state runtime and deterministic execution probe"
+    },
+    {
+      "repository": "TrentBest/TheSingularityWorkshop.CiAi",
+      "capability": "pinned Pages deployer and repository validator"
+    }
+  ],
+  "extensions": [],
+  "relationships": [
+    {
+      "relationshipId": "execution-fsm-api-probe",
+      "contractVersion": 1,
+      "kind": "BuildDependency",
+      "sourceRepository": "TrentBest/TheSingularityWorkshop.FSM_Execution",
+      "targetRepository": "TrentBest/FSM_API",
+      "artifactKind": "fsm-api-nuget-package-for-deterministic-proof",
+      "authorityRepository": "TrentBest/FSM_API"
+    },
+    {
+      "relationshipId": "execution-ciai-pages",
+      "contractVersion": 1,
+      "kind": "BuildDependency",
+      "sourceRepository": "TrentBest/TheSingularityWorkshop.FSM_Execution",
+      "targetRepository": "TrentBest/TheSingularityWorkshop.CiAi",
+      "artifactKind": "pinned-pages-artifact-deployer-and-repository-validator",
+      "authorityRepository": "TrentBest/TheSingularityWorkshop.CiAi"
+    }
+  ],
+  "adp": null
+}
