@@ -102,40 +102,14 @@ jobs:
           path: _site
 
   ciai-repository-contract:
-    name: Validate CiAi repository manifest
-    uses: TrentBest/TheSingularityWorkshop.CiAi/.github/workflows/ciai-repository.yml@1f47f5b2a3e806ba0ab70fcc2d5ca53e48bdabdf
+    name: Validate CiAi repository and progress contracts
+    uses: TrentBest/TheSingularityWorkshop.CiAi/.github/workflows/ciai-contracts.yml@4a99ac8138f2f92111d3395a4752ca916722e44a
     with:
-      ciai-ref: 1f47f5b2a3e806ba0ab70fcc2d5ca53e48bdabdf
-
-  ciai-progress-contract:
-    name: Validate CiAi progress declaration
-    runs-on: ubuntu-24.04
-    permissions:
-      contents: read
-    steps:
-      - name: Check out Execution source
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-        with:
-          ref: ${{ github.sha }}
-          persist-credentials: false
-      - name: Check out pinned CiAi validator
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-        with:
-          repository: TrentBest/TheSingularityWorkshop.CiAi
-          ref: 1f47f5b2a3e806ba0ab70fcc2d5ca53e48bdabdf
-          path: .ciai-tool
-          submodules: recursive
-          persist-credentials: false
-      - name: Set up .NET 10
-        uses: actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68
-        with:
-          dotnet-version: 10.0.x
-      - name: Validate declared workstream weights and assessment states
-        run: dotnet run --project .ciai-tool/tools/CiAi.Repository -- --check-progress
+      ciai-ref: 4a99ac8138f2f92111d3395a4752ca916722e44a
 
   deploy:
     if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/development' && inputs.deploy == true
-    needs: [build, ciai-repository-contract, ciai-progress-contract]
+    needs: [build, ciai-repository-contract]
     permissions:
       pages: write
       id-token: write
