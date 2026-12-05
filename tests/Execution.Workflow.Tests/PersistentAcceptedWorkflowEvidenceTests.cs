@@ -176,6 +176,7 @@ public sealed class PersistentAcceptedWorkflowEvidenceTests
 
     private static CiWorkflowEvidencePacket CreatePacket()
     {
+        Assert.Equal(WorkTaskRepairAttempt.RequiredEvidenceSchema, CiWorkflowEvidencePacket.CurrentSchema);
         var provenanceJson = """
         {
           "schema": "__SCHEMA__",
