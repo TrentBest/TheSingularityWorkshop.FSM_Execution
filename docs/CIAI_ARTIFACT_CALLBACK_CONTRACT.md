@@ -8,7 +8,7 @@ This contract describes the Execution-side receipt and consumption boundary. It 
 
 CiAi's current alpha producer contract is `ciai.workflow-evidence`. Alpha contract evolution stays within this single unnumbered contract; there is no parallel evidence schema or compatibility fallback.
 
-**Execution integration status: blocked/incomplete.** This branch's lifecycle journal and repair policy now require `ciai.workflow-evidence`. However, this branch does not yet contain the authoritative unnumbered packet parser, current-policy revalidation, durable unnumbered evidence staging/recovery, or a composed unnumbered packet-delivery/receipt path. Therefore this branch does not yet consume the current CiAi authoritative packet and must not be described as end-to-end integrated or ADP-ready.
+**Execution integration status: composable acceptance components exist; end-to-end delivery remains unproven.** This branch contains the canonical CiAi packet adapter, persisted-dispatch and exact-run identity checks, independent provider-observation comparison, current protected-workflow trust re-evaluation, host-registered required-check validation, and durable packet staging/replay through `JsonlCiAiWorkflowEvidencePacketStore`. `ExecutionCiAiWorkflowEvidenceAcceptanceService` composes observer-driven and authenticated-notice acceptance paths. These components establish the consumer-side contract, but the repository has not yet demonstrated one successful authenticated notice → artifact retrieval → independent provider observation → trust re-evaluation → durable packet staging → lifecycle transition. Do not describe the path as end-to-end integrated or ADP-ready.
 
 Only an independently validated unnumbered packet, rebound to the persisted dispatch intent and exact provider run/attempt under current host policy, may drive task lifecycle decisions or repair policy.
 
@@ -22,7 +22,7 @@ The authoritative consumer must bind the packet to the persisted dispatch intent
 - complete required-check discovery and each required check's terminal status/conclusion;
 - packet digest and observation time.
 
-The lifecycle journal and decision policy identify unnumbered, but that identifier alone is not proof that a packet was accepted. The unnumbered parser, host trust re-evaluation, durable staging/recovery, exact packet digest binding, tests, and authenticated delivery/receipt path must work together before an attempt can be treated as authoritative.
+The lifecycle journal and decision policy identify the unnumbered contract, but that identifier alone is not proof that a packet was accepted. The parser, host trust re-evaluation, durable staging/recovery, exact packet digest binding, independent observations, and authenticated delivery/receipt path must work together before an attempt can be treated as authoritative.
 
 ### Diagnostic only: ciai.test-results
 
@@ -34,7 +34,7 @@ The test-results report may contain bounded TRX summaries, failed test identitie
 - grant a repository capability;
 - authorize a write, merge, package publication, or deployment.
 
-Execution may consume this report only after the task is already RepairRequired from a matching independently validated unnumbered packet event and durable authoritative attempt. The missing authoritative unnumbered packet-delivery and acceptance path means this precondition is not yet satisfiable end to end. The report must match the same repository, candidate SHA, run ID, and attempt. Its provider-observed job status/conclusion and nested source-artifact identity are independently checked. The consumer returns a diagnostic-only context for HeadlessAi; it does not create a WorkTaskRepairAttempt or mutate task state.
+Execution may consume this report only after the task is already RepairRequired from a matching independently validated unnumbered packet event and durable authoritative attempt. The consumer remains diagnostic-only and cannot create that precondition itself; the full authenticated packet-delivery and lifecycle path remains unproven end to end. The report must match the same repository, candidate SHA, run ID, and attempt. Its provider-observed job status/conclusion and nested source-artifact identity are independently checked. The consumer returns a diagnostic-only context for HeadlessAi; it does not create a WorkTaskRepairAttempt or mutate task state.
 
 ## Artifact-ready notice
 
@@ -71,9 +71,9 @@ HeadlessAi may propose bounded operations. Execution rechecks policy, task lease
 
 ## Production-host work still required
 
-- Implement and register a request-scoped OIDC/JWT authenticator for ICiAiArtifactNoticeAuthenticator (signature, issuer, audience, subject, scope, expiry, and sender-repository authorization).
-- Implement the authenticated provider observer for exact run/job/artifact metadata and the provider archive-download adapter, including safe redirect handling and credential separation.
-- Wire the ingress and approval endpoints into the authoritative host with explicit DI registrations and authorization policy.
-- Complete a live end-to-end run using a real candidate commit and real GitHub Actions artifacts.
+- Register a production request-scoped OIDC/JWT authenticator for `ICiAiArtifactNoticeAuthenticator` (signature, issuer, audience, subject, scope, expiry, and sender-repository authorization).
+- Integrate and register concrete authenticated provider observation and archive-download adapters in the production host, including safe redirect handling and credential separation. A separate draft PR #56 contains a repository-scoped GitHub App credential provider and Actions observer; those files are not yet integrated into this approval-queue branch.
+- Wire the ingress, evidence acceptance, lifecycle application, and approval endpoints into the authoritative host with explicit DI registrations and authorization policy.
+- Complete a live end-to-end run using a real candidate commit and real GitHub Actions artifacts, including restart/fault-injection coverage across receipt, retrieval, staging, and lifecycle application.
 
 The deterministic tests exercise these boundaries with fakes; they do not prove the live provider adapters are deployed or configured.
