@@ -25,12 +25,11 @@
     "feature/foundry-host-repository-operation-gate",
     "feature/foundry-hub-execution-contract",
     "feature/fsm-execution-core-identity-and-theory",
-    "fix/code-red-expired-lease-reclaim",
     "master"
   ],
-  "branch_count": 21,
+  "branch_count": 20,
   "status": "NON-COMPLIANT",
-  "evaluated_at": "2026-12-05T00:41:46Z",
-  "workflow_run": "https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/actions/runs/47456197842",
-  "triggering_commit": "e240ecc1f33fb19fa29de857138e541db7b24c95"
+  "evaluated_at": "2026-12-05T00:41:56Z",
+  "workflow_run": "https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/actions/runs/47456233582",
+  "triggering_commit": "524413bac155e13d00efde7777992a8b722337e1"
 }
