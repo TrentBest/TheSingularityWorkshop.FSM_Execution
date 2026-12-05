@@ -169,7 +169,7 @@ public sealed class CiAiDiagnosticReportContext
 }
 
 /// <summary>
-/// Consumes the versioned ciai.test-results JSON report after Execution has authenticated
+/// Consumes the unnumbered ciai.test-results JSON report after Execution has authenticated
 /// the sender, validated its dispatch notice, retrieved the artifact, and verified its bytes.
 /// This adapter verifies the report's binding to Execution's persisted dispatch intent; it does
 /// not parse TRX, reinterpret test failures, or decide whether diagnostics are actionable.
