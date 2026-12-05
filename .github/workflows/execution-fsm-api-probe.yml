@@ -152,11 +152,11 @@ jobs:
           ref: da730f0e33239c6031e44fdcc5ee350ac57b385d
           path: candidate/dependencies/FSM_Serialization
 
-      - name: Check out pinned CiAi v1 contract source and its source dependencies
+      - name: Check out pinned CiAi unnumbered alpha contract source and its source dependencies
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           repository: TrentBest/TheSingularityWorkshop.CiAi
-          ref: 97d1f8dd805a6749f8839b82d04bd44c11eb3f81
+          ref: bd4b04857ef4485a99472a74dd3c5cc05ab83015
           path: candidate/dependencies/CiAi
           submodules: recursive
           persist-credentials: false
