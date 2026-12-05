@@ -9,7 +9,6 @@
     "adp/github-app-host-credentials",
     "chore/retire-fsm-foundry-name",
     "development",
-    "docs/foundry-domain-theory-foundation",
     "feature/adp-human-approval-queue",
     "feature/adp-human-approval-queue-dev",
     "feature/autonomous-development-status-projection",
@@ -18,13 +17,11 @@
     "feature/execution-agent-onboarding-admission",
     "feature/execution-candidate-onboarding-repository-ops",
     "feature/execution-hub-pages-workbench",
-    "feature/foundry-agent-onboarding-admission",
     "feature/foundry-agent-onboarding-host-integration",
     "feature/foundry-capability-lifecycle-fence",
     "feature/foundry-ciai-report-consumer",
     "feature/foundry-codered-fsm-api-lifecycle",
     "feature/foundry-fsm-api-runtime-integration",
-    "feature/foundry-github-host-adapter-design",
     "feature/foundry-headlessai-turn-seam",
     "feature/foundry-host-owned-codered-approval",
     "feature/foundry-host-repository-operation-gate",
@@ -33,9 +30,9 @@
     "fix/code-red-expired-lease-reclaim",
     "master"
   ],
-  "branch_count": 26,
+  "branch_count": 23,
   "status": "NON-COMPLIANT",
-  "evaluated_at": "2026-12-04T05:15:03Z",
-  "workflow_run": "https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/actions/runs/47272312211",
-  "triggering_commit": "0677e157ea54b5f7eb88deffc66f6710502fbf64"
+  "evaluated_at": "2026-12-05T00:41:30Z",
+  "workflow_run": "https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/actions/runs/47456163588",
+  "triggering_commit": "e240ecc1f33fb19fa29de857138e541db7b24c95"
 }
