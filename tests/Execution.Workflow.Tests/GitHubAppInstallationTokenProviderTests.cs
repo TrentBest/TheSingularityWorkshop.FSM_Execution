@@ -12,7 +12,7 @@ public sealed class GitHubAppInstallationTokenProviderTests
     [Fact]
     public async Task ExchangesAppJwtForOneRepositoryScopedInstallationTokenAndCachesIt()
     {
-        using var appKey = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        using var appKey = RSA.Create(2048);
         var privatePem = appKey.ExportPkcs8PrivateKeyPem();
         var responseCount = 0;
         string? authorization = null;
@@ -62,20 +62,38 @@ public sealed class GitHubAppInstallationTokenProviderTests
         Assert.Equal(3, jwt.Length);
         var unsigned = jwt[0] + "." + jwt[1];
         var signature = DecodeBase64Url(jwt[2]);
-        using var publicKey = ECDsa.Create();
+        using var header = JsonDocument.Parse(DecodeBase64Url(jwt[0]));
+        Assert.Equal("RS256", header.RootElement.GetProperty("alg").GetString());
+
+        using var publicKey = RSA.Create();
         publicKey.ImportSubjectPublicKeyInfo(appKey.ExportSubjectPublicKeyInfo(), out _);
         Assert.True(publicKey.VerifyData(
             Encoding.ASCII.GetBytes(unsigned), signature, HashAlgorithmName.SHA256,
-            DSASignatureFormat.IeeeP1363FixedFieldConcatenation));
+            RSASignaturePadding.Pkcs1));
 
         using var claims = JsonDocument.Parse(DecodeBase64Url(jwt[1]));
         Assert.Equal("12345", claims.RootElement.GetProperty("iss").GetString());
     }
 
     [Fact]
+    public void RejectsNonRsaPrivateKeyBeforeMakingNetworkRequest()
+    {
+        using var ecdsaKey = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        using var client = new HttpClient(new StubHandler(_ =>
+            Task.FromResult(JsonResponse(HttpStatusCode.Created, "{}"))));
+
+        var exception = Assert.Throws<ArgumentException>(() =>
+            new GitHubAppInstallationTokenProvider(
+                client,
+                new StubConfiguration("12345", ecdsaKey.ExportPkcs8PrivateKeyPem(), "98765")));
+
+        Assert.Contains("RSA private key", exception.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task RejectsInstallationTokenWhoseGrantedRepositoryScopeIsWiderOrDifferent()
     {
-        using var appKey = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        using var appKey = RSA.Create(2048);
         var handler = new StubHandler(_ => Task.FromResult(JsonResponse(HttpStatusCode.Created, $$"""
             {
               "token": "ghs_wrong-scope",
@@ -96,7 +114,7 @@ public sealed class GitHubAppInstallationTokenProviderTests
     [Fact]
     public async Task DoesNotCacheFailedTokenExchange()
     {
-        using var appKey = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        using var appKey = RSA.Create(2048);
         var calls = 0;
         var handler = new StubHandler(_ =>
         {
@@ -115,7 +133,7 @@ public sealed class GitHubAppInstallationTokenProviderTests
     [Fact]
     public async Task ImplementsBothHostCredentialBoundariesWithTheSameRepositoryScope()
     {
-        using var appKey = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        using var appKey = RSA.Create(2048);
         var calls = 0;
         var handler = new StubHandler(_ =>
         {
