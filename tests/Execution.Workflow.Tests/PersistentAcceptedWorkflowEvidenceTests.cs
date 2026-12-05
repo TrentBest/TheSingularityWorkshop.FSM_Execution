@@ -15,7 +15,7 @@ public sealed class PersistentAcceptedWorkflowEvidenceTests
     private const string WorkflowSha = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
     private const string EventSha = "dddddddddddddddddddddddddddddddddddddddd";
     private const string CandidateSha = "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb";
-    private const string CandidateRef = "refs/heads/work/task-1";
+    private const string CandidateRef = "refs/heads/feature/task-1";
     private const long RunId = 42;
     private const int RunAttempt = 1;
     private static readonly DateTimeOffset CreatedAt = DateTimeOffset.Parse("2026-11-27T10:00:00Z");
@@ -193,7 +193,7 @@ public sealed class PersistentAcceptedWorkflowEvidenceTests
             "pullRequest": null
           },
           "checkout": {
-            "ref": "refs/heads/work/task-1",
+            "ref": "refs/heads/feature/task-1",
             "sha": "__CANDIDATE_SHA__"
           }
         }
