@@ -1,0 +1,142 @@
+name: Execution GitHub Pages
+
+on:
+  push:
+    branches: [development]
+    paths:
+      - "site/**"
+      - ".ciai/**"
+      - "docs/PAGES_EXPERIENCE.md"
+      - ".github/workflows/pages.yml"
+  pull_request:
+    branches: [development]
+    paths:
+      - "site/**"
+      - ".ciai/**"
+      - "docs/PAGES_EXPERIENCE.md"
+      - ".github/workflows/pages.yml"
+  workflow_dispatch:
+    inputs:
+      deploy:
+        description: "Authorize publication of the validated Pages artifact"
+        required: true
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+concurrency:
+  group: execution-pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build and validate Execution workbench
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - name: Check out the exact Execution revision
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: "3.x"
+
+      - name: Validate navigation, fixed-stage experience, and JavaScript syntax
+        run: python3 site/validate.py
+
+      - name: Assemble artifact with exact source provenance
+        env:
+          SOURCE_SHA: ${{ github.sha }}
+          SOURCE_REF: ${{ github.ref }}
+          RUN_ID: ${{ github.run_id }}
+          RUN_ATTEMPT: ${{ github.run_attempt }}
+          SERVER_URL: ${{ github.server_url }}
+          REPOSITORY: ${{ github.repository }}
+          WORKFLOW: ${{ github.workflow }}
+        run: |
+          set -euo pipefail
+          rm -rf _site
+          mkdir -p _site
+          cp site/index.html _site/index.html
+          cp .ciai/repository.json _site/repository.json
+          cp .ciai/progress.json _site/progress.json
+          touch _site/.nojekyll
+          python3 - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+          record = {
+              "schema": "execution.pages-build.v1",
+              "repository": os.environ["REPOSITORY"],
+              "sourceRef": os.environ["SOURCE_REF"],
+              "sourceSha": os.environ["SOURCE_SHA"],
+              "workflow": os.environ["WORKFLOW"],
+              "runId": os.environ["RUN_ID"],
+              "runAttempt": int(os.environ["RUN_ATTEMPT"]),
+              "runUrl": f'{os.environ["SERVER_URL"]}/{os.environ["REPOSITORY"]}/actions/runs/{os.environ["RUN_ID"]}',
+              "artifactKind": "fixed-stage-execution-workbench"
+          }
+          Path("_site/build.json").write_text(json.dumps(record, indent=2) + chr(10), encoding="utf-8")
+          PY
+          test -s _site/index.html
+          test -s _site/build.json
+          test -s _site/repository.json
+          test -s _site/progress.json
+          grep -F "Execution · Workshop Workbench" _site/index.html
+          grep -F "workflow-evidence.v2" _site/index.html
+          grep -F "activatePanel" _site/index.html
+          grep -F "execution.pages-build.v1" _site/build.json
+          grep -F "ciai.repository.v2" _site/repository.json
+          grep -F "ciai.progress.v1" _site/progress.json
+
+      - name: Upload validated Pages artifact
+        uses: actions/upload-pages-artifact@7b1f4a764d45c48632c6b24a0339c27f5614fb0b
+        with:
+          path: _site
+
+  ciai-repository-contract:
+    name: Validate CiAi repository manifest
+    uses: TrentBest/TheSingularityWorkshop.CiAi/.github/workflows/ciai-repository.yml@1f47f5b2a3e806ba0ab70fcc2d5ca53e48bdabdf
+    with:
+      ciai-ref: 1f47f5b2a3e806ba0ab70fcc2d5ca53e48bdabdf
+
+  ciai-progress-contract:
+    name: Validate CiAi progress declaration
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - name: Check out Execution source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Check out pinned CiAi validator
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: TrentBest/TheSingularityWorkshop.CiAi
+          ref: 1f47f5b2a3e806ba0ab70fcc2d5ca53e48bdabdf
+          path: .ciai-tool
+          submodules: recursive
+          persist-credentials: false
+      - name: Set up .NET 10
+        uses: actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68
+        with:
+          dotnet-version: 10.0.x
+      - name: Validate declared workstream weights and assessment states
+        run: dotnet run --project .ciai-tool/tools/CiAi.Repository -- --check-progress
+
+  deploy:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/development' && inputs.deploy == true
+    needs: [build, ciai-repository-contract, ciai-progress-contract]
+    permissions:
+      pages: write
+      id-token: write
+    uses: TrentBest/TheSingularityWorkshop.CiAi/.github/workflows/deploy-pages.yml@1f47f5b2a3e806ba0ab70fcc2d5ca53e48bdabdf
