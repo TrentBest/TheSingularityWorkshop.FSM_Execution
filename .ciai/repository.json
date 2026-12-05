@@ -6,17 +6,41 @@
     {
       "id": "fsm-api-probe",
       "label": "FSM_API execution probe",
-      "workflowFile": "execution-fsm-api-probe.yml"
+      "workflowFile": "execution-fsm-api-probe.yml",
+      "providerId": "github-actions",
+      "renderer": "github-actions-workflow",
+      "outputPath": ".github/badges/fsm-api-probe.svg",
+      "altText": "FSM_API execution probe status badge",
+      "evidenceSource": "github-actions-workflow",
+      "unknownState": "unavailable",
+      "targetUrl": null,
+      "imageUrl": null
     },
     {
       "id": "pages",
       "label": "GitHub Pages",
-      "workflowFile": "pages.yml"
+      "workflowFile": "pages.yml",
+      "providerId": "github-actions",
+      "renderer": "github-actions-workflow",
+      "outputPath": ".github/badges/pages.svg",
+      "altText": "GitHub Pages status badge",
+      "evidenceSource": "github-actions-workflow",
+      "unknownState": "unavailable",
+      "targetUrl": null,
+      "imageUrl": null
     },
     {
       "id": "sith-policy",
       "label": "Sith Policy",
-      "workflowFile": "sith-policy.yml"
+      "workflowFile": "sith-policy.yml",
+      "providerId": "github-actions",
+      "renderer": "github-actions-workflow",
+      "outputPath": ".github/badges/sith-policy.svg",
+      "altText": "Sith Policy status badge",
+      "evidenceSource": "github-actions-workflow",
+      "unknownState": "unavailable",
+      "targetUrl": null,
+      "imageUrl": null
     }
   ],
   "dependencies": [
