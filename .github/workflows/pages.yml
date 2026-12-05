@@ -103,9 +103,9 @@ jobs:
 
   ciai-repository-contract:
     name: Validate CiAi repository and progress contracts
-    uses: TrentBest/TheSingularityWorkshop.CiAi/.github/workflows/ciai-contracts.yml@4a99ac8138f2f92111d3395a4752ca916722e44a
+    uses: TrentBest/TheSingularityWorkshop.CiAi/.github/workflows/ciai-contracts.yml@e46c2b22676fcf0f04e6b832931d4f5ae4d92509
     with:
-      ciai-ref: 4a99ac8138f2f92111d3395a4752ca916722e44a
+      ciai-ref: e46c2b22676fcf0f04e6b832931d4f5ae4d92509
 
   deploy:
     if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/development' && inputs.deploy == true
