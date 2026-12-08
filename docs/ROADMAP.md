@@ -3,7 +3,7 @@
 
 # FSM_Execution Roadmap and Readiness
 
-**Inspected implementation:** `development` at `8cd0a4223e2853dfd5cd8bc7a4b46188c0d7c2c5`. No completion percentage is asserted. Exact-head [Execution proof run #47959644925](https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/actions/runs/47959644925) passed 143 tests, all project builds, separate-process FSM_API probe, repeatable Fox/Sheepdog evidence, and artifact upload. [Sith Policy run #47959644884](https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/actions/runs/47959644884) failed because extra branch refs remain. The Pages artifact last passed on `7a1be346` in [run #47958224897](https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/actions/runs/47958224897); the current source/docs revision needs its own artifact validation. No deployment is claimed.
+**Inspected implementation:** `development` at `8cd0a4223e2853dfd5cd8bc7a4b46188c0d7c2c5`. No completion percentage is asserted. Exact-head [Execution proof run #47959644925](https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/actions/runs/47959644925) passed 143 tests, all project builds, separate-process FSM_API probe, repeatable Fox/Sheepdog evidence, and artifact upload. [Sith Policy run #47959644884](https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/actions/runs/47959644884) failed because extra branch refs remain. The updated Pages artifact passed on `99bdd20c290078869428c321916db56a1f44b32d` in [run #47961171606](https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/actions/runs/47961171606), including fixed-stage/JavaScript validation, exact provenance assembly, and CiAi repository/progress contract validation. The deployment job was skipped. No deployment is claimed.
 
 ## Current verified baseline
 
@@ -34,6 +34,33 @@
 - [ ] Reconcile every additional branch with its open PR, donor commits, and replacement work.
 - [ ] Owner performs the approved branch cleanup after the exact deletion list is reviewed.
 - [ ] Re-run Sith Policy and verify only `development` and `master` remain.
+
+## Branch inventory — 2026-12-08
+
+The live branch API returned **20 refs**: the required `development` and `master` pair plus **18 additional refs**. The exact list and current open-PR relationship are recorded below. This is an owner-review inventory, not a deletion instruction.
+
+| Additional branch | Open PR / relationship |
+|---|---|
+| `adp/github-app-host-credentials` | PR #56 head; stacked on PR #50 branch |
+| `chore/retire-fsm-foundry-name` | PR #46 head |
+| `feature/adp-human-approval-queue` | No matching open PR head found; donor/supersession review required |
+| `feature/adp-human-approval-queue-dev` | PR #50 head |
+| `feature/autonomous-development-status-projection` | PR #31 head |
+| `feature/ciai-capability-gate-reevaluation` | PR #55 head |
+| `feature/dependency-admission-dormancy` | PR #44 head; stacked on PR #40 |
+| `feature/execution-agent-onboarding-admission` | PR #53 head; base of PR #54 |
+| `feature/execution-candidate-onboarding-repository-ops` | PR #54 head |
+| `feature/execution-hub-pages-workbench` | PR #48 head |
+| `feature/foundry-agent-onboarding-host-integration` | PR #40 head; base of PR #44 |
+| `feature/foundry-capability-lifecycle-fence` | PR #34 head |
+| `feature/foundry-ciai-report-consumer` | PR #15 head |
+| `feature/foundry-codered-fsm-api-lifecycle` | PR #32 head; stacked on PR #29 |
+| `feature/foundry-fsm-api-runtime-integration` | PR #29 head; its workflow-run FSM_API integration has been ported to development, so the old draft is a reconciliation item |
+| `feature/foundry-host-repository-operation-gate` | PR #26 head |
+| `feature/foundry-hub-execution-contract` | PR #19 head |
+| `feature/fsm-execution-core-identity-and-theory` | PR #43 head |
+
+The latest [Sith Policy run #47961170631](https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/actions/runs/47961170631) reports `NON-COMPLIANT`: exactly `master` and `development` are required. No branch was renamed, deleted, or merged, and no PR was closed. Before any manual cleanup, inspect each tip's last activity, divergence from development, donor commits, tests/docs, and open-PR dependencies. In particular, do not retire a stacked base while dependent PRs #56, #54, #44, or #32 still rely on it.
 
 ### M1 — Explicit workflow execution
 - [x] Versioned data-only workflow definition and full preflight validation.
