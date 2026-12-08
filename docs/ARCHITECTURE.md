@@ -1,73 +1,113 @@
 <!-- The Singularity Workshop moniker -->
 <p align="center"><a href="https://github.com/TrentBest"><img src="https://raw.githubusercontent.com/TrentBest/TheSingularityWorkshop.Visualize/development/docs/assets/moniker.svg" alt="The Singularity Workshop animated moniker" width="720" /></a></p>
 
-# Execution Architecture
+# FSM_Execution Architecture
 
-**Status:** the FSM_API integration probe, deterministic fox/sheepdog scenario, sequential workflow runner, and retained in-process lifecycle coordinator passed [development CI run #84](https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/actions/runs/40546957980). Broader Hub migration and release readiness remain unverified.
+**Inspected baseline:** `development` at `cacc0de8b46fcccab287770d3895f3f58d5f5aeb`. The execution proof and Pages artifact workflows passed on this revision; Sith Policy failed because extra branch refs remain. See [Domain and Ownership](DOMAIN.md) for the authoritative scope/status vocabulary.
 
-## Purpose
+## Architecture at a glance
 
-Execution is the Workshop Hub's host-neutral execution pipeline. It accepts explicit work, validates it before side effects, coordinates execution, retains lifecycle state, and reports structured outcomes. It does not own Hub presentation or FSM_COS composition.
+Execution is a host-neutral work-control boundary with two distinct state machines:
 
-## Responsibility boundaries
+1. **Workflow run lifecycle** — accept, start, observe, cancel, and complete an explicit sequential workflow.
+2. **Governed task lifecycle** — submit, claim under a fenced lease, investigate, implement, validate, make evidence-derived repair/review decisions, and hand off for human review.
 
-| System | Intended responsibility | Current evidence |
+The first executes registered handlers. The second governs a repository task and its authority/evidence. Do not implement a second workflow runner inside the task coordinator or collapse both lifecycles into a generic state enum.
+
+## Component map
+
+| Component | Responsibility | Persistence / authority |
 |---|---|---|
-| Execution | Workflow definition/validation, run lifecycle, execution coordination, result reporting | Version-1 in-memory definition, preflight validator, registered-handler runner, retained lifecycle coordinator and immutable snapshots; CI verification pending |
-| The / Architect | Hub intent and human-facing coordination | Cross-repository ownership contract; Hub presentation is optional |
-| GUI | Optional Hub presentation and explicit user intents | GUI issue #53 tracks presentation contract; no execution authority |
-| FSM_API | FSM mechanics when directly consumed | Published 1.0.13 package restored, built, and exercised by the prior passing probe; no reusable adapter yet |
-| FSM_COS | Runtime composition when supported by its implementation | Source confirms composition boundary; Execution integration not implemented |
-| FSM_Serialization | Binary representation boundary for domain-owned values | Existing package contract inspected; no Execution format selected |
-| ProtocolAi | Potential protocol/contract interoperability | Deterministic identity vocabulary; Execution integration is future work |
-| GrammarAi | Potential language grammar/representation capabilities | Deterministic grammar structure; Execution integration is future work |
-| AnyApp / WebPage / headless CI | Potential execution hosts and adapters | WebPage is the current Hub behavior reference; migration is not yet proven |
+| `WorkflowDefinition`, `WorkflowValidator` | Versioned data contract and complete preflight validation | In-memory definition; host handler registry |
+| `WorkflowHandlerRegistry`, `WorkflowRunner` | Explicit operation routing and sequential execution | Host owns registered handlers; no dynamic code from definitions |
+| `WorkflowExecutionContext` | Bounded per-run JSON inputs and write-once outputs | Per-run memory; 128 entries, 64 KiB/value, 1 MiB total |
+| `WorkflowExecutionCoordinator` | Accept/start-once/snapshot/cancel/dispose lifecycle | In-memory snapshots; cooperative cancellation/timeout |
+| `WorkTaskCoordinator` | Legal task transitions, claims, fencing leases, attempt limits, audit | Deterministic in-process state machine |
+| `PersistentWorkTaskCoordinator` + JSONL stores | Restore and append task snapshots, repair attempts and incidents | Local-filesystem journals; not distributed storage |
+| `WorkTaskCapabilityRegistry` | Short-lived task/lease/candidate/path/action grants | In-process authorization seam; not a sandbox |
+| CODE RED contracts/stores | Incident state and signed receipt recovery | Host authenticates human/issues receipt; local durable incident/task audit |
+| CiAi request mapping / dispatch marker / reconciler | Persist intent and bind a trusted marker to independently observed exact run/attempt | Host supplies GitHub observation and transport |
+| CiAi notice receipt ledger | Idempotent durable notice-receipt state | Does not itself implement the authenticated HTTPS receiver or artifact pull |
+| `HeadlessAiTurnBridge` + journal | Lease-gated provider invocation, provenance validation, at-most-once suppression | Local durable journal; provider credentials remain host-owned |
+| `Execution.HeadlessAiHost` | Concrete source-pinned mapping to HeadlessAi request/executor | Build/fake-transport proof; live provider call unverified |
+| FSM_API probe / Fox-Sheepdog | Deterministic FSM mechanics and cross-FSM demonstration | Real C# execution in CI; separate from workflow-run lifecycle |
 
-## Workflow execution and retained lifecycle
+## Workflow execution path
 
-The existing `WorkflowRunner` remains the only sequential workflow executor. It validates the entire definition against the host-owned handler registry, runs steps in declared order, and returns structured step/workflow outcomes.
+```mermaid
+flowchart TD
+  A[Host submits WorkflowDefinition] --> B[WorkflowValidator]
+  B -->|Invalid| X[Invalid result; no handler invoked]
+  B -->|Valid| C[WorkflowExecutionCoordinator accepts run]
+  C --> D[Host starts run once]
+  D --> E[WorkflowRunner]
+  E --> F[Registered handler 1]
+  F --> G[Registered handler N]
+  G --> H[Structured WorkflowResult]
+  H --> I[Immutable run snapshot]
+  D --> J[Cooperative cancellation / timeout]
+  J --> E
+```
 
-`WorkflowExecutionCoordinator` adds the Hub-facing lifecycle around that runner:
+The definition is ordered and sequential. The coordinator retains snapshots only while it exists. A timeout requests cooperative cancellation; it is not hard termination. The task coordinator is not called by the workflow runner unless an explicit host composition connects them.
 
-- Accept a definition without executing it.
-- Start an accepted run exactly once.
-- Query an immutable snapshot containing run identity, status, timestamps, and a terminal result when available.
-- Request cooperative cancellation before or during execution.
-- Dispose by cancelling accepted/running work and awaiting completion.
+## Governed task path
 
-This is an in-process, in-memory lifecycle. It is not a durable queue, scheduler, persisted run history, or cross-process transport. The coordinator does not reinterpret `WorkflowResult`, add retries, or turn arbitrary handlers into safe transactional operations.
+```mermaid
+flowchart TD
+  A[Validated WorkTaskRequest] --> B[Queued task]
+  B --> C[Claim with expiring lease and fencing token]
+  C --> D[Investigating]
+  D --> E[Implementing]
+  E --> F[Validating]
+  F --> G[Exact CI evidence + attempt history]
+  G -->|Complete success| H[ReviewReady]
+  G -->|Actionable failure within budget| I[RepairRequired]
+  G -->|Mismatch, incomplete, exhausted, ambiguous| J[Blocked / CodeRed]
+  I --> D
+  H --> K[Human review / handoff]
+  L[Active CODE RED incident] --> M[Host-authenticated, signed recovery receipt]
+  M --> N[Bounded CodeRed to Investigating recovery]
+```
 
-## Keep neighboring concepts distinct
+This is a conceptual summary of the implemented contracts, not a claim that every external GitHub/CiAi/ServerApp adapter is live. Repository mutation is separately capability-gated and requires a concrete trusted host adapter. A test fake is not production authorization.
 
-WebPage's Hub/process-group contracts include `WorkDescriptor`, `CompletionToken`, `IExecutionProvider.Execute`, and named process-group updates. FSM_COS returns a `RuntimeAssembly`. These contracts are not interchangeable with Execution's `WorkflowDefinition` and `WorkflowResult`. Trace actual callers and tests before deciding whether they share any lower-level lifecycle or observation primitive.
+## Evidence and provider boundaries
 
-GUI consumes presentation-facing snapshots and sends explicit commands through an adapter. It does not own the authoritative loop or runtime state. WebPage remains a behavior/reference fixture while any migration is proven through tests. FSM_COS remains the composition authority.
+- A dispatch intent is persisted before the dispatcher is called. A duplicate intent requests reconciliation; it is not sent again automatically.
+- The request mapping binds repository/task/candidate/workflow provenance and expected expiry. The exact-run marker must be retrieved from the independently identified GitHub run/attempt.
+- Reconciliation accepts one unique match. No match, multiple matches, conflicting bindings, cancelled requests, and expired requests remain non-actionable.
+- Repair policy accepts contiguous attempt history and exact evidence provenance. Diagnostic test reports cannot replace authoritative workflow evidence.
+- HeadlessAi results are normalized and rebound to the immutable request fingerprint and task/candidate identity. An indeterminate provider call is not automatically replayed.
+- Host adapters own GitHub credentials, provider credentials, authenticated identity, network transport, and remote side effects.
 
-## Verified first state-execution slice
+## Workshop ownership
 
-The `Execution.FsmApiProbe` project uses the published FSM_API package to create a named FSM, assert its initial state, execute the public update path, assert the transition, and perform scoped cleanup. The `Execution.FoxSheepdog` project exercises the fox/dog state sequence with scripted ticks, asserts the cross-FSM transition, and emits a TSV trace and SVG. The existing CI workflow compares repeat-run outputs byte-for-byte.
+| Neighbor | Boundary |
+|---|---|
+| FSM_API | State-machine mechanics; Execution consumes actual APIs in its deterministic proof and does not reimplement them |
+| FSM_COS | MicroBundle composition and RuntimeAssembly handoff; not a workflow runner |
+| FSM_Serialization | Serialization primitives; no universal Execution manifest is implied |
+| HeadlessAi | Model/provider execution; Execution retains task/lease/turn authority |
+| CiAi | Workflow execution and evidence production/policy; Execution verifies exact evidence before task decisions |
+| ServerApp / host | Authentication, credentials, listeners, GitHub adapters and concrete operations |
+| GUI | Optional presentation and user intent; no authoritative lifecycle |
+| StoryBuilder | Narrative canon and cross-repository visitor continuity; no engineering authority |
 
-These are deterministic state-execution demonstrations, not automatically treated as Execution workflows. The coordinator tests and deterministic state-evidence checks passed in [CI run #84](https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/actions/runs/40546957980).
+## Operational limits
 
-## Safety boundaries
+- Workflow run state is in-memory; governed task/incident/attempt journals are local-filesystem persistence.
+- JSONL coordination is not a distributed database or multi-host lock service.
+- Capability grants are not a process/container sandbox.
+- No arbitrary workflow scripts or self-authorizing definitions.
+- Live GitHub dispatch, callback ingress, full CiAi evidence delivery, production human-authentication, real provider invocation, and end-to-end repair/handoff remain unverified on this development baseline.
+- A Pages artifact is a validated static artifact, not a live deployment or authenticated host.
+- No release, merge, publication, deployment, or branch deletion follows automatically from a successful test.
 
-- Workflow input is data, not executable code.
-- Do not evaluate arbitrary scripts or expressions from an untrusted manifest.
-- Use least-privilege CI permissions and explicit timeouts.
-- Cancellation is cooperative; a handler that ignores its token can delay shutdown.
-- Do not expose raw exception messages that might contain secrets.
-- Do not publish repository content, packages, or deployments automatically.
-- Publication and deployment require explicit user approval.
+## Design rule
 
-## Cross-language direction
-
-C#, Java, Rust, and other languages may eventually be supported through explicit language adapters and stable data contracts. A shared definition alone does not make runtimes interoperable: each execution boundary needs a defined transport/call mechanism, data representation, error model, cancellation semantics, and security model. This is a future direction, not a current feature.
-
-## Architectural decision rule
-
-Prefer reusing Workshop technologies where their real interfaces fit. Introduce a new reusable runtime abstraction only when a working test demonstrates a capability that cannot reasonably live in a thin host/adapter. Preserve the distinction between workflow execution, host-scheduled work, legacy process-group ticks, and composed runtime assemblies.
+Prefer a small, explicit adapter over a second runtime. Keep workflow execution, governed task state, FSM mechanics, MicroBundle composition, host scheduling, provider invocation, evidence production, and presentation as distinct contracts until a source-backed integration test demonstrates the correct handoff.
 
 ---
-
 <!-- THE SINGULARITY WORKSHOP FOOTER -->
 <p align="center"><img src="https://raw.githubusercontent.com/TrentBest/FSM_API/master/Documentation/Branding/TheSingularityWorkshop.png" alt="The Singularity Workshop avatar" width="200" /></p>
