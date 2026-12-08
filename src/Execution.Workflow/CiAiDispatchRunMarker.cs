@@ -18,7 +18,7 @@ public sealed class CiAiDispatchRunMarker
         RunAttempt = runAttempt;
     }
 
-    public const string Contract = "execution.ciai-dispatch-marker.v1";
+    public const string Contract = "execution.ciai-dispatch-marker";
     public const int MaximumPayloadBytes = 4 * 1024;
 
     public string RequestId { get; }

@@ -30,7 +30,7 @@ public sealed class CiAiDispatchRunReconcilerTests
     {
         var payload = $$"""
             {
-              "contract": "execution.ciai-dispatch-marker.v1",
+              "contract": "execution.ciai-dispatch-marker",
               "requestId": "{{requestId}}",
               "operationId": "{{operationId}}",
               "idempotencyKey": "{{idempotencyKey}}",
