@@ -3,7 +3,7 @@
 
 # Execution UML and Source Documentation
 
-**Status:** source-grounded UML policy and manual views exist for the initial probe and the retained workflow lifecycle coordinator. Automated generation remains absent.
+**Status:** manual source-grounded views exist for the sequential runner, retained workflow coordinator, FSM_API workflow lifecycle adapter, and deterministic probe. Automated generation remains absent.
 
 ## Principles
 
@@ -36,8 +36,10 @@ Only add a view when there is sufficient evidence. Mark unimplemented flows as t
 ## Current inventory
 
 - [WorkflowExecutionCoordinator neighborhood](WorkflowExecutionCoordinatorUML.md) — retained run lifecycle and its relationship to the existing runner.
-- [Coordinator source companion](../../src/Execution.Workflow/WorkflowExecutionCoordinator.md) — purpose, public commands, limits, and tests.
-- [FSM_API probe companion](../../src/Execution.FsmApiProbe/Program.md) and [probe neighborhood](ExecutionFsmApiProbeUML.md) — the original state-execution proof.
+- [FSM_API workflow lifecycle neighborhood](FsmApiWorkflowLifecycleUML.md) — actual handle ownership, guarded run-state edges, and transition sequence.
+- [FSM_API lifecycle source companion](../../src/Execution.Workflow/FsmApiWorkflowLifecycle.md) — adapter purpose, authority, processing-group semantics, cleanup, and tests.
+- [Coordinator source companion](../../src/Execution.Workflow/WorkflowExecutionCoordinator.md) — public commands, lifecycle, limits, and tests.
+- [FSM_API probe companion](../../src/Execution.FsmApiProbe/Program.md) and [probe neighborhood](ExecutionFsmApiProbeUML.md) — deterministic state-execution proof.
 
 The workflow runtime views are maintained manually and are not generated output. The broader type inventory, source-span provenance, and stale-view detection remain future work.
 
@@ -46,6 +48,5 @@ The workflow runtime views are maintained manually and are not generated output.
 The future CI check should detect missing required companion documents, stale generated views, broken internal links, and diagrams whose referenced source identity no longer exists. A generator or Roslyn integration is not present merely because this policy describes it.
 
 ---
-
 <!-- THE SINGULARITY WORKSHOP FOOTER -->
 <p align="center"><img src="https://raw.githubusercontent.com/TrentBest/FSM_API/master/Documentation/Branding/TheSingularityWorkshop.png" alt="The Singularity Workshop avatar" width="200" /></p>
