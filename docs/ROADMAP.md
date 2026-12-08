@@ -60,7 +60,7 @@ The live branch API returned **20 refs**: the required `development` and `master
 | `feature/foundry-hub-execution-contract` | PR #19 head |
 | `feature/fsm-execution-core-identity-and-theory` | PR #43 head |
 
-The latest [Sith Policy run #47962956921](https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/actions/runs/47962956921) reports `NON-COMPLIANT`: exactly `master` and `development` are required. No branch was renamed, deleted, or merged, and no PR was closed. Before any manual cleanup, inspect each tip's last activity, divergence from development, donor commits, tests/docs, and open-PR dependencies. In particular, do not retire a stacked base while dependent PRs #56, #54, #44, or #32 still rely on it.
+The Sith Policy evaluation for this inspected source/site revision, [run #47962956921](https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/actions/runs/47962956921), reports `NON-COMPLIANT`: exactly `master` and `development` are required. No branch was renamed, deleted, or merged, and no PR was closed. Before any manual cleanup, inspect each tip's last activity, divergence from development, donor commits, tests/docs, and open-PR dependencies. In particular, do not retire a stacked base while dependent PRs #56, #54, #44, or #32 still rely on it.
 
 ### M1 — Explicit workflow execution
 - [x] Versioned data-only workflow definition and full preflight validation.
