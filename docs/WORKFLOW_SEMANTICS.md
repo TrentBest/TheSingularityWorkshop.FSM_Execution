@@ -3,31 +3,45 @@
 
 # Workflow Semantics — Version 1
 
-**Status:** implementation-backed theory for the first Execution runtime slice. The sequential runner and retained run lifecycle passed development CI run #84; the optional timeout extension and its cancellation-precedence tests passed feature-branch [Execution CI run #276](https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/actions/runs/41170698768). This feature-branch extension is not yet part of `development`. This does not describe persisted manifests, distributed execution, or a general automation engine.
+**Status:** implementation-backed theory for the current Execution runtime. The sequential runner, bounded context, timeout/cancellation behavior, and FSM_API-backed production run lifecycle passed exact-head [Execution CI run #47959644925](https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/actions/runs/47959644925) on `8cd0a4223e2853dfd5cd8bc7a4b46188c0d7c2c5`: 143 tests, all project builds, separate-process FSM_API probe, and repeatable Fox/Sheepdog evidence. FSM_API source was pinned to `7ddfd3d078d6546fe394020975c4a6bf6a5c80b3`. This does not describe persisted workflow manifests, distributed execution, or a general automation engine.
 
 ## The execution model
 
-A workflow definition is data. It identifies the workflow, declares schema version 1, and lists ordered steps. Each step names a handler key; it does not contain code. The host registers the operations it is willing to expose through a WorkflowHandlerRegistry.
+A workflow definition is data. It identifies the workflow, declares schema version 1, and lists ordered steps. Each step names a handler key; it does not contain code. The host registers the operations it is willing to expose through a `WorkflowHandlerRegistry`.
 
-The existing `WorkflowRunner` remains the single authority for validating and executing sequential steps. `WorkflowExecutionCoordinator` adds the retained Hub-facing lifecycle around that runner: accept a definition, start it once, query an immutable status snapshot, request cancellation, and dispose the coordinator. It does not implement another step runner.
+The `WorkflowRunner` remains the single authority for validating and executing sequential steps. `WorkflowExecutionCoordinator` adds the retained Hub-facing lifecycle around that runner: accept a definition, start it once, query an immutable status snapshot, request cancellation, and dispose the coordinator. Its operational run status is backed by FSM_API through `FsmApiWorkflowLifecycle`; Execution does not implement a second mutable run-state graph and does not move step execution into FSM_API.
+
+## Workflow-run state authority
+
+`FsmApiWorkflowLifecycle` creates one uniquely named FSM_API definition and processing group per coordinator. Each accepted run receives its own `FSMHandle` and `WorkflowRunLifecycleContext`. The status returned in `WorkflowRunSnapshot` is read from `FSMHandle.CurrentState`; `RunState` stores timestamps, context, cancellation sources, and results, but no duplicate mutable status.
+
+The guarded transitions are:
+
+| Current | Allowed next state |
+|---|---|
+| Accepted | Running, Cancelled |
+| Running | Succeeded, Failed, Cancelled, TimedOut, Invalid |
+| Terminal | None |
+
+The adapter uses process rate `-1` and calls `FsmApi.Interaction.Update` only when Execution requests a transition. The context carries the requested target for one guarded evaluation; the other run handles in the same processing group do not match that request. There is no independent timer or background tick. The current state is read from FSM_API after the update and a mismatch is treated as a rejected transition.
+
+On coordinator disposal, Execution invalidates its own caller-owned context objects, explicitly destroys each handle, and destroys the definition/processing group. `IStateContext.IsValid` is only a computation-eligibility gate; it is not used as a substitute for explicit handle destruction.
 
 ```mermaid
-flowchart TD
-    A[Submit definition] --> B[Accepted run snapshot]
-    B --> C[Explicit Start]
-    C --> D[Validate whole definition]
-    D -->|Invalid| X[Invalid result; no handlers invoked]
-    D -->|Valid| E[Execute steps in declared order]
-    E --> F{Step outcome}
-    F -->|Succeeded| G{More steps?}
-    G -->|Yes| E
-    G -->|No| S[Workflow succeeded]
-    F -->|Failed| H[Record failure; skip remaining steps]
-    H --> R[Workflow failed]
-    F -->|Cancelled| I[Record cancellation; skip remaining steps]
-    I --> N[Workflow cancelled]
-    C -. cancellation command .-> I
-    B -. cancel before start .-> N
+stateDiagram-v2
+    [*] --> Accepted
+    Accepted --> Running
+    Accepted --> Cancelled
+    Running --> Succeeded
+    Running --> Failed
+    Running --> Cancelled
+    Running --> TimedOut
+    Running --> Invalid
+    Succeeded --> [*]
+    Failed --> [*]
+    Cancelled --> [*]
+    TimedOut --> [*]
+    Invalid --> [*]
 ```
 
 ## Contract rules
@@ -43,18 +57,14 @@ flowchart TD
 
 ## Retained execution lifecycle
 
-`WorkflowExecutionCoordinator` exposes a host-neutral lifecycle without moving step execution out of `WorkflowRunner`:
-
 - `Submit(definition)` accepts a definition but does not execute it. The returned snapshot starts in `Accepted`.
 - `StartAsync(runId)` starts an accepted run exactly once without a workflow-level timeout.
 - `StartAsync(runId, timeout)` starts an accepted run with an optional positive finite timeout or `Timeout.InfiniteTimeSpan`. A finite timeout requests cooperative cancellation and produces a distinct `TimedOut` result.
-- `GetSnapshot(runId)` returns an immutable snapshot with run identity, workflow identity/name, lifecycle status, timestamps, and the latest structured result when available.
-- `Cancel(runId)` requests cooperative cancellation for a running run, or marks an accepted-but-not-started run cancelled. It returns false for an already terminal run.
-- `DisposeAsync()` cancels accepted/running work and waits for running handlers to finish. Handlers must honor cancellation for disposal to finish promptly.
+- `GetSnapshot(runId)` returns an immutable snapshot with run identity, workflow identity/name, FSM_API-backed lifecycle status, timestamps, and the latest structured result when available.
+- `Cancel(runId)` requests cooperative cancellation for a running run, or transitions an accepted-but-not-started run to cancelled. It returns false for an already terminal run.
+- `DisposeAsync()` cancels accepted/running work, waits for running handlers to finish, and then explicitly destroys the coordinator's FSM_API handles and definition. Handlers must honor cancellation for disposal to finish promptly.
 
 Lifecycle statuses are `Accepted`, `Running`, `Succeeded`, `Failed`, `Cancelled`, `TimedOut`, and `Invalid`. The final workflow status remains the existing `WorkflowStatus`; the lifecycle enum does not replace or reinterpret step/workflow outcomes. Snapshots are observations, not mutable control objects. A presentation layer may display snapshots and send commands, but it does not own the authoritative state.
-
-This is an in-process coordinator, not a durable queue or cross-process service. Run snapshots are retained only for the coordinator's lifetime.
 
 ## Bounded per-run execution context
 
@@ -71,23 +81,6 @@ The context carries JSON data only:
 
 Context is in-memory only and is not part of durable task or workflow journals. It is not restored after process loss and does not change sequential execution, retries, compensation, or lifecycle semantics. See the [Workflow Execution Context guide](WORKFLOW_EXECUTION_CONTEXT.md) for the API and examples.
 
-## Outcome vocabulary
-
-| Workflow status | Meaning |
-|---|---|
-| Succeeded | All declared steps completed successfully. |
-| Failed | A handler failed; later steps were skipped. |
-| Cancelled | Caller cancellation was requested; the current/remaining execution did not complete. |
-| TimedOut | The workflow timeout elapsed and cooperative cancellation ended execution. |
-| Invalid | Definition validation failed before execution. |
-
-| Step status | Meaning |
-|---|---|
-| Succeeded | The registered handler returned normally. |
-| Failed | The handler threw an exception not classified as requested cancellation. |
-| Cancelled | The cancellation token was requested while the step was being considered/executed. |
-| Skipped | The step was not invoked because an earlier step failed or execution was cancelled. |
-
 ## Deliberate limitations
 
 - The definition is currently a typed in-memory object; there is no JSON/YAML or other persisted schema.
@@ -96,6 +89,8 @@ Context is in-memory only and is not part of durable task or workflow journals. 
 - A handler may perform external side effects. Validation prevents invocation for an invalid workflow but cannot make successful prior side effects transactional.
 - Cancellation and timeout are cooperative: a handler must observe and honor its cancellation token. Execution cannot forcibly stop a handler that ignores it. A timed-out run therefore remains Running until that handler returns.
 - When caller cancellation and timeout are both requested before the coordinator commits the terminal state, caller cancellation takes precedence.
+- Execution serializes its own calls into the process-global FSM_API registry. Other components sharing that registry must coordinate their own concurrent calls at the host boundary.
+- Governed task state is still managed by the Execution-side transition policy; FSM_API-backed task-state replay remains a separate integration gate.
 - Determinism is limited to the runner's declared order and outcome mapping; handler behavior and external systems may be nondeterministic.
 
 ## Source and verification
@@ -107,12 +102,14 @@ Context is in-memory only and is not part of durable task or workflow journals. 
 - [Context bounds and cloning tests](../tests/Execution.Workflow.Tests/WorkflowExecutionContextTests.cs)
 - [Sequential runner and outcome mapping](../src/Execution.Workflow/WorkflowRunner.cs)
 - [Retained lifecycle coordinator](../src/Execution.Workflow/WorkflowExecutionCoordinator.cs)
+- [FSM_API lifecycle adapter companion](../src/Execution.Workflow/FsmApiWorkflowLifecycle.md)
+- [FSM_API lifecycle neighborhood](UML/FsmApiWorkflowLifecycleUML.md)
 - [Runner tests](../tests/Execution.Workflow.Tests/WorkflowRunnerTests.cs)
 - [Lifecycle tests](../tests/Execution.Workflow.Tests/WorkflowExecutionCoordinatorTests.cs)
+- [FSM_API authority tests](../tests/Execution.Workflow.Tests/FsmApiWorkflowLifecycleTests.cs)
 
-Development CI run #84 passed the original runner/lifecycle tests. Feature-branch [CI run #276](https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/actions/runs/41170698768) passed the timeout/cancellation tests, full workflow test suite, build, separate-process FSM_API probe, repeatable fox/sheepdog scenario, and evidence artifact upload. This document must be revised if the contract or tests change.
+Exact-head [CI run #47959644925](https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/actions/runs/47959644925) passed 143 tests, all project builds, the separate-process FSM_API probe, repeatable Fox/Sheepdog trace/SVG generation, and artifact upload on `8cd0a4223e2853dfd5cd8bc7a4b46188c0d7c2c5`. The FSM_API source dependency was pinned to `7ddfd3d078d6546fe394020975c4a6bf6a5c80b3`. This evidence proves the tested source-backed contract, not a distributed scheduler or persisted workflow-run recovery.
 
 ---
-
 <!-- THE SINGULARITY WORKSHOP FOOTER -->
 <p align="center"><img src="https://raw.githubusercontent.com/TrentBest/FSM_API/master/Documentation/Branding/TheSingularityWorkshop.png" alt="The Singularity Workshop avatar" width="200" /></p>
