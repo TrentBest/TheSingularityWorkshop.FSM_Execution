@@ -106,6 +106,25 @@ An exact retry returns HTTP 200 with the same `receiptId` and `outcome: "duplica
 
 **Accepted means only that the notice is durably recorded.** It does not mean the artifact has been retrieved, its digest verified, its packet accepted, its CI run passed, or the task is review-ready.
 
+## 5.1 Capability-leaf observation and composite-gate reevaluation
+
+The Execution workflow boundary exposes `ICiAiCapabilityGateObserver` and `CiAiCapabilityGateReevaluationCoordinator`. A host adapter implements the observer by invoking CiAi's complete exact-SHA validation path: envelope binding, all required TRX/provenance archives, provider artifact ZIP digest/size, embedded envelope equality, binary MicroBundle identity, and exact-commit source blobs. The interface is a trusted host composition seam, not a wire format. The adapter must never derive a verdict from callback metadata, provider-authored `satisfied` booleans, or unverified artifact bytes.
+
+The expected provider repository, capability version, and protected-push requirement are resolved from the immutable host-owned `CiAiCapabilityGatePolicyRegistry`; workflow/model/callback inputs cannot choose these values. Unknown or duplicate gate registrations fail closed. The observer result is bound again by Execution to the durable **consumer** request mapping and independently reconciled target run: request/operation IDs, consumer repository, capability gate ID, target run ID/attempt, and candidate SHA must all match. Provider evidence remains a separate identity: provider repository, provider source SHA, provider run ID/attempt, capability version, and protected-push classification are independently retained and checked against the registered gate policy. A mismatched result is rejected before persistence or reevaluation. Never substitute the Physics provider run/SHA for the raWWar (or other consumer) run/SHA.
+
+For a dependency gate that requires protected provider evidence, a structurally valid PR candidate verdict of `Satisfied` is normalized to **Waiting** unless the trusted CiAi observer proves the provider evidence came from the required protected `development` push. A provider's own `satisfied` field is not sufficient.
+
+Execution appends the normalized leaf observation to `JsonlCiAiCapabilityGateObservationJournal` before notifying `ICiAiGateReevaluationSink`. The sink receives a deterministic transition ID and must be idempotent. Exact replays re-emit the same transition ID so a crash after journal persistence but before sink delivery can be recovered safely. The sink's responsibility is deterministic composite-gate reevaluation only; it must not allocate an LLM turn, dispatch a workflow, or grant repository authority.
+
+State progression is monotonic for one immutable run binding:
+
+- `Waiting` may be refreshed while required evidence is still arriving. The consumer run/candidate and provider repository/capability version remain fixed, but the provider source SHA and provider run/attempt may advance from a PR candidate to a newer protected `development` push.
+- `Satisfied` and `Blocked` are terminal for the consumer request/gate. A contradictory later verdict—even if it comes from a newer provider run—is a conflict, not a replacement.
+- An unbound, cancelled, or expired request cannot be observed or reevaluated.
+- The journal is append-only and single-process. It fails closed on torn or discontinuous history; it is not a distributed lock.
+
+This is a host-side reevaluation seam. It does not by itself provide the HTTPS receiver, provider artifact downloader, JWT authentication, or concrete production adapter/sink. Those remain explicit host deployment work and must not be represented as operational until independently exercised end to end.
+
 ## 5. Artifact retrieval and verification
 
 After durable notice acceptance, a host-owned worker retrieves the immutable artifact using read-only access. It does not execute, apply, or otherwise act on artifact contents.
