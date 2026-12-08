@@ -22,6 +22,22 @@ main{flex:1 1 auto;min-height:0;overflow:hidden} .hero{display:none;height:100%;
 footer{flex:0 0 auto;border-top:1px solid #ffffff20;padding:9px 0 12px;color:var(--muted);font-size:.72rem}
 @media(max-width:850px){.hero{grid-template-columns:1fr}.grid{grid-template-columns:repeat(2,1fr)}.pipeline{grid-template-columns:repeat(3,1fr)}}@media(max-width:560px){.grid,.boundaries{grid-template-columns:1fr}.pipeline{grid-template-columns:repeat(2,1fr)}.top{align-items:flex-start;flex-direction:column}.hero{padding:42px 0}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important;animation:none!important}}
+
+/* Silent, skippable five-beat Control Deck arrival */
+.opening{position:fixed;inset:0;z-index:1000;display:grid;place-items:center;overflow:auto;padding:24px;background:radial-gradient(ellipse at 75% 10%,#1c526c 0,transparent 38rem),radial-gradient(ellipse at 15% 90%,#183e46 0,transparent 34rem),#050d17}
+.opening[hidden]{display:none!important}.opening-panel{width:min(100%,1000px);border:1px solid #73d7f255;border-radius:26px;padding:clamp(22px,5vw,54px);background:linear-gradient(145deg,#102b40f2,#071421f5);box-shadow:0 32px 110px #0009;display:grid;grid-template-columns:1.2fr .8fr;gap:30px;align-items:center}
+.opening-copy{min-width:0}.opening-eyebrow{font-size:.72rem;font-weight:900;letter-spacing:.18em;text-transform:uppercase;color:var(--mint)}.opening-panel h1{font-size:clamp(2.3rem,6vw,5rem);line-height:.98;letter-spacing:-.06em;margin:.28em 0}.opening-panel h1 span{color:var(--cyan)}.opening-text{font-size:1.08rem;color:var(--muted);max-width:54ch;min-height:5.2em}
+.opening-orbit{aspect-ratio:1;max-width:310px;width:100%;margin:auto;position:relative;display:grid;place-items:center;border-radius:50%;background:radial-gradient(circle,#1a4358 0,#0b1b2b 56%,transparent 57%);border:1px solid #73d7f233}
+.opening-orbit:before,.opening-orbit:after{content:"";position:absolute;border:1px solid #73d7f277;border-radius:50%;inset:9%;animation:opening-pulse 4s ease-in-out infinite}
+.opening-orbit:after{inset:22%;border-color:#6ee7bf77;animation-delay:-2s}
+.opening-core{width:42%;aspect-ratio:1;border-radius:50%;display:grid;place-items:center;text-align:center;background:linear-gradient(145deg,#1d5067,#10273b);border:1px solid var(--mint);box-shadow:0 0 45px #73d7f244;color:var(--mint);font-size:.78rem;font-weight:950;letter-spacing:.12em}
+.opening-orbit .satellite{position:absolute;width:13px;height:13px;border-radius:50%;background:var(--gold);box-shadow:0 0 22px #ffd27d99;top:15%;left:50%;transform:translateX(-50%)}
+.opening-progress{display:flex;gap:7px;margin:24px 0 12px}.opening-progress span{height:4px;flex:1;border-radius:99px;background:#ffffff20}.opening-progress span.active{background:var(--mint);box-shadow:0 0 12px #6ee7bf66}
+.opening-meta{color:var(--muted);font-size:.78rem}.opening-controls{display:flex;gap:9px;flex-wrap:wrap;margin-top:22px}.opening-controls button,.opening-trigger{border:1px solid var(--line);border-radius:999px;padding:9px 14px;background:#162d42;color:var(--ink);font:inherit;font-size:.84rem;font-weight:800;cursor:pointer}.opening-controls button.primary{background:var(--mint);color:#062018;border-color:var(--mint)}.opening-controls button:disabled{opacity:.4;cursor:not-allowed}.opening-trigger{padding:6px 11px;color:var(--muted);background:transparent}
+.opening-controls button:focus-visible,.opening-trigger:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+@keyframes opening-pulse{0%,100%{transform:scale(.97);opacity:.45}50%{transform:scale(1.04);opacity:1}}
+@media(max-width:700px){.opening-panel{grid-template-columns:1fr}.opening-orbit{max-width:190px;grid-row:1}.opening-text{min-height:0}.opening-panel h1{font-size:clamp(2.2rem,11vw,3.5rem)}}
+@media(prefers-reduced-motion:reduce){.opening-orbit:before,.opening-orbit:after{animation:none}}
 </style>
 
 <style id="singularity-jazz-hands-style">
@@ -33,9 +49,28 @@ footer{flex:0 0 auto;border-top:1px solid #ffffff20;padding:9px 0 12px;color:var
 </style>
 </head>
 <body>
-<header><div class="wrap top"><div class="brand">THE SINGULARITY WORKSHOP / EXECUTION</div><nav aria-label="Main navigation"><a href="#architecture">Architecture</a><a href="#lifecycle">Lifecycle lab</a><a href="#proof">Verified proof</a><a href="#evidence">Evidence contract</a><a href="#approvals">Approvals</a><a href="#boundaries">Ownership</a><a href="https://trentbest.github.io/StoryBuilder/">StoryBuilder Archive ↗</a></nav></div></header>
+<section class="opening" id="openingCinematic" role="region" aria-label="Execution Control Deck opening">
+  <div class="opening-panel">
+    <div class="opening-copy">
+      <div class="opening-eyebrow" id="openingEyebrow">THE WORKSHOP · ARRIVAL 01 / 05</div>
+      <h1 id="openingTitle">A request enters the <span>chamber.</span></h1>
+      <p class="opening-text" id="openingText" aria-live="polite">Every consequential operation begins as explicit, inspectable intent.</p>
+      <div class="opening-progress" id="openingProgress" aria-label="Opening progress">
+        <span class="active"></span><span></span><span></span><span></span><span></span>
+      </div>
+      <div class="opening-meta" id="openingMeta">Beat 1 of 5 · Silent, user-paced arrival</div>
+      <div class="opening-controls">
+        <button type="button" id="openingPrevious" disabled>Previous</button>
+        <button type="button" class="primary" id="openingNext">Next beat</button>
+        <button type="button" id="openingSkip">Skip arrival</button>
+      </div>
+    </div>
+    <div class="opening-orbit" aria-hidden="true"><div class="satellite"></div><div class="opening-core" id="openingCore">EXECUTION</div></div>
+  </div>
+</section>
+<header><div class="wrap top"><div class="brand">THE SINGULARITY WORKSHOP / EXECUTION</div><nav aria-label="Main navigation"><a href="#architecture">Architecture</a><a href="#lifecycle">Lifecycle lab</a><a href="#proof">Verified proof</a><a href="#evidence">Evidence contract</a><a href="#approvals">Approvals</a><a href="#boundaries">Ownership</a><a href="https://trentbest.github.io/StoryBuilder/">StoryBuilder Archive ↗</a><button class="opening-trigger" type="button" id="replayOpening" aria-controls="openingCinematic">Replay arrival</button></nav></div></header>
 <main>
-<section class="wrap hero active" id="home">
+<section class="wrap hero active" id="home" tabindex="-1">
 <div><div class="eyebrow">The Workshop · Host-neutral work control</div><h1>Work has a <span>lifecycle.</span></h1><p class="lead">Execution is the Workshop's host-neutral work boundary. FSM_API owns workflow-run state transitions; Execution validates work, runs registered steps, governs task authority, and reports outcomes a host and a person can inspect.</p><p><span class="stamp">INTERACTIVE REFERENCE · SYNTHETIC DATA</span></p><div class="actions"><a class="action" href="#lifecycle">Explore a workflow</a><a class="action secondary" href="https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution">Inspect source and tests ↗</a></div></div>
 <div class="hero-visual"><svg viewBox="0 0 560 300" role="img" aria-labelledby="heroTitle heroDesc"><title id="heroTitle">Execution lifecycle diagram</title><desc id="heroDesc">A workflow moves from request through validation and execution to a retained result, while evidence and authorization remain separate.</desc><defs><linearGradient id="g" x1="0" x2="1"><stop stop-color="#6ee7bf"/><stop offset="1" stop-color="#73d7f2"/></linearGradient></defs><path d="M75 145 H485" stroke="url(#g)" stroke-width="4" fill="none"/><g fill="#102b3d" stroke="#73d7f2" stroke-width="2"><rect x="18" y="95" width="100" height="100" rx="18"/><rect x="155" y="95" width="100" height="100" rx="18"/><rect x="292" y="95" width="100" height="100" rx="18"/><rect x="429" y="95" width="112" height="100" rx="18"/></g><g fill="#edf7ff" font-family="system-ui" font-size="13" text-anchor="middle" font-weight="700"><text x="68" y="135">REQUEST</text><text x="68" y="156" fill="#a9bfd0" font-size="10">typed work</text><text x="205" y="135">VALIDATE</text><text x="205" y="156" fill="#a9bfd0" font-size="10">before effects</text><text x="342" y="135">EXECUTE</text><text x="342" y="156" fill="#a9bfd0" font-size="10">bounded steps</text><text x="485" y="135">OUTCOME</text><text x="485" y="156" fill="#a9bfd0" font-size="10">retained state</text></g><circle cx="205" cy="95" r="6" fill="#ffd27d"/><text x="280" y="245" fill="#a9bfd0" text-anchor="middle" font-size="12">A run snapshot is observable state — not durable storage or permission.</text></svg></div>
 </section>
@@ -67,8 +102,65 @@ footer{flex:0 0 auto;border-top:1px solid #ffffff20;padding:9px 0 12px;color:var
 <section class="section" id="approvals"><div class="wrap"><div class="eyebrow">05 / Human authority</div><h2>Pending approvals belong to people.</h2><p class="section-intro">When a model proposes an operation outside its delegated authority, Execution records the exact proposal for a human decision. This panel reads the authenticated host queue; the model cannot approve its own request.</p><div class="approval-toolbar"><span id="approvalConnection" class="state warn">NOT CONNECTED</span><button type="button" id="refreshApprovals">Refresh pending requests</button></div><div id="approvalList" class="approval-list" aria-live="polite"><div class="approval-empty">The approval queue has not been loaded yet.</div></div><p class="section-intro">The API is GET /api/v1/adp/approvals and POST /api/v1/adp/approvals/{approvalId}/decision. This page uses same-origin session credentials. Serve it from the authenticated ServerApp/Execution host to connect; the GitHub Pages preview has no live host session.</p></div></section><section class="section" id="boundaries"><div class="wrap"><div class="eyebrow">05 / Trust and authority</div><h2>Evidence, execution, and permission are different things.</h2><div class="boundaries"><div class="boundary"><strong>Execution can report what happened.</strong><p>Workflow-run status is read from FSM_API. Accepted, Running, Succeeded, Failed, Cancelled, TimedOut, and Invalid are distinct lifecycle outcomes. A handler that ignores cancellation cannot be forcibly stopped by a cooperative token.</p></div><div class="boundary warning"><strong>Execution does not infer permission.</strong><p>Model output, a green CI run, a valid evidence packet, or a CODE RED incident does not grant a repository capability. Human authorization remains in the host adapter.</p></div></div><p class="section-intro">Lifecycle scenarios in this browser lab are synthetic. The production workflow-run state is FSM_API-backed; governed task state remains Execution-owned. The approval panel connects to the authenticated host API only when this page is served from the same origin as that host; the static GitHub Pages preview remains disconnected.</p></div></section>
 </main>
 <footer><div class="wrap">The Singularity Workshop · FSM_Execution<br>Workflow-run state is FSM_API-backed; browser lifecycle scenarios remain synthetic. Exact source/test provenance is linked above. The approval queue reads the authenticated host API when available; this page does not itself execute repository operations. No live dispatch or repository action is performed by this page.<br><a href="https://trentbest.github.io/StoryBuilder/">Return to the StoryBuilder Archive ↗</a> · <a href="./build.json">Inspect this Pages artifact provenance ↗</a></div></footer>
+
 <script>
 (() => {
+const opening = document.getElementById("openingCinematic");
+const openingBeats = [
+  { eyebrow:"THE WORKSHOP · ARRIVAL 01 / 05", title:"A request enters the <span>chamber.</span>", text:"Every consequential operation begins as explicit, inspectable intent.", core:"INTENT" },
+  { eyebrow:"THE WORKSHOP · ARRIVAL 02 / 05", title:"FSM_API is the <span>heartbeat.</span>", text:"A real FSM_API handle owns each production workflow run's state. Execution does not invent a second status machine.", core:"FSM_API" },
+  { eyebrow:"THE WORKSHOP · ARRIVAL 03 / 05", title:"Execution gives work a <span>body.</span>", text:"Validate before effects. Run host-registered steps. Coordinate cancellation, leases, capabilities, and outcomes.", core:"EXECUTION" },
+  { eyebrow:"THE WORKSHOP · ARRIVAL 04 / 05", title:"Evidence earns the <span>next transition.</span>", text:"Exact CI provenance and bounded policy shape what can advance. A model's suggestion is not permission; human approval remains human.", core:"EVIDENCE" },
+  { eyebrow:"THE WORKSHOP · ARRIVAL 05 / 05", title:"Take the <span>controls.</span>", text:"Explore the workbench, inspect the real source-backed proof, and follow the handoff back into the Workshop universe.", core:"ENTER" }
+];
+let openingIndex = 0;
+const openingHeader = document.querySelector("header");
+const openingMain = document.querySelector("main");
+const openingFooter = document.querySelector("footer");
+const previousOpening = document.getElementById("openingPrevious");
+const nextOpening = document.getElementById("openingNext");
+const skipOpening = document.getElementById("openingSkip");
+function renderOpening() {
+  const beat = openingBeats[openingIndex];
+  document.getElementById("openingEyebrow").textContent = beat.eyebrow;
+  document.getElementById("openingTitle").innerHTML = beat.title;
+  document.getElementById("openingText").textContent = beat.text;
+  document.getElementById("openingCore").textContent = beat.core;
+  document.getElementById("openingMeta").textContent = "Beat " + (openingIndex + 1) + " of " + openingBeats.length + " · Silent, user-paced arrival";
+  document.querySelectorAll("#openingProgress span").forEach((item, index) => {
+    item.classList.toggle("active", index <= openingIndex);
+  });
+  previousOpening.disabled = openingIndex === 0;
+  nextOpening.textContent = openingIndex === openingBeats.length - 1 ? "Enter Control Deck" : "Next beat";
+}
+function showOpening() {
+  openingIndex = 0;
+  renderOpening();
+  opening.hidden = false;
+  openingHeader.inert = true;
+  openingMain.inert = true;
+  openingFooter.inert = true;
+  skipOpening.focus();
+}
+function closeOpening() {
+  opening.hidden = true;
+  openingHeader.inert = false;
+  openingMain.inert = false;
+  openingFooter.inert = false;
+  document.getElementById("home").focus();
+}
+previousOpening.addEventListener("click", () => {
+  if (openingIndex > 0) { openingIndex--; renderOpening(); }
+});
+nextOpening.addEventListener("click", () => {
+  if (openingIndex < openingBeats.length - 1) { openingIndex++; renderOpening(); }
+  else closeOpening();
+});
+skipOpening.addEventListener("click", closeOpening);
+document.getElementById("replayOpening").addEventListener("click", showOpening);
+renderOpening();
+skipOpening.focus();
+
 const roles={
  execution:["FSM_Execution · The work orchestrator","Execution validates complete work before side effects, runs registered steps, and governs task leases, capabilities, evidence decisions, and outcomes. FSM_API owns workflow-run state transitions; Execution owns asynchronous workflow semantics and host orchestration. It does not own GUI rendering, REST transport policy, or FSM_COS composition."],
  "fsm-api":["FSM_API · The state heartbeat","FSM_API owns finite-state definitions, live handles, guarded transition evaluation, processing groups, and explicit handle destruction. In FSM_Execution, its CurrentState is authoritative for each retained workflow run. It is not the sequential async step runner and does not own repository-task evidence or human authorization."],
