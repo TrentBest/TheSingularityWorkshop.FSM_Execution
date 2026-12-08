@@ -1,6 +1,6 @@
 <!-- The Singularity Workshop moniker -->
 <p align="center"><a href="https://github.com/TrentBest"><img src="https://raw.githubusercontent.com/TrentBest/TheSingularityWorkshop.Visualize/development/docs/assets/moniker.svg" alt="The Singularity Workshop animated moniker" width="720" /></a></p>
-
+**Inspected implementation:** `development` at `4ca2ff811739765ebc953aac422a94ef12d257b1`. Exact-head [Execution proof run #47962956879](https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/actions/runs/47962956879) passed 143 tests, all project builds, the separate-process FSM_API probe, and repeatable Fox/Sheepdog evidence. The five-beat Control Deck Pages artifact passed validation in [run #47962957344](https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/actions/runs/47962957344); deployment was skipped. Sith Policy [run #47962956921](https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/actions/runs/47962956921) failed because additional branch refs remain. This document describes the `development` baseline, not the union of open draft PRs.
 # FSM_Execution Architecture
 
 **Inspected implementation:** `development` at `8cd0a4223e2853dfd5cd8bc7a4b46188c0d7c2c5`. The exact-head proof workflow passed all 143 tests, builds, and deterministic FSM_API demonstrations. Sith Policy failed because extra branch refs remain. See [Domain and Ownership](DOMAIN.md) for the authoritative scope/status vocabulary.
