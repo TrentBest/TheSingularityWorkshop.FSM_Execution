@@ -8,46 +8,44 @@
 
 ## Entry points
 
-- [README](README.md) — product intent and five-section overview.
+- [README](README.md) — product intent and current verified baseline.
 - [Agent onboarding](AGENTS.md) — repository-specific contribution, safety, branch, release, and documentation rules.
 - [Gallery](Gallery.md) — demonstrations and recipes.
-- [Domain and ownership](docs/DOMAIN.md) — proposed Execution domain, ownership boundaries, safety invariants, and first release slice.
-- [Workflow semantics](docs/WORKFLOW_SEMANTICS.md) — version-1 execution model, bounded per-run context, validation, outcomes, and explicit limitations.
+- [Domain and ownership](docs/DOMAIN.md) — workflow/task lifecycle split, neighbor ownership, safety invariants, and status vocabulary.
+- [Architecture](docs/ARCHITECTURE.md) — FSM_API-backed workflow run state, Execution-owned task lifecycle, and host boundaries.
+- [Workflow semantics](docs/WORKFLOW_SEMANTICS.md) — version-1 execution model, FSM_API transition authority, bounded context, and limitations.
+- [FSM_API lifecycle adapter companion](src/Execution.Workflow/FsmApiWorkflowLifecycle.md) — adapter contract, ownership, processing-group semantics, cleanup, and tests.
+- [FSM_API lifecycle UML](docs/UML/FsmApiWorkflowLifecycleUML.md) — type neighborhood, guarded edges, and transition sequence.
 - [Workflow execution context](docs/WORKFLOW_EXECUTION_CONTEXT.md) — typed JSON inputs/outputs, enforced size limits, host ownership, and data-only safety boundary.
 - [Governed work task lifecycle](docs/WORK_TASK_LIFECYCLE.md) — task envelopes, fenced leases, local journals, capabilities, CODE RED notices, and exact-CI repair decisions.
-- [CiAi artifact callback contract](docs/CIAI_ARTIFACT_CALLBACK_CONTRACT.md) — Execution-owned v1 HTTPS ingress, authentication, durable idempotency receipts, immutable artifact pull, and provider acknowledgement.
+- [CiAi artifact callback contract](docs/CIAI_ARTIFACT_CALLBACK_CONTRACT.md) — metadata notice, immutable artifact retrieval, durable receipt boundary, and outstanding host transport.
 - [Execution–HeadlessAi turn bridge](docs/HEADLESSAI_TURN_BRIDGE.md) — task-lease-gated invocation, durable at-most-once journal, host adapter mapping, and remaining live-integration gates.
 - [Concrete HeadlessAi host adapter](docs/HEADLESSAI_HOST_ADAPTER.md) — pinned source integration, immutable request mapping, normalized result mapping, credential boundaries, and manual provider smoke runner.
-- [Architecture](docs/ARCHITECTURE.md) — system boundaries and evidence labels.
-- [Contract inspection ledger](docs/CONTRACT_INSPECTION.md) — source-backed findings from the Workshop stack and unresolved decisions.
-- [Roadmap and readiness](docs/ROADMAP.md) — milestones and verification gates.
+- [Contract inspection ledger](docs/CONTRACT_INSPECTION.md) — source-backed findings and unresolved decisions.
+- [Roadmap and readiness](docs/ROADMAP.md) — exact verification and next gates.
 - [UML policy and inventory](docs/UML/README.md) — diagrams, source provenance, and coverage.
 
 ## Coverage ledger
 
 | Area | Current status | Evidence / next action |
 |---|---|---|
-| Product vision and boundaries | Domain and ownership documented against the implemented version-1 runtime | [Domain and ownership](docs/DOMAIN.md); validate proposed concepts against a working contract and tests |
-| Source contract exploration | First pass recorded | [Contract inspection ledger](docs/CONTRACT_INSPECTION.md); deeper tests and WebApp source remain |
-| Runnable workflow definition | Version-1 in-memory sequential contract with bounded per-run JSON context implemented on PR #12 | [Definition](src/Execution.Workflow/WorkflowDefinition.cs), [validator](src/Execution.Workflow/WorkflowValidator.cs), [runner](src/Execution.Workflow/WorkflowRunner.cs), [context](docs/WORKFLOW_EXECUTION_CONTEXT.md); persisted workflow-definition format remains open |
-| FSM_API integration | Basic real-package probe passes; expanded state scenario added | [Probe source](src/Execution.FsmApiProbe/Program.cs), [fox/sheepdog scenario](src/Execution.FoxSheepdog/Program.cs), [CI workflow](.github/workflows/execution-fsm-api-probe.yml), and [successful expanded CI run](https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/actions/runs/40025709384) |
-| FSM_COS integration | Boundary inspected; Execution integration not implemented | Only use for composition if a concrete workflow requires it |
-| FSM_Serialization integration | Responsibility inspected; format not selected | Keep domain semantics in the owning contract; do not assume arbitrary-object serialization |
-| Governed work lifecycle | Implemented on PR #10 feature branch; not yet merged or connected to live services | [Work-task lifecycle](docs/WORK_TASK_LIFECYCLE.md); local task/incident/repair journals are single-process, not GitHub-backed or distributed |
-| HeadlessAi turn bridge and host adapter | Execution bridge, concrete source adapter, and manual console composition root implemented on PR #11; pinned source and console project compile in CI | [Turn bridge](docs/HEADLESSAI_TURN_BRIDGE.md), [host adapter](docs/HEADLESSAI_HOST_ADAPTER.md); host credential provisioning and a real provider invocation remain |
-| CiAi artifact ingress | Host-owned v1 callback contract documented; no live receiver or remote transport yet | [CiAi artifact callback contract](docs/CIAI_ARTIFACT_CALLBACK_CONTRACT.md); ready notice + immutable pull + durable receipt boundary |
-| CI execution | PR #10 latest governed-work head and PR #11 combined stack both passed the full proof workflow, including the durable turn journal | [PR #10 run #304](https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/actions/runs/41172981012) and [combined-stack PR #11 run #319](https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/actions/runs/41174088415); verified exact HeadlessAi host-adapter head `d410afd4e23aaf459bdf2ce526faf964d3d36274` in [run #337](https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/actions/runs/41221916732), then console composition build in [run #352](https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/actions/runs/41222737607) |
-| Source-derived UML | Not implemented | Add diagrams after domain types exist |
-| Living Gallery | Basic probe and trace-derived SVG scenario verified | [Gallery](Gallery.md) and [successful expanded CI run](https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/actions/runs/40025709384) |
-| Optional article publishing | Design documented; not implemented | Build source-grounded article preview and excerpt images; keep external publishing opt-in |
-| Tests and abuse cases | Workflow and governed-task tests cover ordering, invalid input, failure, cancellation, bounded task/lease/audit metadata, strict journal replay, lease fencing, and repair-policy provenance | CI run #337 passed the current PR #11 head; add real provider and trusted cross-service integration tests next |
-| Release/publication | Not in scope | Requires explicit approval |
+| Domain ownership | Documented against the current source baseline | [Domain](docs/DOMAIN.md); keep implementation, adapter, and roadmap claims distinct |
+| Sequential workflow definition | Implemented, validated, and tested | [Definition](src/Execution.Workflow/WorkflowDefinition.cs), [validator](src/Execution.Workflow/WorkflowValidator.cs), [runner](src/Execution.Workflow/WorkflowRunner.cs) |
+| FSM_API production workflow lifecycle | Implemented and tested; exact-head proof passed | [Adapter](src/Execution.Workflow/FsmApiWorkflowLifecycle.cs), [tests](tests/Execution.Workflow.Tests/FsmApiWorkflowLifecycleTests.cs), [run #47959644925](https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/actions/runs/47959644925) |
+| FSM_API task lifecycle | Not yet integrated | Draft PR #32 proposes FSM_API-backed task-state replay; port against current namespace and preserve signed CODE RED receipt compatibility |
+| Governed work lifecycle | Implemented with Execution-owned transitions | [Task lifecycle](docs/WORK_TASK_LIFECYCLE.md); local journals are single-host durability, not distributed storage |
+| Task capability/evidence gates | Implemented as local contracts and deterministic policy | Exact candidate/run/attempt provenance, bounded attempts/time, scoped grants; live repository adapter remains |
+| HeadlessAi turn bridge and host adapter | Implemented and tested with pinned source | [Turn bridge](docs/HEADLESSAI_TURN_BRIDGE.md), [host adapter](docs/HEADLESSAI_HOST_ADAPTER.md); real provider invocation unverified |
+| CiAi artifact ingress | Wire contract and partial local ledger support | [Callback contract](docs/CIAI_ARTIFACT_CALLBACK_CONTRACT.md); authenticated receiver, immutable pull, and producer delivery remain |
+| CI execution | Exact-head proof run #47959644925 passed 143 tests, builds, and deterministic FSM_API demonstrations | [Run evidence](https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/actions/runs/47959644925); Sith Policy remains failed on extra branches |
+| Pages artifact | Prior documentation revision passed artifact validation | Rebuild current source/docs head; browser validation and deployment remain separate |
+| Source-derived UML | Manual views and companion docs, now including the FSM_API lifecycle adapter | [UML inventory](docs/UML/README.md); automated generation/stale-view checks remain |
+| Release/publication | Not in scope | Requires explicit owner approval |
 
 ## Update rule
 
 Every claimed capability must point to implementation, tests, a workflow run, or a reproducible artifact. Keep proposed architecture separate from implemented behavior. Update this ledger when evidence changes.
 
 ---
-
 <!-- THE SINGULARITY WORKSHOP FOOTER -->
 <p align="center"><img src="https://raw.githubusercontent.com/TrentBest/FSM_API/master/Documentation/Branding/TheSingularityWorkshop.png" alt="The Singularity Workshop avatar" width="200" /></p>
