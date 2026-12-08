@@ -1,95 +1,109 @@
 <!-- The Singularity Workshop moniker -->
 <p align="center"><a href="https://github.com/TrentBest"><img src="https://raw.githubusercontent.com/TrentBest/TheSingularityWorkshop.Visualize/development/docs/assets/moniker.svg" alt="The Singularity Workshop animated moniker" width="720" /></a></p>
 
-# Execution Roadmap and Readiness
+# FSM_Execution Roadmap and Readiness
 
-**Readiness: early implementation; no current percentage is asserted.** The previous 35% estimate predates the governed-work lifecycle and is not comparable to the expanded scope. The version-1 workflow runtime passed its development CI gate; the governed-work feature branch passed [feature-branch CI run #276](https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/actions/runs/41170698768) on exact head `230907aad4a7a75aed589d61f4c43aa9ea2a1eb4`, including workflow timeout/cancellation tests. This is not a release-readiness claim. The signed host-issued CODE RED recovery receipt boundary passed [feature-branch CI run #294](https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/actions/runs/41172622514) on exact head 0ef31369daa115fb652e46b79d208ea66ab8fc83.
+**Inspected baseline:** `development` at `cacc0de8b46fcccab287770d3895f3f58d5f5aeb`. No completion percentage is asserted. The execution proof and Pages artifact workflows passed on this exact revision; Sith Policy failed because the repository has active branch refs beyond the required `development` and `master` pair. The Pages artifact has not thereby been deployed.
+
+## Current verified baseline
+
+| Area | Development status | Evidence / boundary |
+|---|---|---|
+| Sequential workflow runtime | Implemented | Definition, full preflight validation, host handler registry, bounded JSON context, sequential outcomes, retained in-process coordinator |
+| FSM_API behavior proof | Implemented and tested | Separate-process FSM_API probe and deterministic Fox/Sheepdog trace/SVG |
+| Governed task lifecycle | Implemented | Versioned task envelope, legal transitions, bounded attempts, lease fencing, sequenced audit |
+| Local durable task state | Implemented | Append-only JSONL task, repair-attempt, and CODE RED incident stores; restart replay and fail-closed journal handling |
+| Task capabilities | Implemented | Explicit short-lived grants bound to task/lease/repository/candidate/path/action; not a sandbox |
+| Evidence-gated repair decisions | Implemented as policy contract | Exact task/repository/branch/workflow/candidate/run/attempt provenance and bounded attempt/time history |
+| CODE RED recovery | Implemented as local trust boundary | Signed host-issued receipt bound to incident and task-event sequence; human authentication/receipt issuance remain host-owned |
+| CiAi dispatch intent/reconciliation | Implemented as contracts and local ledgers | Persist-before-dispatch intent, exact run marker and independent run observation; live GitHub adapter not proven |
+| CiAi artifact callback | Contract plus partial local receipt/mapping support | Authenticated HTTPS receiver, immutable artifact pull, full producer delivery/receipt vertical still outstanding |
+| HeadlessAi turn bridge | Implemented and tested with adapter contract | Lease/provenance checks and durable indeterminate-call suppression; real provider invocation unverified |
+| Pages workbench | Artifact build and validation passed | Fixed-stage static experience, exact build provenance, CiAi repository/progress contract; no public deployment claimed |
+| Source-derived UML | Partial/manual | Selected diagrams exist; full type coverage, generated provenance, and stale-view detection remain |
+| Cross-host integration | Partial | Host contracts exist; full AnyApp/WebPage/ServerApp integration proof remains |
+
+### Exact workflow evidence
+
+- [Execution FSM_API and Fox/Sheepdog Proof — run 47478217376](https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/actions/runs/47478217376): passed on `cacc0de8b46fcccab287770d3895f3f58d5f5aeb`.
+- [Execution GitHub Pages — run 47478217910](https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/actions/runs/47478217910): passed build, validation, artifact assembly/upload on the same revision. This is not a deployment.
+- [Sith Policy — run 47478217405](https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/actions/runs/47478217405): failed because additional branch refs remain. Do not hide this failure or claim the branch policy is satisfied.
 
 ## Milestones
 
-### M0 — Repository and documentation bootstrap
-- [x] Establish repository identity and MIT license.
-- [x] State intended boundaries and distinguish target from implementation.
-- [x] Add documentation navigation, Gallery, and roadmap.
-- [ ] Verify repository branch policy and protect intended development flow.
+### M0 — Repository identity and governance
+- [x] Canonical repository identity is FSM_Execution.
+- [x] `development` is the active implementation branch.
+- [x] `master` remains the published immutable NuGet state.
+- [ ] Reconcile every additional branch with its open PR, donor commits, and replacement work.
+- [ ] Owner performs the approved branch cleanup after the exact deletion list is reviewed.
+- [ ] Re-run Sith Policy and verify only `development` and `master` remain.
 
-### M1 — Define the domain from real Workshop contracts
-- [x] Inspect FSM_API public builder/context APIs and its CI workflow.
-- [x] Inspect FSM_COS composition contract and runtime boundary.
-- [x] Inspect the FSM_Serialization representation boundary.
-- [x] Inspect ProtocolAi/GrammarAi responsibility boundaries and AnyApp's host path at README/project/source level.
-- [x] Record an initial Execution domain and ownership proposal in [DOMAIN.md](DOMAIN.md).
-- [x] Trace representative WebPage Hub contracts, callers, and tests; record the non-equivalence and safe host-adapter seam in [HUB_INTEGRATION_BOUNDARY.md](HUB_INTEGRATION_BOUNDARY.md).
-- [ ] Record final source-backed contract decisions and source-derived UML.
+### M1 — Explicit workflow execution
+- [x] Versioned data-only workflow definition and full preflight validation.
+- [x] Host-owned handler registry and sequential runner.
+- [x] Bounded per-run JSON input/output context.
+- [x] Structured step/workflow outcomes, safe diagnostics, cancellation, optional cooperative timeout.
+- [x] Retained in-process accept/start/query/cancel/dispose lifecycle.
+- [ ] Decide whether and where FSM_API should own a reusable lifecycle seam; preserve its state-machine mechanics and do not introduce a competing runner.
+- [ ] Add cross-host adapter tests only after a real host contract is selected.
 
-### M2 — First executable workflow
-- [x] Add a minimal buildable .NET 8 probe project.
-- [x] Define a versioned in-memory workflow definition contract (persisted format remains open).
-- [x] Document version-1 execution semantics in [WORKFLOW_SEMANTICS.md](WORKFLOW_SEMANTICS.md).
-- [x] Execute and assert a deterministic state transition through the actual published FSM_API API in a probe.
-- [x] Demonstrate a deterministic terminal state in the API probe.
-- [x] Add and verify a deterministic multi-state fox/sheepdog scenario with explicit state assertions.
-- [x] Add invalid-definition, handled-failure, ordering, cancellation, and handler-registration tests.
-- [x] Produce structured step and workflow outcomes distinct from console output and host exit codes.
-- [x] Add retained in-process run lifecycle: submit, start once, observe snapshots, cancel, and async disposal.
-- [x] Verify coordinator lifecycle tests in development CI run #84.
+### M2 — Governed repository-work lifecycle
+- [x] Versioned task envelope bound to repository, issue, base SHA, path scope, and attempt budget.
+- [x] Legal state transitions, lease expiry, fencing tokens, and sequenced audit.
+- [x] Local append-only persistence and strict restart replay.
+- [x] CODE RED incident records and signed, sequence-bound recovery receipts.
+- [x] Explicit task/lease/candidate/path/action capability grants.
+- [x] Exact-provenance repair policy with contiguous attempt history and bounded attempts/time.
+- [ ] Complete the full repository-operation adapter and one-shot human approval composition against the current CiAi/host contracts.
+- [ ] Demonstrate crash/restart and indeterminate external-operation reconciliation in a single vertical proof.
 
-### M3 — CI proof
-- [x] Run the FSM_API probe in GitHub Actions; the manifest-driven workflow itself remains pending.
-- [x] Verify CI exit-code mapping and upload a probe-output artifact.
-- [x] Compare deterministic output from two fresh basic-probe processes.
-- [x] Run the fox/sheepdog scenario in two fresh processes and compare TSV and SVG evidence byte-for-byte.
-- [x] Prove cooperative workflow timeout outcomes and distinguish timeout from caller-requested cancellation in feature-branch CI run #276.
-- [ ] Harden permissions for untrusted pull requests.
-- [ ] Publish workflow logs and a concise evidence summary.
+### M3 — CiAi evidence and HeadlessAi execution
+- [x] Persist dispatch intent before the network boundary.
+- [x] Bind trusted workflow identity and candidate identity separately.
+- [x] Parse and reconcile exact-run request markers against independent run/attempt observations.
+- [x] Lease-gated HeadlessAi invocation and durable at-most-once/indeterminate-call journal.
+- [x] Source-pinned HeadlessAi host adapter and manual console composition root build.
+- [ ] Complete authenticated artifact-ready ingress and immutable artifact retrieval.
+- [ ] Complete CiAi producer publication, authenticated notice delivery, and durable receipt correlation.
+- [ ] Provision provider credentials through the host secret boundary and verify one real provider invocation.
+- [ ] Prove red → authoritative exact evidence → bounded repair → green → human-reviewable draft-PR handoff with fault injection and restart recovery.
+- [ ] Keep live GitHub mutation behind the host's exact candidate, lease, capability, and human approval checks.
 
-### M4 — Living documentation and optional article production
-- [ ] Align README and existing docs with the FSM_COS reader journey, moniker, badge, visual, and footer standards.
-- [ ] Generate diagrams from real source/runtime evidence.
-- [ ] Include stable type identity, source spans, and provenance.
-- [ ] Add stale-output verification and a focused change test.
-- [ ] Add Gallery recipes linked to successful runs.
-- [ ] Add an opt-in article build that selects real source excerpts and records repository revision/path/line range.
-- [ ] Generate high-contrast, readable code-excerpt images with equivalent selectable text and accessible descriptions.
-- [ ] Produce a local/CI preview artifact without requiring publishing credentials.
-- [ ] Define a publisher adapter only after selecting a destination; keep actual publication disabled unless explicitly approved.
+### M4 — Domain documentation and source-derived evidence
+- [x] Align the domain and architecture documents to the current workflow/task/evidence implementation.
+- [ ] Refresh the contract inspection ledger against exact current source revisions.
+- [ ] Generate source-derived type inventory and UML with stable symbol/source-span provenance.
+- [ ] Add stale-document and stale-diagram validation to CI.
+- [ ] Ensure every significant public type has a companion contract and test link.
+- [ ] Keep implemented, tested, adapter-contract, draft-PR, planned, and deployed claims distinct.
 
-### M5 — Host and language expansion
-- [ ] Evaluate AnyApp/WebApp as hosts only after the CI proof works.
-- [ ] Evaluate ProtocolAi/GrammarAi adapters with explicit contracts.
-- [ ] Add additional languages only when the first cross-boundary proof is testable.
+### M5 — Workshop Pages and StoryBuilder continuity
+- [x] Fixed-stage Execution workbench and visitor panels exist in the development tree.
+- [x] Pages artifact contains exact source/workflow/run provenance.
+- [x] CiAi repository/progress declarations are validated during the Pages build.
+- [ ] Validate the current visitor journey in a real browser, including keyboard, reduced-motion, responsive, and accessible navigation.
+- [ ] Coordinate the FSM_Execution destination/entry sequence with StoryBuilder's canonical roster and narrative continuity.
+- [ ] Link only to exact source/test/artifact evidence; label synthetic lifecycle data and disconnected approval/host features.
+- [ ] Obtain explicit deployment authorization and inspect the live destination after a successful deployment.
 
-### M6 — Governed repository-work lifecycle
-The completed items below are implemented on PR #10's feature branch and are not yet part of `development` until the owner reviews and merges that PR.
-- [x] Add a versioned, repository/issue/SHA-bound work-task envelope with bounded identifiers, path scope, and attempt budget.
-- [x] Add validated lifecycle transitions, expiring agent leases, fencing tokens, and sequenced audit history.
-- [x] Add append-only local task, CODE RED incident, and CI repair-attempt journals with restart replay and fail-closed corruption handling.
-- [x] Add host-issued, short-lived capabilities scoped to task, lease, branch, candidate SHA, paths, and explicit actions.
-- [x] Add credential-free CODE RED incident records and validated active/cleared notice projections.
-- [x] Require a short-lived, signed host approval receipt for CODE RED recovery, bound to the active incident sequence and exact task-event sequence; persist the complete signed receipt in the task audit.
-- [x] Add exact-CI-attempt provenance checks and bounded deterministic repair decisions.
-- [x] Add a concrete `Execution.HeadlessAiHost` adapter that maps Execution turns to HeadlessAi's immutable request/executor without moving lifecycle or authorization into HeadlessAi; build it against pinned HeadlessAi source in CI run #337.
-- [x] Add `Execution.HeadlessAiHost.Console` as a manual host composition root and compile it in CI run #352.
-- [ ] Provision host-managed provider credentials and execute one real provider turn through the manual smoke runner.
-- [ ] Connect CiAi's exact-run evidence packet/outbox and bounded rerun request/ledger through trusted host adapters.
-- [ ] Bridge the task lifecycle into the existing WorkflowExecutionCoordinator/WorkflowRunner; do not create a competing runner.
-- [ ] Prove the red → evidence → bounded repair → green → draft-PR path with deterministic fake-provider/fake-GitHub tests.
-- [ ] Complete the first integrated MyVR pilot and preserve human review/merge authority.
+### M6 — Release and publication readiness
+- [ ] Complete required domain, host, consumer, security, and documentation gates.
+- [ ] Pass Sith Policy with only the canonical branch pair.
+- [ ] Reconcile open draft PRs and integration dependencies; do not merge stacked PRs out of order.
+- [ ] Run package/API/consumer verification against the intended development candidate.
+- [ ] Obtain explicit owner approval before any NuGet publication, release, Pages deployment, or merge to the published branch.
 
-## Readiness rubric
+## Active integration candidates
 
-| Gate | Weight | Current evidence |
-|---|---:|---|
-| Purpose and dependency boundaries | 15% | Source-level contract inspection plus an initial domain proposal |
-| Contracts and implementation | 20% | Version-1 workflow runtime on development; PR #10 adds the governed task/lease/journal/capability/repair-policy slice |
-| Automated tests | 20% | Workflow runtime, task lifecycle, strict journal replay, repair policy, signed CODE RED recovery receipt validation, and persistence tests passed on PR #10 exact head in CI run #294 (112 tests) |
-| CI execution and security | 20% | Pinned-action workflow has read-only contents permission and a 15-minute timeout; broader threat cases pending |
-| Demonstration and reproducibility | 15% | Successful basic probe plus fox/dog state assertions, cross-FSM transition, repeatable trace/SVG, and uploaded artifact |
-| Documentation/UML completeness | 10% | Bootstrap docs, lifecycle UML, and Hub integration boundary; source-derived UML and complete reader journey remain |
+Open draft PRs are not part of the development baseline merely because they exist. Current notable candidates include the ADP approval/API and evidence work (#50), exact-SHA admission (#53), candidate-SHA repository-operation gate (#54), CiAi capability-gate reevaluation (#55), and repository-scoped GitHub App host credentials (#56). Their exact heads, dependencies, and validation evidence must be rechecked before integration. The Pages workbench candidate is tracked separately in #48.
 
-**No release recommendation yet.** Readiness rises when gates are supported by verifiable implementation and test evidence, not merely by adding documents. CI run #294 verifies PR #10 head commit `0ef31369daa115fb652e46b79d208ea66ab8fc83`. PR #11's source-pinned HeadlessAi adapter build passed run #337 on exact head `d410afd4e23aaf459bdf2ce526faf964d3d36274`; this does not prove a live provider call, GitHub/CiAi integration, or the MyVR pilot.
+Do not merge stacked candidates out of dependency order. Do not treat a green historical workflow run as validation of a later PR head.
+
+## Readiness rule
+
+Readiness is evidence-weighted, not document-weighted. A source file without tests, a test with synthetic adapters, a pinned contract without a live host, a built Pages artifact without browser validation, or a green CI workflow with a failed Sith gate must be reported at its actual level. No release recommendation is made by this roadmap.
 
 ---
-
 <!-- THE SINGULARITY WORKSHOP FOOTER -->
 <p align="center"><img src="https://raw.githubusercontent.com/TrentBest/FSM_API/master/Documentation/Branding/TheSingularityWorkshop.png" alt="The Singularity Workshop avatar" width="200" /></p>
