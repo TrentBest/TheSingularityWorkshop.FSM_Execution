@@ -1,6 +1,6 @@
 using System;
 using TheSingularityWorkshop.FSM_API;
-using Engine = TheSingularityWorkshop.FSM_API.FSM_API;
+using Engine = TheSingularityWorkshop.FSM_API.FsmApi;
 
 namespace TheSingularityWorkshop.Execution.FsmApiProbe
 {
