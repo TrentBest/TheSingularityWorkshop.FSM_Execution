@@ -3,7 +3,7 @@
 
 # FSM_Execution Roadmap and Readiness
 
-**Inspected implementation:** `development` at `8cd0a4223e2853dfd5cd8bc7a4b46188c0d7c2c5`. No completion percentage is asserted. Exact-head [Execution proof run #47959644925](https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/actions/runs/47959644925) passed 143 tests, all project builds, separate-process FSM_API probe, repeatable Fox/Sheepdog evidence, and artifact upload. [Sith Policy run #47959644884](https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/actions/runs/47959644884) failed because extra branch refs remain. The updated Pages artifact passed on `99bdd20c290078869428c321916db56a1f44b32d` in [run #47961171606](https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/actions/runs/47961171606), including fixed-stage/JavaScript validation, exact provenance assembly, and CiAi repository/progress contract validation. The deployment job was skipped. No deployment is claimed.
+**Inspected implementation:** `development` at `4ca2ff811739765ebc953aac422a94ef12d257b1`. No completion percentage is asserted. Exact-head [Execution proof run #47962956879](https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/actions/runs/47962956879) passed 143 tests, all project builds, separate-process FSM_API probe, repeatable Fox/Sheepdog evidence, and artifact upload. [Sith Policy run #47962956921](https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/actions/runs/47962956921) failed because extra branch refs remain. The five-beat Control Deck arrival and updated Pages artifact passed on this exact revision in [run #47962957344](https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/actions/runs/47962957344), including fixed-stage/navigation/JavaScript validation, exact provenance assembly, and CiAi repository/progress contract validation. The deployment job was skipped. No deployment is claimed.
 
 ## Current verified baseline
 
@@ -60,7 +60,7 @@ The live branch API returned **20 refs**: the required `development` and `master
 | `feature/foundry-hub-execution-contract` | PR #19 head |
 | `feature/fsm-execution-core-identity-and-theory` | PR #43 head |
 
-The latest [Sith Policy run #47961170631](https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/actions/runs/47961170631) reports `NON-COMPLIANT`: exactly `master` and `development` are required. No branch was renamed, deleted, or merged, and no PR was closed. Before any manual cleanup, inspect each tip's last activity, divergence from development, donor commits, tests/docs, and open-PR dependencies. In particular, do not retire a stacked base while dependent PRs #56, #54, #44, or #32 still rely on it.
+The latest [Sith Policy run #47962956921](https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/actions/runs/47962956921) reports `NON-COMPLIANT`: exactly `master` and `development` are required. No branch was renamed, deleted, or merged, and no PR was closed. Before any manual cleanup, inspect each tip's last activity, divergence from development, donor commits, tests/docs, and open-PR dependencies. In particular, do not retire a stacked base while dependent PRs #56, #54, #44, or #32 still rely on it.
 
 ### M1 — Explicit workflow execution
 - [x] Versioned data-only workflow definition and full preflight validation.
@@ -106,10 +106,11 @@ The latest [Sith Policy run #47961170631](https://github.com/TrentBest/TheSingul
 
 ### M5 — Workshop Pages and StoryBuilder continuity
 - [x] Fixed-stage Execution workbench and visitor panels exist in the development tree.
+- [x] Silent five-beat Control Deck arrival with Skip, Replay, keyboard Escape dismissal, and reduced-motion behavior.
 - [x] Pages artifact contains exact source/workflow/run provenance.
 - [x] CiAi repository/progress declarations are validated during the Pages build.
-- [x] StoryBuilder received the Execution Control Deck destination brief and ownership clarification.
-- [ ] Rebuild/validate the Pages artifact against the current FSM_API-backed source and documentation revision.
+- [x] StoryBuilder canonical roster and destination register include Execution Control Deck; StoryBuilder .NET/Pages validation passed on the roster update.
+- [x] Latest Pages artifact passed validation on the FSM_API-backed source and cinematic site revision.
 - [ ] Validate visitor journey in a real browser, including keyboard, reduced-motion, responsive, and accessible navigation.
 - [ ] Coordinate canonical roster entry and Workshop entry/exit handoff with StoryBuilder.
 - [ ] Obtain explicit deployment authorization and inspect the live destination after successful deployment.
