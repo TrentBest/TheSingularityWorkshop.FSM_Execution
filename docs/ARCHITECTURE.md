@@ -3,14 +3,14 @@
 
 # FSM_Execution Architecture
 
-**Inspected baseline:** `development` at `cacc0de8b46fcccab287770d3895f3f58d5f5aeb`. The execution proof and Pages artifact workflows passed on this revision; Sith Policy failed because extra branch refs remain. See [Domain and Ownership](DOMAIN.md) for the authoritative scope/status vocabulary.
+**Inspected implementation:** `development` at `8cd0a4223e2853dfd5cd8bc7a4b46188c0d7c2c5`. The exact-head proof workflow passed all 143 tests, builds, and deterministic FSM_API demonstrations. Sith Policy failed because extra branch refs remain. See [Domain and Ownership](DOMAIN.md) for the authoritative scope/status vocabulary.
 
 ## Architecture at a glance
 
-Execution is a host-neutral work-control boundary with two distinct state machines:
+Execution is a host-neutral work-control boundary with two distinct lifecycles:
 
-1. **Workflow run lifecycle** — accept, start, observe, cancel, and complete an explicit sequential workflow.
-2. **Governed task lifecycle** — submit, claim under a fenced lease, investigate, implement, validate, make evidence-derived repair/review decisions, and hand off for human review.
+1. **Workflow run lifecycle:** FSM_API owns the operational state of each accepted workflow run; Execution owns the asynchronous sequential work and host-facing lifecycle.
+2. **Governed task lifecycle:** Execution currently owns the task transition policy, fenced leases, task audit, evidence-gated repair decisions, and human-review handoff. FSM_API integration for this second lifecycle remains outstanding.
 
 The first executes registered handlers. The second governs a repository task and its authority/evidence. Do not implement a second workflow runner inside the task coordinator or collapse both lifecycles into a generic state enum.
 
@@ -21,8 +21,9 @@ The first executes registered handlers. The second governs a repository task and
 | `WorkflowDefinition`, `WorkflowValidator` | Versioned data contract and complete preflight validation | In-memory definition; host handler registry |
 | `WorkflowHandlerRegistry`, `WorkflowRunner` | Explicit operation routing and sequential execution | Host owns registered handlers; no dynamic code from definitions |
 | `WorkflowExecutionContext` | Bounded per-run JSON inputs and write-once outputs | Per-run memory; 128 entries, 64 KiB/value, 1 MiB total |
-| `WorkflowExecutionCoordinator` | Accept/start-once/snapshot/cancel/dispose lifecycle | In-memory snapshots; cooperative cancellation/timeout |
-| `WorkTaskCoordinator` | Legal task transitions, claims, fencing leases, attempt limits, audit | Deterministic in-process state machine |
+| `WorkflowExecutionCoordinator` | Accept/start-once/snapshot/cancel/dispose lifecycle | Run status read from FSM_API; timestamps/results retained in coordinator memory |
+| `FsmApiWorkflowLifecycle` | One unique definition/group per coordinator; one handle/context per run; guarded lifecycle transitions | FSM_API owns CurrentState; explicit update on commands; handles/definition destroyed on disposal |
+| `WorkTaskCoordinator` | Task transitions, claims, fencing leases, attempt limits, audit | Deterministic Execution-side state machine in current development |
 | `PersistentWorkTaskCoordinator` + JSONL stores | Restore and append task snapshots, repair attempts and incidents | Local-filesystem journals; not distributed storage |
 | `WorkTaskCapabilityRegistry` | Short-lived task/lease/candidate/path/action grants | In-process authorization seam; not a sandbox |
 | CODE RED contracts/stores | Incident state and signed receipt recovery | Host authenticates human/issues receipt; local durable incident/task audit |
@@ -30,26 +31,44 @@ The first executes registered handlers. The second governs a repository task and
 | CiAi notice receipt ledger | Idempotent durable notice-receipt state | Does not itself implement the authenticated HTTPS receiver or artifact pull |
 | `HeadlessAiTurnBridge` + journal | Lease-gated provider invocation, provenance validation, at-most-once suppression | Local durable journal; provider credentials remain host-owned |
 | `Execution.HeadlessAiHost` | Concrete source-pinned mapping to HeadlessAi request/executor | Build/fake-transport proof; live provider call unverified |
-| FSM_API probe / Fox-Sheepdog | Deterministic FSM mechanics and cross-FSM demonstration | Real C# execution in CI; separate from workflow-run lifecycle |
+| FSM_API probe / Fox-Sheepdog | Deterministic FSM mechanics and cross-FSM demonstration | Real C# execution in CI; separate from workflow/task lifecycle |
 
-## Workflow execution path
+## Workflow run lifecycle
+
+`FsmApiWorkflowLifecycle` creates one uniquely named FSM_API definition and processing group for each `WorkflowExecutionCoordinator`. Each accepted run receives a separate `FSMHandle` and caller-owned `IStateContext`. The coordinator does not store a mutable duplicate status field; snapshots read `FSMHandle.CurrentState`.
+
+The definition has these guarded edges:
+
+- `Accepted → Running` and `Accepted → Cancelled`.
+- `Running → Succeeded | Failed | Cancelled | TimedOut | Invalid`.
+
+Execution sets a request value in the run context and explicitly calls `FsmApi.Interaction.Update(processingGroup)`. The guard for that exact run authorizes the requested edge; all other handles in the same group remain unchanged. The FSM is configured with process rate `-1`, meaning each explicit update call evaluates the group; there is no background scheduler or wall-clock tick.
 
 ```mermaid
-flowchart TD
-  A[Host submits WorkflowDefinition] --> B[WorkflowValidator]
-  B -->|Invalid| X[Invalid result; no handler invoked]
-  B -->|Valid| C[WorkflowExecutionCoordinator accepts run]
-  C --> D[Host starts run once]
-  D --> E[WorkflowRunner]
-  E --> F[Registered handler 1]
-  F --> G[Registered handler N]
-  G --> H[Structured WorkflowResult]
-  H --> I[Immutable run snapshot]
-  D --> J[Cooperative cancellation / timeout]
-  J --> E
+sequenceDiagram
+  participant Host
+  participant Coordinator as WorkflowExecutionCoordinator
+  participant Lifecycle as FsmApiWorkflowLifecycle
+  participant FSM as FSM_API
+  participant Runner as WorkflowRunner
+
+  Host->>Coordinator: Submit(definition, context)
+  Coordinator->>Lifecycle: CreateRun(runId)
+  Lifecycle->>FSM: Create handle in Accepted
+  Coordinator-->>Host: Accepted snapshot (CurrentState)
+  Host->>Coordinator: StartAsync(runId)
+  Coordinator->>Lifecycle: Transition(Running)
+  Lifecycle->>FSM: Update(unique processing group)
+  Coordinator->>Runner: RunWithContextAsync
+  Runner-->>Coordinator: WorkflowResult
+  Coordinator->>Lifecycle: Transition(terminal status)
+  Lifecycle->>FSM: Update(unique processing group)
+  Host->>Coordinator: GetSnapshot(runId)
+  Coordinator->>FSM: Read CurrentState
+  Coordinator-->>Host: Immutable snapshot + result
 ```
 
-The definition is ordered and sequential. The coordinator retains snapshots only while it exists. A timeout requests cooperative cancellation; it is not hard termination. The task coordinator is not called by the workflow runner unless an explicit host composition connects them.
+`WorkflowRunner` remains the only sequential async step executor. FSM_API is not a replacement runner or parallel scheduler. The adapter serializes its own FSM_API operations with a static gate; unrelated consumers of the same process-global FSM_API registry must coordinate at their host boundary.
 
 ## Governed task path
 
@@ -66,11 +85,11 @@ flowchart TD
   G -->|Mismatch, incomplete, exhausted, ambiguous| J[Blocked / CodeRed]
   I --> D
   H --> K[Human review / handoff]
-  L[Active CODE RED incident] --> M[Host-authenticated, signed recovery receipt]
+  L[Active CODE RED incident] --> M[Host-issued signed recovery receipt]
   M --> N[Bounded CodeRed to Investigating recovery]
 ```
 
-This is a conceptual summary of the implemented contracts, not a claim that every external GitHub/CiAi/ServerApp adapter is live. Repository mutation is separately capability-gated and requires a concrete trusted host adapter. A test fake is not production authorization.
+This is the current Execution-side task transition contract. Draft PR #32 proposes moving task transition mechanics to FSM_API and changing CODE RED authorization to a host approval gate; it is not part of the inspected development baseline. Do not describe that candidate as shipped.
 
 ## Evidence and provider boundaries
 
@@ -85,7 +104,7 @@ This is a conceptual summary of the implemented contracts, not a claim that ever
 
 | Neighbor | Boundary |
 |---|---|
-| FSM_API | State-machine mechanics; Execution consumes actual APIs in its deterministic proof and does not reimplement them |
+| FSM_API | Authoritative finite-state mechanics for workflow-run lifecycle; task lifecycle integration remains a separate gate |
 | FSM_COS | MicroBundle composition and RuntimeAssembly handoff; not a workflow runner |
 | FSM_Serialization | Serialization primitives; no universal Execution manifest is implied |
 | HeadlessAi | Model/provider execution; Execution retains task/lease/turn authority |
@@ -96,11 +115,12 @@ This is a conceptual summary of the implemented contracts, not a claim that ever
 
 ## Operational limits
 
-- Workflow run state is in-memory; governed task/incident/attempt journals are local-filesystem persistence.
+- Workflow run state and handles are in-memory; governed task/incident/attempt journals are local-filesystem persistence.
 - JSONL coordination is not a distributed database or multi-host lock service.
 - Capability grants are not a process/container sandbox.
 - No arbitrary workflow scripts or self-authorizing definitions.
 - Live GitHub dispatch, callback ingress, full CiAi evidence delivery, production human-authentication, real provider invocation, and end-to-end repair/handoff remain unverified on this development baseline.
+- The FSM_API task lifecycle migration is not yet integrated; do not imply that task state is currently FSM_API-backed.
 - A Pages artifact is a validated static artifact, not a live deployment or authenticated host.
 - No release, merge, publication, deployment, or branch deletion follows automatically from a successful test.
 
