@@ -3,23 +3,21 @@
 
 # FSM_Execution Domain and Ownership
 
-**Baseline:** `development` at `cacc0de8b46fcccab287770d3895f3f58d5f5aeb` (2026-12-05). The repository's latest observed execution proof and Pages artifact workflows passed on this revision; Sith Policy failed because additional branch refs remain. This document describes the checked-in development tree, not the union of open draft PRs.
+**Inspected implementation:** `development` at `8cd0a4223e2853dfd5cd8bc7a4b46188c0d7c2c5`. The exact-head proof workflow passed with 143 tests, all project builds, the separate-process FSM_API probe, and repeatable Fox/Sheepdog evidence. Sith Policy failed because noncanonical branches remain. The Pages artifact was last validated at `7a1be346`; the documentation follow-up is being rebuilt separately. This document describes the development tree, not the union of open draft PRs.
 
 ## Domain definition
 
-**FSM_Execution is the Workshop's host-neutral work-execution and governed-work lifecycle boundary.** It accepts explicit work, validates its contract before side effects, coordinates execution through host-registered capabilities, tracks task/run state and bounded authority, records auditable outcomes, and reconciles trusted external evidence before a lifecycle decision can advance.
+**FSM_Execution is the Workshop's host-neutral work-execution and governed-work lifecycle boundary.** It accepts explicit work, validates contracts before side effects, coordinates execution through host-registered capabilities, tracks workflow/task state and bounded authority, records auditable outcomes, and reconciles trusted external evidence before evidence-gated decisions can advance.
 
 Execution owns the *meaning and lifecycle of work*. It does not own the environment that supplies credentials, external transports, model providers, UI, composition, or publication authority.
 
-The core invariant is:
+> A request describes work; Execution validates and coordinates its lifecycle; a host supplies explicitly authorized capabilities; independently verified evidence determines evidence-gated decisions; a human retains approval authority for consequential actions.
 
-> A request describes work; Execution validates and coordinates its lifecycle; a host supplies explicitly authorized capabilities; independently verified evidence determines evidence-gated transitions; a human retains approval authority for consequential actions.
+## Two distinct lifecycles
 
-## Domain model: two related but distinct lifecycles
+Execution has two related but separate state machines. They must not be collapsed into a generic runner.
 
-Execution contains two different lifecycle models. They must not be collapsed into a single generic runner.
-
-### 1. Explicit workflow execution
+### 1. Explicit workflow execution — FSM_API-backed
 
 The workflow runtime is a host-neutral, in-process sequential executor.
 
@@ -29,23 +27,28 @@ The workflow runtime is a host-neutral, in-process sequential executor.
 - `WorkflowExecutionContext` exchanges bounded JSON data: at most 128 entries, 64 KiB per value, 1 MiB total, and JSON depth 32. Inputs are cloned immutable snapshots; outputs are write-once.
 - `WorkflowRunner` executes registered handlers sequentially and returns structured step/workflow outcomes. Failure and cancellation stop later work; remaining steps are marked skipped. Exception details are reduced to safe type-level diagnostics.
 - `WorkflowExecutionCoordinator` accepts a run, starts it once, exposes immutable snapshots, supports cancellation and optional cooperative timeout, and awaits cooperative work during asynchronous disposal.
+- `FsmApiWorkflowLifecycle` gives each coordinator a unique FSM_API definition/processing group and each run its own FSM_API handle/context. `FSMHandle.CurrentState` is the authoritative workflow-run status; Execution does not keep a second mutable run-status field. Guarded edges are evaluated by FSM_API through explicit `FsmApi.Interaction.Update` calls. The source is pinned in CI to FSM_API development commit `7ddfd3d078d6546fe394020975c4a6bf6a5c80b3`.
 
-This runtime is deliberately modest: it is not a parallel DAG scheduler, distributed queue, durable workflow engine, transaction manager, or process sandbox. Run snapshots are retained in memory for the coordinator lifetime. A handler that ignores cancellation can delay shutdown; a timeout requests cancellation and cannot forcibly terminate that handler.
+FSM_API owns finite-state definitions, handles, guarded transition evaluation, processing groups, and explicit handle destruction. Execution owns workflow semantics, preflight validation, asynchronous handler execution, cancellation/timeout policy, result mapping, and host lifecycle. FSM_API is not used as a replacement for `WorkflowRunner` and is not a second scheduler.
 
-### 2. Governed repository-work lifecycle
+This runtime remains in-process. Run snapshots/handles are not persisted across process loss. Cancellation and timeout are cooperative; a handler that ignores its token can delay completion and disposal.
+
+### 2. Governed repository-work lifecycle — Execution transition policy
 
 The governed-work model tracks a task across bounded investigation, implementation, validation, repair, and human-review handoff. It is not the sequential workflow runner.
 
 - `WorkTaskRequest` binds a versioned task to a canonical repository, issue URL/number, full base commit SHA, explicit repository-relative allowed paths, correlation identity, and bounded attempt budget.
-- `WorkTaskCoordinator` validates legal state transitions, claims, lease expiry, fencing-token identity, event ordering, attempt budgets, and evidence-gated decisions.
+- `WorkTaskCoordinator` validates legal state transitions, claims, lease expiry, fencing-token identity, event ordering, attempt budgets, and evidence-gated decisions. **In the current development tree, this task transition graph is still enforced by Execution's own deterministic transition policy; it has not yet been migrated to FSM_API.**
 - Claims are time-bounded and fenced. Once a lease expires or is superseded, its former token cannot authorize later transitions.
 - Task events are sequenced audit records. Evidence-derived transitions retain exact CI run/attempt identity and the evidence-payload digest.
 - `PersistentWorkTaskCoordinator` restores snapshots from `JsonlWorkTaskStore` and persists mutations to an append-only local journal. If persistence fails after an in-memory mutation, the coordinator fails closed and requires restart/recovery from the durable journal.
 - `WorkTaskRepairDecisionPolicy` evaluates contiguous, exact-provenance CI attempts against the task, repository, isolated branch, workflow path, candidate SHA, attempt ceiling, and elapsed-time budget. Incomplete, mismatched, duplicate, stale, or ambiguous evidence cannot produce a review-ready result.
 - `WorkTaskCapabilityRegistry` issues opaque, short-lived, revocable grants bound to a live task lease, agent, repository, isolated branch, base/candidate SHA, allowed paths, and explicit action names. The registry is an authorization seam, not an OS/process sandbox.
-- CODE RED incidents are separate durable records. Recovery requires a host-issued, signed, short-lived receipt bound to the active incident sequence and current task-event sequence. Execution verifies the configured receipt trust and records the consumed receipt with the recovery event; authentication of the human and receipt issuance remain host responsibilities.
+- CODE RED incidents are separate durable records. Current development recovery uses a host-issued, signed, short-lived receipt bound to the active incident sequence and current task-event sequence. Execution verifies the configured receipt trust and records the consumed receipt with the recovery event; authentication of the human and receipt issuance remain host responsibilities.
 
-The JSONL stores are local-filesystem durability primitives. Their append/replay and cooperating-writer behavior do not establish a distributed database, multi-host consensus, or safe semantics on arbitrary network filesystems.
+The FSM_API-backed task lifecycle and host approval-gate approach on draft PR #32 are not part of this baseline. They require careful integration against the current Execution namespace and compatibility requirements before replacing the existing signed-receipt path.
+
+The JSONL stores are local-filesystem durability primitives. Their append/replay behavior does not establish a distributed database, multi-host consensus, or safe semantics on arbitrary network filesystems.
 
 ## External evidence and provider boundaries
 
@@ -55,7 +58,7 @@ Execution persists a request/task mapping and dispatch intent before crossing th
 
 The development tree includes durable request-mapping/notice-receipt ledgers, exact-run marker parsing, dispatch-intent coordination, and deterministic reconciliation contracts. The documented `execution.ciai-artifact-ingress.v1` callback boundary describes metadata-only notice acceptance followed by immutable artifact retrieval.
 
-**Not yet proven as a live end-to-end integration:** the authenticated HTTPS receiver and concrete production transport, complete CiAi producer publication/notice/receipt composition, live GitHub dispatch/reconciliation, remote callback delivery, and a full red → trusted evidence → bounded repair → green → human-reviewable handoff. Draft PRs may contain additional candidate work, but their code is not part of this development baseline until integrated and validated.
+**Not yet proven as a live end-to-end integration:** authenticated HTTPS receiver and concrete production transport, complete CiAi producer publication/notice/receipt composition, live GitHub dispatch/reconciliation, remote callback delivery, and a full red → trusted evidence → bounded repair → green → human-reviewable handoff. Draft PRs may contain additional candidate work, but their code is not part of this development baseline until integrated and validated.
 
 ### HeadlessAi invocation
 
@@ -67,7 +70,7 @@ Builds and fake-transport contract tests do not prove a live provider invocation
 
 | Domain | Authority | Execution relationship |
 |---|---|---|
-| FSM_API | Finite-state-machine mechanics | Used by deterministic proof projects; Execution does not reimplement FSM primitives |
+| FSM_API | Finite-state definitions, handles, guarded transitions, processing groups, handle lifecycle | Authoritative mechanics for production workflow-run status; task lifecycle migration remains outstanding |
 | FSM_COS | MicroBundle resolution/composition and `RuntimeAssembly` | Separate composition boundary; an assembly is not a workflow definition or result |
 | FSM_Serialization | Serialization primitives/contracts | No universal Execution workflow format is claimed |
 | HeadlessAi | Provider-neutral model request/execution | Execution owns task/lease/turn lifecycle and validates normalized provenance; host owns credentials |
@@ -78,8 +81,6 @@ Builds and fake-transport contract tests do not prove a live provider invocation
 | AnyApp / WebApp / WebPage / headless CI | Host environments | Adapt environment capabilities without duplicating the Execution lifecycle |
 
 ## Status vocabulary
-
-Use these labels precisely in code, docs, Pages, and StoryBuilder handoffs:
 
 - **Implemented in development:** source is present on the inspected `development` revision.
 - **Tested:** a named automated test/workflow passed on the exact cited SHA.
@@ -103,19 +104,18 @@ A green deterministic test suite is evidence for the tested contract, not proof 
 
 ## Next domain gates
 
-1. Complete the current-source contract audit for task admission, lease/capability invalidation, exact-run evidence, artifact callback, and repository-operation boundaries.
-2. Integrate FSM_API lifecycle mechanics only through a tested seam that preserves the existing WorkflowRunner and does not duplicate FSM_API.
-3. Complete the authenticated CiAi evidence vertical slice with restart/fault-injection and exact-run provenance.
-4. Complete host-owned human-approval and repository-operation composition without moving credentials or authorization into GUI/model output.
-5. Prove one real provider invocation through host-managed credentials.
-6. Add source-derived UML and stale-document checks so type, contract, tests, and diagrams remain aligned.
-7. Validate the Pages experience in a browser and coordinate its visitor journey with StoryBuilder; artifact validation is not deployment.
+1. Move the governed task transition graph to FSM_API while preserving evidence-only transitions, signed CODE RED receipt verification, durable replay, and current event-wire compatibility.
+2. Complete the authenticated CiAi evidence vertical slice with restart/fault-injection and exact-run provenance.
+3. Complete host-owned human-approval and repository-operation composition without moving credentials or authorization into GUI/model output.
+4. Prove one real provider invocation through host-managed credentials.
+5. Add source-derived UML and stale-document checks so type, contract, tests, and diagrams remain aligned.
+6. Validate the Pages experience in a browser and coordinate its visitor journey with StoryBuilder; artifact validation is not deployment.
 
 ## Related documents
 
 - [README](../README.md) — product orientation and current proof.
 - [Architecture](ARCHITECTURE.md) — component and host boundaries.
-- [Workflow semantics](WORKFLOW_SEMANTICS.md) — sequential workflow contract.
+- [Workflow semantics](WORKFLOW_SEMANTICS.md) — sequential workflow and FSM_API lifecycle contract.
 - [Governed work task lifecycle](WORK_TASK_LIFECYCLE.md) — task states, leases, audit and evidence gates.
 - [HeadlessAi turn bridge](HEADLESSAI_TURN_BRIDGE.md) — invocation, provenance and indeterminate-call rules.
 - [CiAi artifact callback contract](CIAI_ARTIFACT_CALLBACK_CONTRACT.md) — notice/pull/receipt boundary.
@@ -123,7 +123,3 @@ A green deterministic test suite is evidence for the tested contract, not proof 
 - [Roadmap and readiness](ROADMAP.md) — verified milestones and next gates.
 - [Pages experience](PAGES_EXPERIENCE.md) — visitor journey and publication boundary.
 - [UML policy and inventory](UML/README.md) — diagram evidence and coverage.
-
----
-<!-- THE SINGULARITY WORKSHOP FOOTER -->
-<p align="center"><img src="https://raw.githubusercontent.com/TrentBest/FSM_API/master/Documentation/Branding/TheSingularityWorkshop.png" alt="The Singularity Workshop avatar" width="200" /></p>
