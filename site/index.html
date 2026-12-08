@@ -49,7 +49,7 @@ footer{flex:0 0 auto;border-top:1px solid #ffffff20;padding:9px 0 12px;color:var
 </style>
 </head>
 <body>
-<section class="opening" id="openingCinematic" role="region" aria-label="Execution Control Deck opening">
+<section class="opening" id="openingCinematic" role="region" aria-label="Execution Control Deck opening" hidden>
   <div class="opening-panel">
     <div class="opening-copy">
       <div class="opening-eyebrow" id="openingEyebrow">THE WORKSHOP · ARRIVAL 01 / 05</div>
@@ -158,8 +158,10 @@ nextOpening.addEventListener("click", () => {
 });
 skipOpening.addEventListener("click", closeOpening);
 document.getElementById("replayOpening").addEventListener("click", showOpening);
-renderOpening();
-skipOpening.focus();
+opening.addEventListener("keydown", event => {
+  if (event.key === "Escape") closeOpening();
+});
+showOpening();
 
 const roles={
  execution:["FSM_Execution · The work orchestrator","Execution validates complete work before side effects, runs registered steps, and governs task leases, capabilities, evidence decisions, and outcomes. FSM_API owns workflow-run state transitions; Execution owns asynchronous workflow semantics and host orchestration. It does not own GUI rendering, REST transport policy, or FSM_COS composition."],
