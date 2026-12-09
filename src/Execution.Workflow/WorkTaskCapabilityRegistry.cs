@@ -1,5 +1,6 @@
 namespace TheSingularityWorkshop.Execution;
 
+
 /// <summary>Explicit host-approved operations. Privileged release and merge operations are intentionally absent.</summary>
 public enum WorkTaskAction
 {
@@ -99,9 +100,8 @@ public sealed class WorkTaskCapabilityRegistry
                 currentTask.Status is WorkTaskStatus.Queued or WorkTaskStatus.Blocked or WorkTaskStatus.ReviewReady or
                     WorkTaskStatus.HandedOff or WorkTaskStatus.Stopped or WorkTaskStatus.Failed)
                 throw new UnauthorizedAccessException("The task no longer has an active agent lease.");
-            if (currentTask.Events.Any(item => item.Sequence > capability.TaskEventSequence &&
-                item.Current == WorkTaskStatus.CodeRed))
-                throw new UnauthorizedAccessException("Capability was invalidated by a CODE RED transition; host-approved recovery requires a fresh grant.");
+            if (currentTask.Events.Any(item => item.Sequence > capability.TaskEventSequence))
+                throw new UnauthorizedAccessException("Capability was invalidated by a task lifecycle transition; a fresh host authorization grant is required.");
             if (currentTask.Status == WorkTaskStatus.CodeRed && action != WorkTaskAction.ReadRepository)
                 throw new UnauthorizedAccessException("CODE RED permits read-only repository access; mutating operations are suspended.");
             if (!string.Equals(currentTask.Request.TaskId, capability.TaskId, StringComparison.Ordinal) ||
