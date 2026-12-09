@@ -70,6 +70,12 @@ sequenceDiagram
 
 `WorkflowRunner` remains the only sequential async step executor. FSM_API is not a replacement runner or parallel scheduler. The adapter serializes its own FSM_API operations with a static gate; unrelated consumers of the same process-global FSM_API registry must coordinate at their host boundary.
 
+## Composed runtime handoff
+
+FSM_COS `RuntimeAssembly` is a composition result, not an executable runtime contract. The current MicroBundleDomain contract exposes bundle identity/dependencies/providers plus `Load` and bounded `Arbitrate`; provider IDs are metadata, not invocable work declarations. FSM_COS preserves composition/load facts and returns loaded bundle instances, arbitration metadata, intent, and resolved configuration. Its manifest schedule is a dependency/load plan, not a live process scheduler.
+
+FSM_Execution therefore does **not** accept `RuntimeAssembly` as a `WorkflowDefinition`, flatten bundles into sequential workflow steps, tick a shared FSM_API processing group, or infer executable callbacks from provider IDs. The current workflow runner remains a separate sequential handler model. A typed assembly adapter is blocked on the domain-owned work-unit/scheduling contract and the effective-capability/arbitration discovery that must inform it. See [Composed Runtime Handoff](COMPOSED_RUNTIME_HANDOFF.md) for the source-backed contract map and the acceptance gates for a future vertical slice.
+
 ## Governed task path
 
 ```mermaid
