@@ -9,6 +9,8 @@
     "adp/github-app-host-credentials",
     "chore/retire-fsm-foundry-name",
     "development",
+    "docs/refresh-exact-head-evidence",
+    "docs/runtime-assembly-execution-boundary",
     "feature/adp-human-approval-queue",
     "feature/adp-human-approval-queue-dev",
     "feature/autonomous-development-status-projection",
@@ -25,11 +27,12 @@
     "feature/foundry-host-repository-operation-gate",
     "feature/foundry-hub-execution-contract",
     "feature/fsm-execution-core-identity-and-theory",
+    "fix/capability-lifecycle-sequence-fence",
     "master"
   ],
-  "branch_count": 20,
+  "branch_count": 23,
   "status": "NON-COMPLIANT",
-  "evaluated_at": "2026-12-08T15:30:27Z",
-  "workflow_run": "https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/actions/runs/48094353452",
-  "triggering_commit": "33d83b34a5650d24f795746091d69cd2199dfd52"
+  "evaluated_at": "2026-12-09T17:56:06Z",
+  "workflow_run": "https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/actions/runs/48367652389",
+  "triggering_commit": "004d6a97e16bdbaae5bc5f89b1ef456e9eef8768"
 }
