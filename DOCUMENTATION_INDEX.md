@@ -12,7 +12,8 @@
 - [Agent onboarding](AGENTS.md) — repository-specific contribution, safety, branch, release, and documentation rules.
 - [Gallery](Gallery.md) — demonstrations and recipes.
 - [Domain and ownership](docs/DOMAIN.md) — workflow/task lifecycle split, neighbor ownership, safety invariants, and status vocabulary.
-- [Architecture](docs/ARCHITECTURE.md) — FSM_API-backed workflow run state, Execution-owned task lifecycle, and host boundaries.
+- [Architecture](docs/ARCHITECTURE.md) — FSM_API-backed workflow run state, Execution-owned task lifecycle, host boundaries, and the composed-runtime execution gap.
+- [Composed runtime handoff](docs/COMPOSED_RUNTIME_HANDOFF.md) — source-backed MicroBundleDomain/FSM_COS/FSM_Execution contract map and future adapter gates.
 - [Workflow semantics](docs/WORKFLOW_SEMANTICS.md) — version-1 execution model, FSM_API transition authority, bounded context, and limitations.
 - [FSM_API lifecycle adapter companion](src/Execution.Workflow/FsmApiWorkflowLifecycle.md) — adapter contract, ownership, processing-group semantics, cleanup, and tests.
 - [FSM_API lifecycle UML](docs/UML/FsmApiWorkflowLifecycleUML.md) — type neighborhood, guarded edges, and transition sequence.
@@ -37,8 +38,8 @@
 | Task capability/evidence gates | Implemented as local contracts and deterministic policy | Exact candidate/run/attempt provenance, bounded attempts/time, scoped grants; live repository adapter remains |
 | HeadlessAi turn bridge and host adapter | Implemented and tested with pinned source | [Turn bridge](docs/HEADLESSAI_TURN_BRIDGE.md), [host adapter](docs/HEADLESSAI_HOST_ADAPTER.md); real provider invocation unverified |
 | CiAi artifact ingress | Wire contract and partial local ledger support | [Callback contract](docs/CIAI_ARTIFACT_CALLBACK_CONTRACT.md); authenticated receiver, immutable pull, and producer delivery remain |
-| CI execution | Exact-head proof run #47962956879 passed 143 tests, builds, and deterministic FSM_API demonstrations on the current cinematic site revision | [Latest proof](https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/actions/runs/47962956879); Sith Policy remains failed on extra branches [#47962956921](https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/actions/runs/47962956921) |
-| Pages artifact | Fixed-stage workbench plus silent five-beat Control Deck arrival passed artifact and CiAi contract validation | [Pages run #47962957344](https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/actions/runs/47962957344); artifact uploaded, deploy job skipped; browser validation/deployment remain separate |
+| CI execution | Exact-head proof #567 passed workflow tests, project builds, separate-process FSM_API probe, Fox/Sheepdog scenario, and evidence upload at `0382bcc45dfa5469f6478b7f64f4cf3aa2ac84c9` | [Proof #567](https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/actions/runs/48007046024); Sith Policy remains failed on extra branches [#1376](https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/actions/runs/48250043905) |
+| Pages artifact | Fixed-stage workbench plus silent five-beat Control Deck arrival passed artifact and CiAi contract validation on a prior site revision | [Pages run #30](https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/actions/runs/48006711940); artifact uploaded, deploy job skipped; current-source rebuild, browser validation, and deployment remain separate |
 | Source-derived UML | Manual views and companion docs, now including the FSM_API lifecycle adapter | [UML inventory](docs/UML/README.md); automated generation/stale-view checks remain |
 | Release/publication | Not in scope | Requires explicit owner approval |
 
