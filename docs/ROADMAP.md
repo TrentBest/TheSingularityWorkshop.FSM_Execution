@@ -3,7 +3,7 @@
 
 # FSM_Execution Roadmap and Readiness
 
-**Inspected implementation:** `development` at `4ca2ff811739765ebc953aac422a94ef12d257b1`. No completion percentage is asserted. Exact-head [Execution proof run #47962956879](https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/actions/runs/47962956879) passed 143 tests, all project builds, separate-process FSM_API probe, repeatable Fox/Sheepdog evidence, and artifact upload. [Sith Policy run #47962956921](https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/actions/runs/47962956921) failed because extra branch refs remain. The five-beat Control Deck arrival and updated Pages artifact passed on this exact revision in [run #47962957344](https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/actions/runs/47962957344), including fixed-stage/navigation/JavaScript validation, exact provenance assembly, and CiAi repository/progress contract validation. The deployment job was skipped. No deployment is claimed.
+**Inspected implementation:** `development` at `0382bcc45dfa5469f6478b7f64f4cf3aa2ac84c9`. Exact-head [Execution proof #567](https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/actions/runs/48007046024) passed the workflow runtime tests, project builds, separate-process FSM_API probe, repeatable Fox/Sheepdog scenario, and evidence artifact upload. [Sith Policy run #1376](https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/actions/runs/48250043905) failed because additional branch refs remain. The most recent Pages artifact validation remains [run #30](https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/actions/runs/48006711940) on site revision `e0bee854ba14ab3fe2ef177e471bfbb5180cfcde`; its deployment job was skipped and it does not prove the current development revision is deployed. No deployment is claimed.
 
 ## Current verified baseline
 
@@ -21,7 +21,7 @@
 | CiAi dispatch intent/reconciliation | Implemented as contracts and local ledgers | Persist-before-dispatch intent, exact run marker and independent run observation; live GitHub adapter not proven |
 | CiAi artifact callback | Contract plus partial local receipt/mapping support | Authenticated HTTPS receiver, immutable artifact pull, full producer delivery/receipt vertical still outstanding |
 | HeadlessAi turn bridge | Implemented and tested with adapter contract | Lease/provenance checks and durable indeterminate-call suppression; real provider invocation unverified |
-| Pages workbench | Artifact build and validation passed on prior documentation revision | Fixed-stage static experience, exact build provenance, CiAi repository/progress contract; current revision must be rebuilt; no deployment |
+| Pages workbench | Fixed-stage workbench and silent five-beat Control Deck arrival exist; latest artifact validation is on prior site revision | [Pages run #30](https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/actions/runs/48006711940) uploaded the artifact and passed CiAi contracts; deployment skipped. Rebuild and browser-check current site revision before any deployment claim |
 | Source-derived UML | Partial/manual | Selected diagrams exist; new FSM_API lifecycle companion/view added; full type coverage and stale-view detection remain |
 | Cross-host integration | Partial | Host contracts exist; full AnyApp/WebPage/ServerApp integration proof remains |
 
@@ -112,7 +112,8 @@ The Sith Policy evaluation for this inspected source/site revision, [run #479629
 - [x] StoryBuilder canonical roster and destination register include Execution Control Deck; StoryBuilder .NET/Pages validation passed on the roster update.
 - [x] Latest Pages artifact passed validation on the FSM_API-backed source and cinematic site revision.
 - [ ] Validate visitor journey in a real browser, including keyboard, reduced-motion, responsive, and accessible navigation.
-- [ ] Coordinate canonical roster entry and Workshop entry/exit handoff with StoryBuilder.
+- [ ] Rebuild the Pages artifact against the current development site source and record exact-revision validation; docs-only CI is not a Pages build.
+- [ ] Coordinate canonical roster entry and Workshop entry/exit handoff with StoryBuilder; the current Control Deck coordination brief is tracked in [StoryBuilder #40](https://github.com/TrentBest/StoryBuilder/issues/40).
 - [ ] Obtain explicit deployment authorization and inspect the live destination after successful deployment.
 
 ### M6 — Release and publication readiness
