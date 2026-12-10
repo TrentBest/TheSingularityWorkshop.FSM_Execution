@@ -28,11 +28,12 @@
     "feature/foundry-hub-execution-contract",
     "feature/fsm-execution-core-identity-and-theory",
     "fix/capability-lifecycle-sequence-fence",
-    "master"
+    "master",
+    "pages/execution-control-deck-handoff"
   ],
-  "branch_count": 23,
+  "branch_count": 24,
   "status": "NON-COMPLIANT",
-  "evaluated_at": "2026-12-09T17:56:06Z",
-  "workflow_run": "https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/actions/runs/48367652389",
-  "triggering_commit": "004d6a97e16bdbaae5bc5f89b1ef456e9eef8768"
+  "evaluated_at": "2026-12-10T19:42:51Z",
+  "workflow_run": "https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/actions/runs/48631368402",
+  "triggering_commit": "13ad39f5c7f17bbebd0bc02ee7bd20ab2432c11f"
 }
