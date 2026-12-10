@@ -22,7 +22,7 @@ The fixed-stage workbench is an interactive technical instrument, not a conventi
 
 1. **Arrival — Work has a lifecycle.** Establish the problem: work needs an inspectable contract, an accountable lifecycle, and a result that is more meaningful than a console message. The first viewport explicitly separates verified workflow behavior, synthetic browser teaching scenarios, and pending composed-runtime integration.
 2. **Architecture — One Workshop, clear ownership.** Show Execution beside FSM_API, FSM_COS, FSM_REST, HeadlessAi, CiAi, ServerApp, GUI, and StoryBuilder. Distinguish current adapters from intended connections.
-3. **Runtime Handoff — Composition is not execution.** Explain that FSM_COS returns a typed RuntimeAssembly, while the current MicroBundle contract still lacks generic executable work units and scheduling intent. Show the upstream sequence and keep it visibly pending until all owners implement and verify their contracts.
+3. **Runtime Handoff — Composition is not execution.** Explain that FSM_COS returns a typed RuntimeAssembly and now supports optional, host-supplied typed provider preparation before bundle loading. Make clear that this composition-time capability seam is not a runtime work-unit or dispatch contract; keep composed execution visibly pending until the domain work-intent contract and downstream handoff are implemented and verified.
 4. **Lifecycle Lab — From request to outcome.** Let visitors explore a synthetic sequential workflow and its accepted/running/succeeded/failed/cancelled/timed-out states. Synthetic data must be labelled; it is not a live host.
 5. **Verified Proof — State behavior, not a mock.** Demonstrate the production workflow coordinator's FSM_API-backed lifecycle contract, then link the deterministic C# FSM_API probe and Fox/Sheepdog scenario to exact CI run and generated trace/SVG evidence. These are real scripted executions, not a live game or a generalized repository-agent demo.
 6. **Evidence Contract — Trust before transition.** Explain task/candidate/run/attempt binding, immutable evidence, bounded repair decisions, and CODE RED recovery. Clearly distinguish the FSM_API-backed workflow-run lifecycle from the still-Execution-owned governed-task transition policy.
@@ -31,7 +31,7 @@ The fixed-stage workbench is an interactive technical instrument, not a conventi
 
 ## Technical truth and visual evidence
 
-- `RuntimeAssembly` is a typed composition result, not an executable-work contract. The current `IMicroBundle` contract exposes composition lifecycle (`Load` / `Arbitrate`), not generic execution/tick callbacks; provider identifiers and composition/load order are not scheduler semantics.
+- `RuntimeAssembly` is a typed composition result, not an executable-work contract. `IMicroBundle` exposes composition lifecycle (`Load` / `Arbitrate`) and may opt into `IMicroBundlePreparable` for pre-load capability setup. In the current MicroBundleDomain/FSM_COS development-source path, a host-supplied `IMicroBundleProviderResolver` can resolve exact version-pinned typed handles during deterministic preparation before any bundle loads. This is composition-time provider access—not runtime provider dispatch, a work-unit contract, or scheduling semantics. Composition/load order remains distinct from runtime scheduling.
 - The current workflow path remains `WorkflowDefinition` → sequential `WorkflowRunner` with FSM_API-backed workflow-run state. It is distinct from composed MicroBundle execution.
 - The required upstream sequence is MicroBundleDomain #20 → #19 → FSM_COS #48 → FSM_Execution #2. The workbench labels this as pending integration, not a live adapter.
 - The first viewport presents a VERIFIED / SYNTHETIC / PENDING status rail: FSM_API-backed workflow state and deterministic CI proof; synthetic browser lifecycle scenarios; and the not-yet-implemented RuntimeAssembly execution adapter. The label describes verified code behavior, not a claim that a production host is deployed.
@@ -45,6 +45,16 @@ The fixed-stage workbench is an interactive technical instrument, not a conventi
 - HeadlessAi adapter builds/tests do not prove a real provider call.
 - The approval UI is inert/disconnected on public static Pages unless a trusted authenticated host session is present.
 - Repository status and provenance must come from the build artifact's exact source/run metadata, not hard-coded marketing claims.
+
+### Current upstream capability refinement (2026-12-10)
+
+The source-backed visitor explanation now includes the typed preparation seam introduced in the current development sources:
+
+- MicroBundleDomain development `af30f943bb227480e4b340647be99374c86237ed` adds portable ontology/version identity and dependency declarations (`IPortableMicroBundle`), exact provider references (`MicroBundleProviderReference`), optional pre-load preparation (`IMicroBundlePreparable` / `IMicroBundlePreparationContext`), and the host-owned resolver contract (`IMicroBundleProviderResolver`).
+- FSM_COS development `4e6a3ef9aff439ada39ddc5943cef379d3bf5468` implements deterministic provider preparation before `Load`, validates exact bundle/provider versions, and reports preparation failures as a distinct composition phase. This is available in repository-source or opt-in typed-preparation builds.
+- `RuntimeAssembly` still exposes composed bundle instances and composition metadata; it does not expose generic executable work units, runtime scheduling intent, or a scheduler/provider-dispatch queue. The provider preparation seam therefore does not close MicroBundleDomain #19 or FSM_Execution #2.
+
+The visitor should see this as a meaningful step forward in composition capability—not as proof that FSM_Execution can execute arbitrary composed MicroBundles. The pending Runtime Handoff stage remains technically correct.
 
 ## StoryBuilder coordination
 
