@@ -20,7 +20,7 @@ This is an authored presentation, not an executing workflow. The local lifecycle
 
 The fixed-stage workbench is an interactive technical instrument, not a conventional documentation landing page.
 
-1. **Arrival — Work has a lifecycle.** Establish the problem: work needs an inspectable contract, an accountable lifecycle, and a result that is more meaningful than a console message.
+1. **Arrival — Work has a lifecycle.** Establish the problem: work needs an inspectable contract, an accountable lifecycle, and a result that is more meaningful than a console message. The first viewport explicitly separates verified workflow behavior, synthetic browser teaching scenarios, and pending composed-runtime integration.
 2. **Architecture — One Workshop, clear ownership.** Show Execution beside FSM_API, FSM_COS, FSM_REST, HeadlessAi, CiAi, ServerApp, GUI, and StoryBuilder. Distinguish current adapters from intended connections.
 3. **Runtime Handoff — Composition is not execution.** Explain that FSM_COS returns a typed RuntimeAssembly, while the current MicroBundle contract still lacks generic executable work units and scheduling intent. Show the upstream sequence and keep it visibly pending until all owners implement and verify their contracts.
 4. **Lifecycle Lab — From request to outcome.** Let visitors explore a synthetic sequential workflow and its accepted/running/succeeded/failed/cancelled/timed-out states. Synthetic data must be labelled; it is not a live host.
@@ -34,6 +34,7 @@ The fixed-stage workbench is an interactive technical instrument, not a conventi
 - `RuntimeAssembly` is a typed composition result, not an executable-work contract. The current `IMicroBundle` contract exposes composition lifecycle (`Load` / `Arbitrate`), not generic execution/tick callbacks; provider identifiers and composition/load order are not scheduler semantics.
 - The current workflow path remains `WorkflowDefinition` → sequential `WorkflowRunner` with FSM_API-backed workflow-run state. It is distinct from composed MicroBundle execution.
 - The required upstream sequence is MicroBundleDomain #20 → #19 → FSM_COS #48 → FSM_Execution #2. The workbench labels this as pending integration, not a live adapter.
+- The first viewport presents a VERIFIED / SYNTHETIC / PENDING status rail: FSM_API-backed workflow state and deterministic CI proof; synthetic browser lifecycle scenarios; and the not-yet-implemented RuntimeAssembly execution adapter.
 - The five-beat arrival is silent and user-paced. Skip, Replay, Previous/Next, Escape dismissal, and reduced-motion behavior are implemented; it is presentation, not execution.
 - The local lifecycle simulator uses synthetic scenarios and must say so.
 - Production workflow-run status is read from an actual FSM_API handle. The adapter's source and guarded edges are documented and covered by exact-head tests.
