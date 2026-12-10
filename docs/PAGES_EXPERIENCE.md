@@ -20,16 +20,21 @@ This is an authored presentation, not an executing workflow. The local lifecycle
 
 The fixed-stage workbench is an interactive technical instrument, not a conventional documentation landing page.
 
-1. **Arrival — Work has a lifecycle.** Establish the problem: work needs an inspectable contract, an accountable lifecycle, and a result that is more meaningful than a console message.
+1. **Arrival — Work has a lifecycle.** Establish the problem: work needs an inspectable contract, an accountable lifecycle, and a result that is more meaningful than a console message. The first viewport explicitly separates verified workflow behavior, synthetic browser teaching scenarios, and pending composed-runtime integration.
 2. **Architecture — One Workshop, clear ownership.** Show Execution beside FSM_API, FSM_COS, FSM_REST, HeadlessAi, CiAi, ServerApp, GUI, and StoryBuilder. Distinguish current adapters from intended connections.
-3. **Lifecycle Lab — From request to outcome.** Let visitors explore a synthetic sequential workflow and its accepted/running/succeeded/failed/cancelled/timed-out states. Synthetic data must be labelled; it is not a live host.
-4. **Verified Proof — State behavior, not a mock.** Demonstrate the production workflow coordinator's FSM_API-backed lifecycle contract, then link the deterministic C# FSM_API probe and Fox/Sheepdog scenario to exact CI run and generated trace/SVG evidence. These are real scripted executions, not a live game or a generalized repository-agent demo.
-5. **Evidence Contract — Trust before transition.** Explain task/candidate/run/attempt binding, immutable evidence, bounded repair decisions, and CODE RED recovery. Clearly distinguish the FSM_API-backed workflow-run lifecycle from the still-Execution-owned governed-task transition policy.
-6. **Approvals — Human authority stays human.** The static Pages surface is not an authenticated Execution host. An approval panel may connect only when served through the trusted same-origin host session; on GitHub Pages it must remain disconnected and cannot approve or reject.
-7. **Ownership — The Workshop handoff.** Point to the domain-owned repositories and StoryBuilder's shared narrative archive without implying that a link proves runtime integration.
+3. **Runtime Handoff — Composition is not execution.** Explain that FSM_COS returns a typed RuntimeAssembly and now supports optional, host-supplied typed provider preparation before bundle loading. Make clear that this composition-time capability seam is not a runtime work-unit or dispatch contract; keep composed execution visibly pending until the domain work-intent contract and downstream handoff are implemented and verified.
+4. **Lifecycle Lab — From request to outcome.** Let visitors explore a synthetic sequential workflow and its accepted/running/succeeded/failed/cancelled/timed-out states. Synthetic data must be labelled; it is not a live host.
+5. **Verified Proof — State behavior, not a mock.** Demonstrate the production workflow coordinator's FSM_API-backed lifecycle contract, then link the deterministic C# FSM_API probe and Fox/Sheepdog scenario to exact CI run and generated trace/SVG evidence. These are real scripted executions, not a live game or a generalized repository-agent demo.
+6. **Evidence Contract — Trust before transition.** Explain task/candidate/run/attempt binding, immutable evidence, bounded repair decisions, and CODE RED recovery. Clearly distinguish the FSM_API-backed workflow-run lifecycle from the still-Execution-owned governed-task transition policy.
+7. **Approvals — Human authority stays human.** The static Pages surface is not an authenticated Execution host. An approval panel may connect only when served through the trusted same-origin host session; on GitHub Pages it must remain disconnected and cannot approve or reject.
+8. **Ownership — The Workshop handoff.** Point to the domain-owned repositories and StoryBuilder's shared narrative archive without implying that a link proves runtime integration.
 
 ## Technical truth and visual evidence
 
+- `RuntimeAssembly` is a typed composition result, not an executable-work contract. `IMicroBundle` exposes composition lifecycle (`Load` / `Arbitrate`) and may opt into `IMicroBundlePreparable` for pre-load capability setup. In the current MicroBundleDomain/FSM_COS development-source path, a host-supplied `IMicroBundleProviderResolver` can resolve exact version-pinned typed handles during deterministic preparation before any bundle loads. This is composition-time provider access—not runtime provider dispatch, a work-unit contract, or scheduling semantics. Composition/load order remains distinct from runtime scheduling.
+- The current workflow path remains `WorkflowDefinition` → sequential `WorkflowRunner` with FSM_API-backed workflow-run state. It is distinct from composed MicroBundle execution.
+- The required upstream sequence is MicroBundleDomain #20 → #19 → FSM_COS #48 → FSM_Execution #2. The workbench labels this as pending integration, not a live adapter.
+- The first viewport presents a VERIFIED / SYNTHETIC / PENDING status rail: FSM_API-backed workflow state and deterministic CI proof; synthetic browser lifecycle scenarios; and the not-yet-implemented RuntimeAssembly execution adapter. The label describes verified code behavior, not a claim that a production host is deployed.
 - The five-beat arrival is silent and user-paced. Skip, Replay, Previous/Next, Escape dismissal, and reduced-motion behavior are implemented; it is presentation, not execution.
 - The local lifecycle simulator uses synthetic scenarios and must say so.
 - Production workflow-run status is read from an actual FSM_API handle. The adapter's source and guarded edges are documented and covered by exact-head tests.
@@ -40,6 +45,16 @@ The fixed-stage workbench is an interactive technical instrument, not a conventi
 - HeadlessAi adapter builds/tests do not prove a real provider call.
 - The approval UI is inert/disconnected on public static Pages unless a trusted authenticated host session is present.
 - Repository status and provenance must come from the build artifact's exact source/run metadata, not hard-coded marketing claims.
+
+### Current upstream capability refinement (2026-12-10)
+
+The source-backed visitor explanation now includes the typed preparation seam introduced in the current development sources:
+
+- MicroBundleDomain development `af30f943bb227480e4b340647be99374c86237ed` adds portable ontology/version identity and dependency declarations (`IPortableMicroBundle`), exact provider references (`MicroBundleProviderReference`), optional pre-load preparation (`IMicroBundlePreparable` / `IMicroBundlePreparationContext`), and the host-owned resolver contract (`IMicroBundleProviderResolver`).
+- FSM_COS development `4e6a3ef9aff439ada39ddc5943cef379d3bf5468` implements deterministic provider preparation before `Load`, validates exact bundle/provider versions, and reports preparation failures as a distinct composition phase. This is available in repository-source or opt-in typed-preparation builds.
+- `RuntimeAssembly` still exposes composed bundle instances and composition metadata; it does not expose generic executable work units, runtime scheduling intent, or a scheduler/provider-dispatch queue. The provider preparation seam therefore does not close MicroBundleDomain #19 or FSM_Execution #2.
+
+The visitor should see this as a meaningful step forward in composition capability—not as proof that FSM_Execution can execute arbitrary composed MicroBundles. The pending Runtime Handoff stage remains technically correct.
 
 ## StoryBuilder coordination
 
@@ -59,11 +74,12 @@ StoryBuilder owns the shared universe, chronology, visitor handoffs, and narrati
 ## Build and publication
 
 - Pushes and pull requests targeting `development` validate fixed-stage HTML, in-page navigation, unique IDs, required sections, and inline JavaScript syntax.
+- PR preview builds use per-PR concurrency and replace stale commits; the development/manual publication lane remains serialized and cannot be cancelled by a preview.
 - The artifact includes exact `build.json` provenance plus CiAi repository/progress declarations.
 - CiAi validates repository and progress contracts during the Pages build.
 - Publication requires a manual `workflow_dispatch` on `development` with explicit `deploy=true`.
 - The deploy job calls CiAi's reusable workflow pinned to an exact SHA.
 
-The latest recorded opening/workbench artifact passed [Pages run #47962957344](https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/actions/runs/47962957344) on site/source revision `4ca2ff811739765ebc953aac422a94ef12d257b1`; fixed-stage/navigation/JavaScript validation, exact provenance assembly, artifact upload, and CiAi repository/progress validation passed. The deployment job was skipped. The implementation baseline remains `4ca2ff811739765ebc953aac422a94ef12d257b1`; its latest exact-head verification is [Execution proof run #562](https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/actions/runs/48006798871) on documentation head `71870a5646d07b893e21fed07d1965389a2f43fc`, where tests, builds, the separate-process FSM_API probe, repeatable Fox/Sheepdog execution, and evidence-artifact upload all passed. The updated site artifact passed [Pages run #30](https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/actions/runs/48006711940) on site revision `e0bee854ba14ab3fe2ef177e471bfbb5180cfcde`, including CiAi contract validation; deployment remains unperformed.
+The current development source baseline is `0382bcc45dfa5469f6478b7f64f4cf3aa2ac84c9`. Exact-head [Execution proof run #572](https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/actions/runs/48255883804) passed the workflow tests, all project builds, separate-process FSM_API probe, repeatable Fox/Sheepdog execution, and evidence-artifact upload on documentation-only PR head `69d2c591ec13069df2946288d168d408ae9933d3`. The prior baseline Pages artifact [run #30](https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/actions/runs/48006711940) belongs to older site revision `e0bee854ba14ab3fe2ef177e471bfbb5180cfcde`; it passed validation and CiAi contract checks, but deployment was skipped. The current Control Deck candidate is [PR #60](https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/pull/60); its exact-head Pages checks validate navigation, required sections, unique IDs, JavaScript syntax, source provenance, and CiAi repository/progress contracts, then upload the artifact. The deployment job is skipped; no public deployment or canonical route is claimed.
 
 A successful Pages workflow proves artifact validation/upload only. It is not a deployment, does not connect the visitor experience to an authenticated Execution host, and does not replace browser testing. The public route remains unverified until an explicitly authorized deployment succeeds and the live site is inspected.
