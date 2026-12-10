@@ -17,12 +17,24 @@ This document defines the current contract boundary between MicroBundle composit
 
 | Boundary | Implemented contract | Not established by that contract |
 |---|---|---|
-| MicroBundleDomain | `IMicroBundle` descriptor, dependencies, `Load`, bounded `Arbitrate`; descriptor provider identifiers | Generic executable work unit, invocable typed provider, cadence/priority/readiness semantics, same-frame producer/consumer contract |
-| FSM_COS manifest | Roots, dependency/load schedule, optional load-stage metadata, semantic intent | Runtime process scheduling; automatic bootstrap/deferred promotion; effective ontology/provenance graph |
+| MicroBundleDomain | `IMicroBundle` descriptor, dependencies, `Load`, bounded `Arbitrate`; additive portable identity/dependency declarations; versioned provider references; optional `IMicroBundlePreparable` and host-facing typed provider-resolution seam | Generic executable work unit, runtime provider dispatch/invocation protocol, cadence/priority/readiness semantics, same-frame producer/consumer contract |
+| FSM_COS composition | Resolves dependencies, prepares opted-in bundles in deterministic bundle-ID order before `Load`, and can use an optional host-supplied typed provider resolver in source/opt-in builds | Runtime process scheduling, work-unit dispatch, automatic bootstrap/deferred promotion, effective ontology/provenance graph |
 | FSM_COS `RuntimeAssembly` | Loaded bundle references, runtime identity, arbitration-round information, intent, and applicable resolved configuration | Generic `Execute`/`Tick`/start/pause/step/stop/dispose contract; host-neutral work-unit collection |
 | FSM_Execution workflow runtime | Validated `WorkflowDefinition`, registered handlers, sequential `WorkflowRunner`, FSM_API-backed workflow-run lifecycle | Semantically equivalent execution of an assembled MicroBundle runtime |
 
-Provider IDs are identifiers only. They do not prove a provider can be resolved, invoked, scheduled, or safely run concurrently. A dependency/load edge is not a same-frame execution dependency, and a process group is not by itself a scheduling policy.
+**Provider contract refinement (development source, 2026-12-10):** MicroBundleDomain now has additive `IPortableMicroBundle` identity/dependency declarations, versioned `MicroBundleProviderReference` values, `IMicroBundlePreparable`, `IMicroBundlePreparationContext`, and `IMicroBundleProviderResolver`. FSM_COS implements the preparation context and can accept a host-supplied resolver; its tested preparation phase resolves exact declared provider handles in deterministic bundle-ID order before any bundle `Load` callback. Preparation failure is surfaced as a distinct composition phase. These are real composition-time capabilities, not merely provider-ID strings. They still do **not** define an executable work unit, a runtime provider-dispatch protocol, scheduling intent, or an execution/tick lifecycle. The typed handle is resolved for a bundle's preparation/composition use; it is not evidence that FSM_Execution can schedule or invoke arbitrary work through it.
+
+A dependency/load edge is not a same-frame execution dependency, and a process group is not by itself a scheduling policy.
+
+## Development-source refinement: typed composition preparation (2026-12-10)
+
+The upstream development sources have advanced beyond the earlier provider-ID-only baseline. The current inspected checkpoints are:
+
+- [MicroBundleDomain development at `af30f943bb227480e4b340647be99374c86237ed`](https://github.com/TrentBest/TheSingularityWorkshop.MicroBundleDomain/tree/af30f943bb227480e4b340647be99374c86237ed): `IPortableMicroBundle` adds portable ontology/version identity and portable dependency declarations without replacing numeric runtime IDs; `IMicroBundlePreparable` and `IMicroBundlePreparationContext` define an optional pre-load preparation seam; `MicroBundleProviderReference` pins bundle ID/version and provider ID/contract version; `IMicroBundleProviderResolver` is host-owned.
+- [FSM_COS development at `4e6a3ef9aff439ada39ddc5943cef379d3bf5468`](https://github.com/TrentBest/TheSingularityWorkshop.FSM_COS/tree/4e6a3ef9aff439ada39ddc5943cef379d3bf5468): `FsmCos.Execute` / `TryExecute` accept an optional resolver in repository-source or opt-in typed-preparation builds. The composition preparation phase builds a deterministic version-pinned provider snapshot, validates exact references against loaded bundle declarations, resolves typed handles through the host resolver, and completes before any `Load` callback. Tests cover ordering, exact version matching, resolver absence/mismatch, and failure before loading.
+- The opt-in build symbols are `WORKSHOP_USE_REPOSITORY_SOURCES` and `WORKSHOP_ENABLE_TYPED_PROVIDER_PREPARATION`; the published package dependency baseline remains separate from these development-source capabilities.
+
+This advances the **composition/provider-access** side of the architecture. It does not close MicroBundleDomain #19: there is still no domain-owned declaration of executable work units, scheduling priority/cadence/readiness, execution dependencies, overload semantics, or work outcomes. `RuntimeAssembly` remains a composition result containing loaded bundle references and composition metadata; it does not expose a generic work queue, executable work-unit collection, runtime provider-dispatch contract, or scheduler. FSM_Execution therefore still must not infer work from providers, bundle load order, or preparation callbacks.
 
 ## Current integration decision
 
