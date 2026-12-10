@@ -50,6 +50,11 @@ assert "No live dispatch" in page
 assert "A composed assembly is not an executable-work contract." in page
 assert "typed work adapter pending" in page
 assert "MicroBundleDomain #20" in page
+home_start = page.index('<section class="wrap hero active" id="home"')
+home_end = page.index("</section>", home_start)
+home = page[home_start:home_end]
+for status_label in ("VERIFIED · PRODUCTION WORKFLOW", "SYNTHETIC · BROWSER LAB", "PENDING · COMPOSED RUNTIME"):
+    assert status_label in home, f"Missing first-viewport status: {status_label}"
 assert audit.inline_scripts, "No inline interaction script found"
 
 with tempfile.NamedTemporaryFile("w", suffix=".js", encoding="utf-8") as script:
