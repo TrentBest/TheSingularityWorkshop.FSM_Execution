@@ -34,7 +34,7 @@ The fixed-stage workbench is an interactive technical instrument, not a conventi
 - `RuntimeAssembly` is a typed composition result, not an executable-work contract. The current `IMicroBundle` contract exposes composition lifecycle (`Load` / `Arbitrate`), not generic execution/tick callbacks; provider identifiers and composition/load order are not scheduler semantics.
 - The current workflow path remains `WorkflowDefinition` → sequential `WorkflowRunner` with FSM_API-backed workflow-run state. It is distinct from composed MicroBundle execution.
 - The required upstream sequence is MicroBundleDomain #20 → #19 → FSM_COS #48 → FSM_Execution #2. The workbench labels this as pending integration, not a live adapter.
-- The first viewport presents a VERIFIED / SYNTHETIC / PENDING status rail: FSM_API-backed workflow state and deterministic CI proof; synthetic browser lifecycle scenarios; and the not-yet-implemented RuntimeAssembly execution adapter.
+- The first viewport presents a VERIFIED / SYNTHETIC / PENDING status rail: FSM_API-backed workflow state and deterministic CI proof; synthetic browser lifecycle scenarios; and the not-yet-implemented RuntimeAssembly execution adapter. The label describes verified code behavior, not a claim that a production host is deployed.
 - The five-beat arrival is silent and user-paced. Skip, Replay, Previous/Next, Escape dismissal, and reduced-motion behavior are implemented; it is presentation, not execution.
 - The local lifecycle simulator uses synthetic scenarios and must say so.
 - Production workflow-run status is read from an actual FSM_API handle. The adapter's source and guarded edges are documented and covered by exact-head tests.
