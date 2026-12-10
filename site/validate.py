@@ -49,6 +49,9 @@ assert "documented Execution–CiAi contract, not a live integration" in page
 assert "No live dispatch" in page
 assert "A composed assembly is not an executable-work contract." in page
 assert "typed work adapter pending" in page
+assert "IMicroBundlePreparable" in page
+assert "IMicroBundleProviderResolver" in page
+assert "composition-time provider resolution is not runtime provider dispatch" in page
 assert "MicroBundleDomain #20" in page
 home_start = page.index('<section class="wrap hero active" id="home"')
 home_end = page.index("</section>", home_start)
