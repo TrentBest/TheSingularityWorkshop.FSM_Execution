@@ -63,6 +63,7 @@ StoryBuilder owns the shared universe, chronology, visitor handoffs, and narrati
 ## Build and publication
 
 - Pushes and pull requests targeting `development` validate fixed-stage HTML, in-page navigation, unique IDs, required sections, and inline JavaScript syntax.
+- PR preview builds use per-PR concurrency and replace stale commits; the development/manual publication lane remains serialized and cannot be cancelled by a preview.
 - The artifact includes exact `build.json` provenance plus CiAi repository/progress declarations.
 - CiAi validates repository and progress contracts during the Pages build.
 - Publication requires a manual `workflow_dispatch` on `development` with explicit `deploy=true`.
