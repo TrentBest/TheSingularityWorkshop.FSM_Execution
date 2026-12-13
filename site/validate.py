@@ -61,6 +61,7 @@ assert "Composition-time provider resolution is not runtime provider dispatch" i
 assert "MicroBundleDomain #20" in page
 assert 'id="taskLifecycleLab"' in page, "The governed-task lifecycle simulator must be present"
 assert "every later task event invalidates earlier capabilities" in page, "Task capabilities must be fenced by every lifecycle event"
+assert "ReviewReady is a handoff-only phase" in page and "CreateDraftPullRequest" in page, "ReviewReady must be restricted to draft-PR handoff"
 for action in ("claim", "investigate", "implement", "validate", "success", "repair", "block", "code-red", "approve", "expire", "reclaim", "handoff", "stop", "fail", "reset"):
     assert f'data-task-action="{action}"' in page, f"Missing task-lifecycle action: {action}"
 assert 'CodeRed:["Investigating","Blocked","Stopped","Failed"]' in page, "The simulated CODE RED recovery edge must remain visible and guarded"
