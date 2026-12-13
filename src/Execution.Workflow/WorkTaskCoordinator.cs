@@ -252,8 +252,6 @@ public sealed class WorkTaskCoordinator : IDisposable
                 WorkTaskRepairDecision.CodeRed => WorkTaskStatus.CodeRed,
                 _ => throw new InvalidOperationException("Unknown repair decision.")
             };
-            if (!Allowed(state.Status, next))
-                throw new InvalidOperationException($"Evidence decision '{state.Status}' -> '{next}' is not allowed.");
             var previous = state.Status;
             state.SetStatus(next);
             if (next == WorkTaskStatus.Blocked)
