@@ -87,4 +87,4 @@ assert "build.json" in page, "The visitor experience must expose artifact proven
 assert "actions/workflows/execution-fsm-api-probe.yml?query=branch%3Adevelopment" in page, "Runtime proof must lead to current development workflow history"
 assert "49143540848" not in page and "6ea3b7636271f875ca938701b056db1f65df6c44" not in page, "Stale runtime proof provenance must not be presented as current"
 
-assert "exact checked-out SHA" in page and "evidence artifacts" in page, "Runtime proof must explain per-run provenance"
+assert "exact head SHA" in page and "evidence artifacts" in page, "Runtime proof must explain per-run provenance"
