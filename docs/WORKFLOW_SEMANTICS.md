@@ -90,7 +90,7 @@ Context is in-memory only and is not part of durable task or workflow journals. 
 - Cancellation and timeout are cooperative: a handler must observe and honor its cancellation token. Execution cannot forcibly stop a handler that ignores it. A timed-out run therefore remains Running until that handler returns.
 - When caller cancellation and timeout are both requested before the coordinator commits the terminal state, caller cancellation takes precedence.
 - Execution serializes its own calls into the process-global FSM_API registry. Other components sharing that registry must coordinate their own concurrent calls at the host boundary.
-- Governed task state is still managed by the Execution-side transition policy; FSM_API-backed task-state replay remains a separate integration gate.
+- Governed task state is read from each task's FSM_API handle. Execution retains task semantics, leases, attempts, evidence policy, and host authorization; the persistent journal replays validated events into fresh handles and re-verifies signed CODE RED receipts against current host trust.
 - Determinism is limited to the runner's declared order and outcome mapping; handler behavior and external systems may be nondeterministic.
 
 ## Source and verification
@@ -102,7 +102,9 @@ Context is in-memory only and is not part of durable task or workflow journals. 
 - [Context bounds and cloning tests](../tests/Execution.Workflow.Tests/WorkflowExecutionContextTests.cs)
 - [Sequential runner and outcome mapping](../src/Execution.Workflow/WorkflowRunner.cs)
 - [Retained lifecycle coordinator](../src/Execution.Workflow/WorkflowExecutionCoordinator.cs)
-- [FSM_API lifecycle adapter companion](../src/Execution.Workflow/FsmApiWorkflowLifecycle.md)
+- [FSM_API workflow lifecycle adapter companion](../src/Execution.Workflow/FsmApiWorkflowLifecycle.md)
+- [FSM_API governed-task lifecycle adapter companion](../src/Execution.Workflow/FsmApiWorkTaskLifecycle.md)
+- [FSM_API governed-task lifecycle neighborhood](UML/FsmApiWorkTaskLifecycleUML.md)
 - [FSM_API lifecycle neighborhood](UML/FsmApiWorkflowLifecycleUML.md)
 - [Runner tests](../tests/Execution.Workflow.Tests/WorkflowRunnerTests.cs)
 - [Lifecycle tests](../tests/Execution.Workflow.Tests/WorkflowExecutionCoordinatorTests.cs)
