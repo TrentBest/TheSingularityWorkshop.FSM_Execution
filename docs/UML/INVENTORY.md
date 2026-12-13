@@ -14,7 +14,7 @@ The repository now has two distinct production FSM_API lifecycle adapters: one f
 
 | Source area | Source files | Companion Markdown | Neighborhood UML | Status |
 |---|---:|---|---|---|
-| Workflow definition and runner | `WorkflowDefinition.cs`, `WorkflowRunner.cs`, `WorkflowValidator.cs` | `WorkflowDefinition.md`, `WorkflowRunner.md` | `WorkflowExecutionCoordinatorUML.md` | Implemented; tests pass |
+| Workflow definition and runner | `WorkflowDefinition.cs`, `WorkflowRunner.cs`, `WorkflowValidator.cs` | [Workflow semantics](../WORKFLOW_SEMANTICS.md) | `WorkflowExecutionCoordinatorUML.md` | Implemented; tests pass |
 | Workflow-run lifecycle | `WorkflowExecutionCoordinator.cs`, `FsmApiWorkflowLifecycle.cs` | `WorkflowExecutionCoordinator.md`, `FsmApiWorkflowLifecycle.md` | `FsmApiWorkflowLifecycleUML.md` | Implemented; FSM_API CurrentState authoritative |
 | Governed-task lifecycle | `WorkTaskCoordinator.cs`, `FsmApiWorkTaskLifecycle.cs` | `FsmApiWorkTaskLifecycle.md`, `WORK_TASK_LIFECYCLE.md` | `FsmApiWorkTaskLifecycleUML.md` | Implemented; event replay reconstructs FSM_API handles |
 | Durable task / incident / attempt journals | JSONL stores and persistent coordinators | `WORK_TASK_LIFECYCLE.md` | `FsmApiWorkTaskLifecycleUML.md` | Local single-host durability; not distributed |
