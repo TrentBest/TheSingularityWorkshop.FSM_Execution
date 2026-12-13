@@ -11,11 +11,13 @@
 - [README](README.md) — product intent and current verified baseline.
 - [Agent onboarding](AGENTS.md) — repository-specific contribution, safety, branch, release, and documentation rules.
 - [Gallery](Gallery.md) — demonstrations and recipes.
-- [Domain and ownership](docs/DOMAIN.md) — workflow/task lifecycle split, neighbor ownership, safety invariants, and status vocabulary.
-- [Architecture](docs/ARCHITECTURE.md) — FSM_API-backed workflow run state, Execution-owned task lifecycle, and host boundaries.
+- [Domain and ownership](docs/DOMAIN.md) — workflow/task lifecycle split, FSM_API state authority, neighbor ownership, safety invariants, and status vocabulary.
+- [Architecture](docs/ARCHITECTURE.md) — FSM_API-backed workflow-run and governed-task state, Execution-owned work semantics, and host boundaries.
 - [Workflow semantics](docs/WORKFLOW_SEMANTICS.md) — version-1 execution model, FSM_API transition authority, bounded context, and limitations.
 - [FSM_API lifecycle adapter companion](src/Execution.Workflow/FsmApiWorkflowLifecycle.md) — adapter contract, ownership, processing-group semantics, cleanup, and tests.
-- [FSM_API lifecycle UML](docs/UML/FsmApiWorkflowLifecycleUML.md) — type neighborhood, guarded edges, and transition sequence.
+- [FSM_API workflow lifecycle UML](docs/UML/FsmApiWorkflowLifecycleUML.md) — type neighborhood, guarded edges, and transition sequence.
+- [FSM_API governed-task lifecycle companion](src/Execution.Workflow/FsmApiWorkTaskLifecycle.md) — per-task state authority, transition guards, durable replay, and signed recovery.
+- [FSM_API governed-task lifecycle UML](docs/UML/FsmApiWorkTaskLifecycleUML.md) — source-grounded type neighborhood, task states, and restore sequence.
 - [Workflow execution context](docs/WORKFLOW_EXECUTION_CONTEXT.md) — typed JSON inputs/outputs, enforced size limits, host ownership, and data-only safety boundary.
 - [Governed work task lifecycle](docs/WORK_TASK_LIFECYCLE.md) — task envelopes, fenced leases, local journals, capabilities, CODE RED notices, and exact-CI repair decisions.
 - [CiAi artifact callback contract](docs/CIAI_ARTIFACT_CALLBACK_CONTRACT.md) — metadata notice, immutable artifact retrieval, durable receipt boundary, and outstanding host transport.
@@ -32,13 +34,13 @@
 | Domain ownership | Documented against the current source baseline | [Domain](docs/DOMAIN.md); keep implementation, adapter, and roadmap claims distinct |
 | Sequential workflow definition | Implemented, validated, and tested | [Definition](src/Execution.Workflow/WorkflowDefinition.cs), [validator](src/Execution.Workflow/WorkflowValidator.cs), [runner](src/Execution.Workflow/WorkflowRunner.cs) |
 | FSM_API production workflow lifecycle | Implemented and tested; exact-head proof passed | [Adapter](src/Execution.Workflow/FsmApiWorkflowLifecycle.cs), [tests](tests/Execution.Workflow.Tests/FsmApiWorkflowLifecycleTests.cs), [run #47959644925](https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/actions/runs/47959644925) |
-| FSM_API task lifecycle | Not yet integrated | Draft PR #32 proposes FSM_API-backed task-state replay; port against current namespace and preserve signed CODE RED receipt compatibility |
-| Governed work lifecycle | Implemented with Execution-owned transitions | [Task lifecycle](docs/WORK_TASK_LIFECYCLE.md); local journals are single-host durability, not distributed storage |
+| FSM_API task lifecycle | Implemented and tested | [Adapter](src/Execution.Workflow/FsmApiWorkTaskLifecycle.cs), [companion](src/Execution.Workflow/FsmApiWorkTaskLifecycle.md), [tests](tests/Execution.Workflow.Tests/WorkTaskCoordinatorTests.cs), and [proof #49142653103](https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/actions/runs/49142653103) |
+| Governed work lifecycle | Implemented with FSM_API-backed state and Execution-owned policy | [Task lifecycle](docs/WORK_TASK_LIFECYCLE.md); JSONL replay reconstructs handles; local journals are single-host durability, not distributed storage |
 | Task capability/evidence gates | Implemented as local contracts and deterministic policy | Exact candidate/run/attempt provenance, bounded attempts/time, scoped grants; live repository adapter remains |
 | HeadlessAi turn bridge and host adapter | Implemented and tested with pinned source | [Turn bridge](docs/HEADLESSAI_TURN_BRIDGE.md), [host adapter](docs/HEADLESSAI_HOST_ADAPTER.md); real provider invocation unverified |
 | CiAi artifact ingress | Wire contract and partial local ledger support | [Callback contract](docs/CIAI_ARTIFACT_CALLBACK_CONTRACT.md); authenticated receiver, immutable pull, and producer delivery remain |
-| CI execution | Exact-head proof run #47962956879 passed 143 tests, builds, and deterministic FSM_API demonstrations on the current cinematic site revision | [Latest proof](https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/actions/runs/47962956879); Sith Policy remains failed on extra branches [#47962956921](https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/actions/runs/47962956921) |
-| Pages artifact | Fixed-stage workbench plus silent five-beat Control Deck arrival passed artifact and CiAi contract validation | [Pages run #47962957344](https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/actions/runs/47962957344); artifact uploaded, deploy job skipped; browser validation/deployment remain separate |
+| CI execution | Exact-head proof run #49142653103 passed 147 tests, all builds, and deterministic FSM_API demonstrations | [Latest proof](https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/actions/runs/49142653103); Sith Policy remains failed on extra branches [#49142653096](https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/actions/runs/49142653096) |
+| Pages artifact | Prior fixed-stage workbench validated; updated dual-lifecycle source awaiting fresh artifact validation | Current Pages workflow validates source provenance and CiAi contracts; deployment and browser validation remain separate |
 | Source-derived UML | Manual views and companion docs, now including the FSM_API lifecycle adapter | [UML inventory](docs/UML/README.md); automated generation/stale-view checks remain |
 | Release/publication | Not in scope | Requires explicit owner approval |
 
