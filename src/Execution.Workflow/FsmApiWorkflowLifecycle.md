@@ -30,7 +30,7 @@ The adapter temporarily places the requested target state in the run's context. 
 
 The adapter owns the context objects it creates. On disposal it marks each context invalid, explicitly calls `FsmApi.Interaction.DestroyInstance` for every handle, clears its handle map, and destroys its unique FSM definition if it still exists. `IStateContext.IsValid` is a computation-eligibility flag, not a substitute for unregistering a handle.
 
-A static adapter gate serializes calls made by this Execution assembly into FSM_API's process-global registry. It does not coordinate unrelated consumers of FSM_API in the same process; a host sharing that registry must coordinate those calls at its own boundary.
+The workflow-run and governed-task adapters share `ExecutionFsmApiRegistryGate`, serializing calls made by this Execution assembly into FSM_API's process-global registry. It does not coordinate unrelated consumers of FSM_API in the same process; a host sharing that registry must coordinate those calls at its own boundary.
 
 ## Verification
 
