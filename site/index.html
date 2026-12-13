@@ -347,7 +347,7 @@ document.querySelectorAll("[data-task-action]").forEach(button=>button.addEventL
    if(taskAttempts>=3){taskLeaseExists=false;taskLeaseActive=false;taskTransition("Blocked","The attempt budget is exhausted; another repair cycle is not authorized and the lease is released.");}
    else taskTransition("RepairRequired","Evidence is actionable and the bounded policy permits another repair attempt.");
    break;
-  case "block":taskLeaseExists=false;taskLeaseActive=false;taskTransition("Blocked","The evidence decision blocks the task and releases its lease; a later reclaim is not available without a lease to fence.");break;
+  case "block":taskTransition("Blocked","The task enters Blocked while its current lease remains fenced; after expiry, an eligible reclaim receives a fresh token.");break;
   case "code-red":taskTransition("CodeRed","A CODE RED incident pauses ordinary progress pending host-authorized recovery.");break;
   case "approve":taskTransition("Investigating","Synthetic host approval receipt accepted; recovery returns to Investigating, never directly to implementation.");break;
   case "expire":
