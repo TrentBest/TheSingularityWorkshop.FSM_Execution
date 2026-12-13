@@ -344,7 +344,7 @@ document.querySelectorAll("[data-task-action]").forEach(button=>button.addEventL
   case "validate":taskAttempts++;taskTransition("Validating","Validation attempt "+taskAttempts+" begins under the current lease.");break;
   case "success":taskTransition("ReviewReady","Exact evidence is accepted; the task is ready for human review. The lease remains fenced until handoff.");break;
   case "repair":
-   if(taskAttempts>=3){taskLeaseActive=false;taskTransition("Blocked","The attempt budget is exhausted; another repair cycle is not authorized.");}
+   if(taskAttempts>=3){taskLeaseExists=false;taskLeaseActive=false;taskTransition("Blocked","The attempt budget is exhausted; another repair cycle is not authorized and the lease is released.");}
    else taskTransition("RepairRequired","Evidence is actionable and the bounded policy permits another repair attempt.");
    break;
   case "block":taskLeaseExists=false;taskLeaseActive=false;taskTransition("Blocked","The evidence decision blocks the task and releases its lease; a later reclaim is not available without a lease to fence.");break;
