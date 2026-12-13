@@ -245,13 +245,13 @@ public sealed class JsonlWorkTaskStoreTests
         try
         {
             var attemptJournal = new JsonlWorkTaskRepairAttemptJournal(attemptsPath);
-            using var coordinator = new PersistentWorkTaskCoordinator(new JsonlWorkTaskStore(path), attemptJournal);
-            coordinator.Submit(Request());
-            var claimed = coordinator.Claim("task-1", "agent-a", TimeSpan.FromMinutes(10), Now);
+            using var firstCoordinator = new PersistentWorkTaskCoordinator(new JsonlWorkTaskStore(path), attemptJournal);
+            firstCoordinator.Submit(Request());
+            var claimed = firstCoordinator.Claim("task-1", "agent-a", TimeSpan.FromMinutes(10), Now);
             var lease = claimed.Lease!.LeaseId;
-            coordinator.Transition("task-1", lease, WorkTaskStatus.Investigating, Now, "inspect");
-            coordinator.Transition("task-1", lease, WorkTaskStatus.Implementing, Now, "implement");
-            coordinator.Transition("task-1", lease, WorkTaskStatus.Validating, Now, "validate");
+            firstCoordinator.Transition("task-1", lease, WorkTaskStatus.Investigating, Now, "inspect");
+            firstCoordinator.Transition("task-1", lease, WorkTaskStatus.Implementing, Now, "implement");
+            firstCoordinator.Transition("task-1", lease, WorkTaskStatus.Validating, Now, "validate");
             var attempt = new WorkTaskRepairAttempt(1, "task-1", "correlation-1",
                 "TrentBest/TheSingularityWorkshop.Execution", "work/task-1",
                 ".github/workflows/build.yml", Now, 1, new string('a', 40), 1001, 1,
@@ -275,7 +275,7 @@ public sealed class JsonlWorkTaskStoreTests
             Assert.Equal(1, ready.Events[^1].CiRunAttempt);
             Assert.Equal(new string('f', 64), ready.Events[^1].EvidencePayloadSha256);
 
-            var restarted = new PersistentWorkTaskCoordinator(new JsonlWorkTaskStore(path),
+            using var restarted = new PersistentWorkTaskCoordinator(new JsonlWorkTaskStore(path),
                 new JsonlWorkTaskRepairAttemptJournal(attemptsPath));
             var recovered = restarted.GetSnapshot("task-1");
             Assert.Equal(WorkTaskStatus.ReviewReady, recovered.Status);
