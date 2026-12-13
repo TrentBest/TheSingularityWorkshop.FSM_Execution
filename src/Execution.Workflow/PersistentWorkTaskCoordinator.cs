@@ -5,13 +5,14 @@ namespace TheSingularityWorkshop.Execution;
 /// an in-memory mutation, this adapter permanently fails closed for the process; callers
 /// must restart and restore from the journal before accepting more work.
 /// </summary>
-public sealed class PersistentWorkTaskCoordinator
+public sealed class PersistentWorkTaskCoordinator : IDisposable
 {
     private readonly object _gate = new();
     private readonly WorkTaskCoordinator _coordinator;
     private readonly JsonlWorkTaskStore _store;
     private readonly JsonlWorkTaskRepairAttemptJournal? _repairAttemptJournal;
     private Exception? _persistenceFailure;
+    private bool _disposed;
 
     public PersistentWorkTaskCoordinator(JsonlWorkTaskStore store,
         JsonlWorkTaskRepairAttemptJournal? repairAttemptJournal = null,
@@ -20,8 +21,17 @@ public sealed class PersistentWorkTaskCoordinator
         _store = store ?? throw new ArgumentNullException(nameof(store));
         _repairAttemptJournal = repairAttemptJournal;
         _coordinator = new WorkTaskCoordinator(recoveryReceiptVerifier);
-        foreach (var snapshot in _store.GetAll())
-            _coordinator.Restore(snapshot);
+        try
+        {
+            foreach (var snapshot in _store.GetAll())
+                _coordinator.Restore(snapshot);
+        }
+        catch
+        {
+            // Do not leak FSM_API handles if a later durable snapshot fails replay.
+            _coordinator.Dispose();
+            throw;
+        }
     }
 
     public WorkTaskSnapshot Submit(WorkTaskRequest request)
@@ -120,8 +130,21 @@ public sealed class PersistentWorkTaskCoordinator
         }
     }
 
+    public void Dispose()
+    {
+        lock (_gate)
+        {
+            if (_disposed)
+                return;
+            _disposed = true;
+            _coordinator.Dispose();
+        }
+    }
+
     private void EnsureHealthy()
     {
+        if (_disposed)
+            throw new ObjectDisposedException(nameof(PersistentWorkTaskCoordinator));
         if (_persistenceFailure is not null)
             throw new InvalidOperationException(
                 "Task dispatch is disabled because a prior journal write failed. Restart and restore from durable state before continuing.",
