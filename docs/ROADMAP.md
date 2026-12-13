@@ -12,7 +12,7 @@
 | FSM_API deterministic proof | Implemented and tested | Separate-process probe and deterministic Fox/Sheepdog trace/SVG |
 | Governed task lifecycle | Implemented and tested | Versioned task envelope, per-task FSM_API handles, bounded attempts, lease fencing, sequenced audit, evidence policy |
 | Local durable task state | Implemented | Append-only JSONL task, repair-attempt, and CODE RED incident stores; restart replay and fail-closed journal handling |
-| Task capabilities | Implemented and exact-head regression-tested | Short-lived grants bind task/lease/repository/candidate/path/action and captured event sequence; every later lifecycle event invalidates the grant; not a sandbox |
+| Task capabilities | Implemented and exact-head regression-tested | Short-lived grants bind task/lease/repository/candidate/path/action and captured event sequence; every later lifecycle event invalidates the grant; ReviewReady permits only CreateDraftPullRequest; not a sandbox |
 | Evidence-gated repair decisions | Implemented as policy contract | Exact task/repository/branch/workflow/candidate/run/attempt provenance and bounded attempt/time history |
 | CODE RED recovery | Implemented as local trust boundary | Signed host-issued receipt bound to incident and task-event sequence; human authentication/receipt issuance remain host-owned |
 | FSM_API task lifecycle | Implemented and tested | `FsmApiWorkTaskLifecycle` owns operational task state; JSONL event replay reconstructs handles; signed CODE RED receipts are re-verified against current host trust |
