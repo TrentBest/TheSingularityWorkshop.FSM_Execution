@@ -10,7 +10,7 @@ public sealed class WorkTaskCoordinatorTests
     [Fact]
     public void SubmitValidatesAndRetainsVersionedTaskProvenance()
     {
-        var coordinator = new WorkTaskCoordinator();
+        using var coordinator = new WorkTaskCoordinator();
         var snapshot = coordinator.Submit(Request());
         Assert.Equal(1, snapshot.Request.SchemaVersion);
         Assert.Equal("TrentBest/TheSingularityWorkshop.Execution", snapshot.Request.Repository);
@@ -21,7 +21,7 @@ public sealed class WorkTaskCoordinatorTests
     [Fact]
     public void ClaimConflictAndExpiredLeaseAreDeterministic()
     {
-        var coordinator = new WorkTaskCoordinator();
+        using var coordinator = new WorkTaskCoordinator();
         coordinator.Submit(Request());
         var claimed = coordinator.Claim("execution-8", "agent-a", TimeSpan.FromMinutes(2), Now);
         Assert.Throws<InvalidOperationException>(() =>
@@ -35,9 +35,52 @@ public sealed class WorkTaskCoordinatorTests
     }
 
     [Fact]
+    public void RestoreReplaysDurableTaskHistoryIntoFsmApiBeforeResuming()
+    {
+        using var original = new WorkTaskCoordinator();
+        original.Submit(Request());
+        var lease = original.Claim("execution-8", "agent-a", TimeSpan.FromMinutes(10), Now).Lease!;
+        var investigating = original.Transition("execution-8", lease.LeaseId,
+            WorkTaskStatus.Investigating, Now.AddSeconds(1), "inspect issue");
+
+        using var restored = new WorkTaskCoordinator();
+        restored.Restore(investigating);
+
+        Assert.Equal(WorkTaskStatus.Investigating, restored.GetSnapshot("execution-8").Status);
+        var resumed = restored.Transition("execution-8", lease.LeaseId,
+            WorkTaskStatus.Implementing, Now.AddSeconds(2), "resume after replay");
+        Assert.Equal(WorkTaskStatus.Implementing, resumed.Status);
+        Assert.Equal(3, resumed.Events.Count);
+    }
+
+    [Fact]
+    public void ExpiredCodeRedLeaseCannotBeReclaimed()
+    {
+        using var coordinator = new WorkTaskCoordinator(new TestRecoveryReceiptVerifier());
+        coordinator.Submit(Request());
+        var lease = coordinator.Claim("execution-8", "agent-a", TimeSpan.FromMinutes(1), Now).Lease!;
+        coordinator.Transition("execution-8", lease.LeaseId, WorkTaskStatus.Investigating,
+            Now.AddSeconds(1), "inspect");
+        coordinator.Transition("execution-8", lease.LeaseId, WorkTaskStatus.Implementing,
+            Now.AddSeconds(2), "implement");
+        coordinator.Transition("execution-8", lease.LeaseId, WorkTaskStatus.Validating,
+            Now.AddSeconds(3), "validate");
+        var codeRed = coordinator.Transition("execution-8", lease.LeaseId, WorkTaskStatus.CodeRed,
+            Now.AddSeconds(4), "validation blocked");
+
+        Assert.Throws<InvalidOperationException>(() => coordinator.Claim("execution-8",
+            "agent-b", TimeSpan.FromMinutes(1), Now.AddMinutes(2)));
+
+        var after = coordinator.GetSnapshot("execution-8");
+        Assert.Equal(WorkTaskStatus.CodeRed, after.Status);
+        Assert.Equal(codeRed.Lease, after.Lease);
+        Assert.Equal(codeRed.Events, after.Events);
+    }
+
+    [Fact]
     public void LifecycleTransitionsAreValidatedAndAudited()
     {
-        var coordinator = new WorkTaskCoordinator();
+        using var coordinator = new WorkTaskCoordinator();
         coordinator.Submit(Request());
         var lease = coordinator.Claim("execution-8", "agent-a", TimeSpan.FromMinutes(10), Now).Lease!.LeaseId;
         Assert.Throws<InvalidOperationException>(() =>
@@ -53,7 +96,7 @@ public sealed class WorkTaskCoordinatorTests
     [Fact]
     public void RetryBudgetExhaustionBlocksInsteadOfLooping()
     {
-        var coordinator = new WorkTaskCoordinator();
+        using var coordinator = new WorkTaskCoordinator();
         coordinator.Submit(Request(maximumAttempts: 1));
         var lease = coordinator.Claim("execution-8", "agent-a", TimeSpan.FromMinutes(10), Now).Lease!.LeaseId;
         coordinator.Transition("execution-8", lease, WorkTaskStatus.Investigating, Now, "inspect");
@@ -71,7 +114,7 @@ public sealed class WorkTaskCoordinatorTests
     [Fact]
     public void RetryBudgetCannotBeBypassedThroughCodeRed()
     {
-        var coordinator = new WorkTaskCoordinator(new TestRecoveryReceiptVerifier());
+        using var coordinator = new WorkTaskCoordinator(new TestRecoveryReceiptVerifier());
         coordinator.Submit(Request(maximumAttempts: 1));
         var lease = coordinator.Claim("execution-8", "agent-a", TimeSpan.FromMinutes(10), Now).Lease!.LeaseId;
         coordinator.Transition("execution-8", lease, WorkTaskStatus.Investigating, Now, "inspect");
@@ -100,7 +143,7 @@ public sealed class WorkTaskCoordinatorTests
     [Fact]
     public void ClaimAndTransitionRejectDefaultTimestamps()
     {
-        var coordinator = new WorkTaskCoordinator();
+        using var coordinator = new WorkTaskCoordinator();
         coordinator.Submit(Request());
         Assert.Throws<ArgumentException>(() =>
             coordinator.Claim("execution-8", "agent-a", TimeSpan.FromMinutes(5), default));
@@ -112,7 +155,7 @@ public sealed class WorkTaskCoordinatorTests
     [Fact]
     public void DuplicateTaskAndUnsafeScopeAreRejected()
     {
-        var coordinator = new WorkTaskCoordinator();
+        using var coordinator = new WorkTaskCoordinator();
         coordinator.Submit(Request());
         Assert.Throws<InvalidOperationException>(() => coordinator.Submit(Request()));
         Assert.Throws<ArgumentException>(() => coordinator.Submit(Request(paths: new[] { "../secrets" })));
@@ -124,7 +167,7 @@ public sealed class WorkTaskCoordinatorTests
     [Fact]
     public void TaskEnvelopeBoundsRejectOversizedIdentifiersAndScopes()
     {
-        var coordinator = new WorkTaskCoordinator();
+        using var coordinator = new WorkTaskCoordinator();
         Assert.Throws<ArgumentException>(() => coordinator.Submit(Request(taskId: new string('t', 129))));
         Assert.Throws<ArgumentException>(() => coordinator.Submit(Request(correlationId: new string('c', 129))));
         Assert.Throws<ArgumentException>(() => coordinator.Submit(Request(paths:
@@ -138,7 +181,7 @@ public sealed class WorkTaskCoordinatorTests
     [Fact]
     public void LeaseAndAuditMetadataBoundsRejectOversizedOrControlCharacters()
     {
-        var coordinator = new WorkTaskCoordinator();
+        using var coordinator = new WorkTaskCoordinator();
         coordinator.Submit(Request());
         Assert.Throws<ArgumentException>(() => coordinator.Claim("execution-8",
             new string('a', 129), TimeSpan.FromMinutes(5), Now));
@@ -156,7 +199,7 @@ public sealed class WorkTaskCoordinatorTests
     [Fact]
     public void ReviewReadyCannotBeAssertedByAnOrdinaryLifecycleTransition()
     {
-        var coordinator = new WorkTaskCoordinator();
+        using var coordinator = new WorkTaskCoordinator();
         coordinator.Submit(Request());
         var lease = coordinator.Claim("execution-8", "agent-a", TimeSpan.FromMinutes(10), Now).Lease!.LeaseId;
         coordinator.Transition("execution-8", lease, WorkTaskStatus.Investigating, Now, "inspect");
@@ -172,7 +215,7 @@ public sealed class WorkTaskCoordinatorTests
     [Fact]
     public void ExactSuccessfulCiEvidenceIsRequiredToReachReviewReady()
     {
-        var coordinator = new WorkTaskCoordinator();
+        using var coordinator = new WorkTaskCoordinator();
         coordinator.Submit(Request());
         var lease = coordinator.Claim("execution-8", "agent-a", TimeSpan.FromMinutes(10), Now).Lease!.LeaseId;
         coordinator.Transition("execution-8", lease, WorkTaskStatus.Investigating, Now, "inspect");
@@ -190,7 +233,7 @@ public sealed class WorkTaskCoordinatorTests
     [Fact]
     public void TerminalHandoffReleasesLease()
     {
-        var coordinator = new WorkTaskCoordinator();
+        using var coordinator = new WorkTaskCoordinator();
         coordinator.Submit(Request());
         var lease = coordinator.Claim("execution-8", "agent-a", TimeSpan.FromMinutes(10), Now).Lease!.LeaseId;
         coordinator.Transition("execution-8", lease, WorkTaskStatus.Investigating, Now, "inspect");
