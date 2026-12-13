@@ -273,6 +273,18 @@ public sealed class WorkTaskCoordinator : IDisposable
         {
             if (_tasks.ContainsKey(snapshot.Request.TaskId))
                 throw new InvalidOperationException($"Task '{snapshot.Request.TaskId}' already exists.");
+
+            foreach (var item in snapshot.Events.Where(HasApprovalMetadata))
+            {
+                var receipt = item.ApprovalReceipt;
+                var verifier = _recoveryReceiptVerifier;
+                if (receipt is null || verifier is null ||
+                    !verifier.IsTrustedIssuer(receipt.Issuer) ||
+                    !verifier.VerifySignature(receipt.Issuer, receipt.GetSigningPayload(), receipt.Signature))
+                    throw new UnauthorizedAccessException(
+                        "A persisted CODE RED recovery receipt is not trusted by the current host configuration.");
+            }
+
             _tasks.Add(snapshot.Request.TaskId, TaskState.Restore(snapshot, _lifecycle));
         }
     }
