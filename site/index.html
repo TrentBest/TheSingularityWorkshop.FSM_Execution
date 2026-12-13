@@ -9,7 +9,8 @@
 <style>
 :root{color-scheme:dark;--bg:#08121f;--panel:#102236;--panel2:#152d43;--line:#2d4a63;--ink:#edf7ff;--muted:#a9bfd0;--cyan:#73d7f2;--mint:#6ee7bf;--gold:#ffd27d;--red:#fb8295;--violet:#b9a6ff;--max:1240px}
 *{box-sizing:border-box}html{scroll-behavior:smooth}body{display:flex;flex-direction:column;height:100dvh;overflow:hidden;margin:0;background:radial-gradient(ellipse at 75% -10%,#1c435c 0,transparent 40rem),var(--bg);color:var(--ink);font:16px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif}
-a{color:var(--cyan);text-underline-offset:3px}a:hover{color:#d9f5ff}.wrap{width:min(calc(100% - 36px),var(--max));margin:auto}
+a{color:var(--cyan);text-underline-offset:3px}
+.skip-link{position:fixed;top:10px;left:10px;z-index:1000;transform:translateY(-160%);border:2px solid var(--gold);border-radius:10px;padding:10px 14px;background:var(--bg);color:var(--ink);font-weight:800}.skip-link:focus{transform:translateY(0)}a:hover{color:#d9f5ff}.wrap{width:min(calc(100% - 36px),var(--max));margin:auto}
 header{flex:0 0 auto;border-bottom:1px solid #ffffff20}.top{display:flex;justify-content:space-between;align-items:center;gap:18px;padding:17px 0}.brand{font-weight:900;letter-spacing:.12em;font-size:.8rem;color:var(--mint)}nav{display:flex;gap:18px;flex-wrap:wrap}nav a{font-size:.85rem;color:var(--muted);text-decoration:none}
 .hero{display:grid;grid-template-columns:1.05fr .95fr;gap:30px;align-items:center;padding:64px 0 52px}.eyebrow{font-size:.72rem;font-weight:900;letter-spacing:.16em;text-transform:uppercase;color:var(--mint)}h1{font-size:clamp(2.8rem,7vw,5.8rem);line-height:.94;letter-spacing:-.065em;margin:.2em 0}h1 span{color:var(--cyan)}h2{font-size:clamp(1.8rem,4vw,2.8rem);line-height:1.05;letter-spacing:-.04em;margin:.2em 0 .5em}h3{margin:.2em 0 .4em}.lead{font-size:1.1rem;color:var(--muted);max-width:60ch}.stamp{display:inline-block;border:1px solid var(--gold);border-radius:999px;color:var(--gold);padding:5px 10px;font-size:.7rem;font-weight:900;letter-spacing:.08em}.status-rail{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:18px 0}.status-item{min-width:0;border:1px solid var(--line);border-radius:13px;padding:11px 12px;background:#0c1a28}.status-item strong{display:block;font-size:.68rem;line-height:1.35;letter-spacing:.1em}.status-item p{margin:.4em 0 0;color:var(--muted);font-size:.78rem;line-height:1.45}.status-item.verified strong{color:var(--mint)}.status-item.synthetic strong{color:var(--cyan)}.status-item.pending strong{color:var(--gold)}.hero-visual{border:1px solid var(--line);border-radius:24px;padding:20px;background:linear-gradient(145deg,#142f45,#0b1725);box-shadow:0 24px 70px #0005}.hero-visual svg{width:100%;height:auto;display:block}
 .actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:22px}.action{display:inline-block;border-radius:999px;padding:9px 15px;text-decoration:none;font-weight:800;background:var(--mint);color:#062018}.action.secondary{background:transparent;color:var(--ink);border:1px solid var(--line)}
@@ -51,6 +52,7 @@ footer{flex:0 0 auto;border-top:1px solid #ffffff20;padding:9px 0 12px;color:var
 </style>
 </head>
 <body>
+<a class="skip-link" href="#home">Skip to main content</a>
 <section class="opening" id="openingCinematic" role="region" aria-label="Execution Control Deck opening" hidden>
   <div class="opening-panel">
     <div class="opening-copy">
