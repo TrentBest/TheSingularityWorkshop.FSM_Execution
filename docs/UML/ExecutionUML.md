@@ -3,7 +3,7 @@
 
 # Execution Architecture UML
 
-> **Diagram status: CONCEPTUAL TARGET — not a diagram of implemented classes or a verified runtime.** No source types are inferred from this drawing.
+ > **Diagram status: CONCEPTUAL OVERVIEW.** The workflow-run and governed-task FSM_API adapters are implemented and source-documented separately; this high-level target drawing is not a class diagram or complete deployment view. No source types are inferred from this drawing.
 
 ## Target component flow
 
@@ -39,13 +39,13 @@ These are intended goals for the first experiment. Validate and refine them as r
 
 ## Questions to settle from source evidence
 
-- What public FSM_API surface is appropriate for expressing or executing workflow states?
-- What does FSM_COS currently compose, and what does it not yet do?
-- Is a dedicated Execution execution runtime justified, or is a thin adapter enough?
-- How should step outputs, failure causes, cancellation, and timeouts be represented?
+- Which additional lifecycle mechanics, if any, should be shared between the workflow-run and governed-task adapters without merging their domain semantics?
+- What work-unit and scheduling-intent contract must FSM_COS preserve before RuntimeAssembly can be handed to Execution?
+- Which host-owned adapters are required for distributed lease arbitration, authenticated repository operations, and live evidence delivery?
+- How should cross-process persistence and recovery preserve task-event provenance without duplicating FSM_API state?
 - Which pieces belong in a host, a reusable package, and the CI workflow?
 
-Do not add class diagrams until actual source types exist. Once they do, create a separate `[TypeName]UML.md` neighborhood page for each significant type and companion documentation for source files according to the Workshop standard.
+Source-backed lifecycle neighborhoods now exist for [workflow runs](FsmApiWorkflowLifecycleUML.md) and [governed tasks](FsmApiWorkTaskLifecycleUML.md). Keep this overview conceptual; add class diagrams only when actual declarations and source spans support them. Each significant adapter should have a separate neighborhood and companion documentation according to the Workshop standard.
 
 ---
 
