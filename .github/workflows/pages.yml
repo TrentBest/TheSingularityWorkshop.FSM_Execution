@@ -27,8 +27,10 @@ permissions:
   contents: read
 
 concurrency:
-  group: execution-pages
-  cancel-in-progress: false
+  # PR previews are isolated per PR and supersede stale preview commits.
+  # Development/manual publication stays serialized and is never cancelled by previews.
+  group: execution-pages-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || 'publish' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   build:
