@@ -273,7 +273,7 @@ const taskLeaseLabel=document.getElementById("taskLease");
 const taskAttemptsLabel=document.getElementById("taskAttempts");
 const taskNarrative=document.getElementById("taskNarrative");
 const taskEventsList=document.getElementById("taskEvents");
-let taskState="Queued",taskLeaseActive=false,taskLeaseGeneration=0,taskAttempts=0,taskEvents=[];
+let taskState="Queued",taskLeaseActive=false,taskLeaseGeneration=0,taskAttempts=0,taskSequence=0,taskEvents=[];
 const taskEdges={
  Queued:["Claimed"],
  Claimed:["Investigating","Blocked","CodeRed","HandedOff","Stopped","Failed"],
@@ -288,7 +288,7 @@ const taskEdges={
 };
 const taskStateNames={CodeRed:"CODE RED",RepairRequired:"REPAIR REQUIRED",ReviewReady:"REVIEW READY",HandedOff:"HANDED OFF"};
 function taskRecord(previous,next,detail,sameState=false){
- taskEvents.unshift({sequence:taskEvents.length+1,previous,next,detail});
+ taskEvents.unshift({sequence:++taskSequence,previous,next,detail});
  taskEvents=taskEvents.slice(0,8);
  if(!sameState)taskState=next;
  taskNarrative.textContent=detail;
@@ -308,30 +308,29 @@ function renderTaskLab(){
  taskEventsList.replaceChildren();
  if(taskEvents.length===0){const item=document.createElement("li");item.textContent="Awaiting the first claim.";taskEventsList.append(item);}
  for(const event of taskEvents){const item=document.createElement("li");item.textContent="#"+event.sequence+" · "+(taskStateNames[event.previous]||event.previous)+" → "+(taskStateNames[event.next]||event.next)+" · "+event.detail;taskEventsList.append(item);}
- const terminal=["HandedOff","Stopped","Failed"].includes(taskState);
- const activeStates=["Claimed","Investigating","Implementing","Validating","RepairRequired","Blocked","CodeRed","ReviewReady"];
+
  const reclaimable=!taskLeaseActive&&taskState!=="Queued"&&!["CodeRed","ReviewReady","HandedOff","Stopped","Failed"].includes(taskState);
  const enabled={
   claim:taskState==="Queued",
-  investigate:taskState==="Claimed",
-  implement:taskState==="Investigating"||taskState==="RepairRequired",
-  validate:taskState==="Implementing",
-  success:taskState==="Validating",
-  repair:taskState==="Validating",
-  block:["Claimed","Investigating","Implementing","Validating","RepairRequired","CodeRed"].includes(taskState),
-  "code-red":["Claimed","Investigating","Implementing","Validating","RepairRequired"].includes(taskState),
+  investigate:taskState==="Claimed"&&taskLeaseActive,
+  implement:(taskState==="Investigating"||taskState==="RepairRequired")&&taskLeaseActive,
+  validate:taskState==="Implementing"&&taskLeaseActive,
+  success:taskState==="Validating"&&taskLeaseActive,
+  repair:taskState==="Validating"&&taskLeaseActive,
+  block:["Claimed","Investigating","Implementing","Validating","RepairRequired","CodeRed"].includes(taskState)&&taskLeaseActive,
+  "code-red":["Claimed","Investigating","Implementing","Validating","RepairRequired"].includes(taskState)&&taskLeaseActive,
   approve:taskState==="CodeRed"&&taskLeaseActive,
   expire:taskLeaseActive,
   reclaim:reclaimable,
-  handoff:taskState==="ReviewReady",
-  stop:["Claimed","Investigating","Implementing","Validating","RepairRequired","Blocked","CodeRed","ReviewReady"].includes(taskState),
-  fail:["Claimed","Investigating","Implementing","Validating","RepairRequired","Blocked","CodeRed"].includes(taskState),
+  handoff:taskState==="ReviewReady"&&taskLeaseActive,
+  stop:["Claimed","Investigating","Implementing","Validating","RepairRequired","Blocked","CodeRed","ReviewReady"].includes(taskState)&&taskLeaseActive,
+  fail:["Claimed","Investigating","Implementing","Validating","RepairRequired","Blocked","CodeRed"].includes(taskState)&&taskLeaseActive,
   reset:true
  };
  document.querySelectorAll("[data-task-action]").forEach(button=>button.disabled=!enabled[button.dataset.taskAction]);
 }
 function resetTaskLab(){
- taskState="Queued";taskLeaseActive=false;taskLeaseGeneration=0;taskAttempts=0;taskEvents=[];
+ taskState="Queued";taskLeaseActive=false;taskLeaseGeneration=0;taskAttempts=0;taskSequence=0;taskEvents=[];
  taskNarrative.textContent="A task begins Queued. Claim it to create a lease, then advance it through investigation, implementation, validation, and evidence review.";
  renderTaskLab();
 }
@@ -343,7 +342,7 @@ document.querySelectorAll("[data-task-action]").forEach(button=>button.addEventL
   case "investigate":taskTransition("Investigating","The lease holder begins repository investigation.");break;
   case "implement":taskTransition("Implementing","The task enters bounded implementation.");break;
   case "validate":taskAttempts++;taskTransition("Validating","Validation attempt "+taskAttempts+" begins under the current lease.");break;
-  case "success":taskLeaseActive=false;taskTransition("ReviewReady","Exact evidence is accepted; the task is ready for human review.");break;
+  case "success":taskTransition("ReviewReady","Exact evidence is accepted; the task is ready for human review. The lease remains fenced until handoff.");break;
   case "repair":
    if(taskAttempts>=3){taskLeaseActive=false;taskTransition("Blocked","The attempt budget is exhausted; another repair cycle is not authorized.");}
    else taskTransition("RepairRequired","Evidence is actionable and the bounded policy permits another repair attempt.");
@@ -352,7 +351,7 @@ document.querySelectorAll("[data-task-action]").forEach(button=>button.addEventL
   case "code-red":taskTransition("CodeRed","A CODE RED incident pauses ordinary progress pending host-authorized recovery.");break;
   case "approve":taskTransition("Investigating","Synthetic host approval receipt accepted; recovery returns to Investigating, never directly to implementation.");break;
   case "expire":
-   taskLeaseActive=false;taskRecord(taskState,taskState,"Lease expired; the previous fencing token is no longer current.",true);break;
+   taskLeaseActive=false;taskNarrative.textContent="Lease expired; the previous fencing token can no longer authorize transitions. CODE RED and REVIEW READY cannot be reclaimed.";renderTaskLab();break;
   case "reclaim":
    taskLeaseGeneration++;taskLeaseActive=true;
    if(taskState==="Claimed")taskRecord("Claimed","Claimed","Expired lease reclaimed with a new token; this is an audit event, not an FSM state transition.",true);
