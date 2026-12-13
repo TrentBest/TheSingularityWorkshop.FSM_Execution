@@ -3,39 +3,44 @@
 
 # UML and Source Documentation Inventory
 
-**Inventory date:** 2026-10-23  
+**Inventory date:** 2026-12-13  
 **Branch:** development  
-**Scope:** basic CI probe and fox/sheepdog state-trace proof added.
+**Verified lifecycle source:** `2b2a5c8034792c6335b030f9bfb003dd5ea794b5`  
+**Exact-head proof:** [run #49142653103](https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/actions/runs/49142653103) — 147 tests, all project builds, separate-process FSM_API probe, repeatable Fox/Sheepdog evidence, artifact upload.
 
 ## Source inventory
 
-The first executable source file is a thin CI probe, not the Execution workflow engine. A second executable now proves a bounded fox/sheepdog state sequence and emits trace-derived SVG evidence. The inventory distinguishes these verified proofs from still-undecided workflow contracts.
+The repository now has two distinct production FSM_API lifecycle adapters: one for accepted workflow runs and one for governed repository tasks. Execution retains work semantics, async execution, task leases, evidence decisions, and host authorization. The FSM_API probe and Fox/Sheepdog scenario remain separate deterministic demonstrations, not substitutes for either production lifecycle.
 
 | Source area | Source files | Companion Markdown | Neighborhood UML | Status |
-|---|---:|---:|---:|---|
-| FSM_API CI probe | 1 (`Program.cs`) | `Program.md` | `ExecutionFsmApiProbeUML.md` | Implemented; CI run passes |
-| Fox/sheepdog CI scenario | 1 (`Program.cs`) | `Program.md` | `ExecutionFoxSheepdogUML.md` | Implemented; CI run passes with repeatable trace/SVG artifacts |
-| Workflow definition/manifest | 0 verified | N/A | N/A | Contract undecided |
-| Reusable execution adapter | 0 verified | N/A | N/A | Not implemented; probe is deliberately narrow |
-| CI runner integration | 1 workflow | Workflow YAML | N/A | Probe workflow passes |
+|---|---:|---|---|---|
+| Workflow definition and runner | `WorkflowDefinition.cs`, `WorkflowRunner.cs`, `WorkflowValidator.cs` | `WorkflowDefinition.md`, `WorkflowRunner.md` | `WorkflowExecutionCoordinatorUML.md` | Implemented; tests pass |
+| Workflow-run lifecycle | `WorkflowExecutionCoordinator.cs`, `FsmApiWorkflowLifecycle.cs` | `WorkflowExecutionCoordinator.md`, `FsmApiWorkflowLifecycle.md` | `FsmApiWorkflowLifecycleUML.md` | Implemented; FSM_API CurrentState authoritative |
+| Governed-task lifecycle | `WorkTaskCoordinator.cs`, `FsmApiWorkTaskLifecycle.cs` | `FsmApiWorkTaskLifecycle.md`, `WORK_TASK_LIFECYCLE.md` | `FsmApiWorkTaskLifecycleUML.md` | Implemented; event replay reconstructs FSM_API handles |
+| Durable task / incident / attempt journals | JSONL stores and persistent coordinators | `WORK_TASK_LIFECYCLE.md` | `FsmApiWorkTaskLifecycleUML.md` | Local single-host durability; not distributed |
+| Task capability and evidence policy | Capability registry, repair decision policy, attempt journal | `WORK_TASK_LIFECYCLE.md` | `ExecutionUML.md` | Implemented as local contracts and deterministic policy |
+| FSM_API CI probe | `Execution.FsmApiProbe/Program.cs` | `Program.md` | `ExecutionFsmApiProbeUML.md` | Implemented; separate-process proof passes |
+| Fox/Sheepdog cross-FSM scenario | `Execution.FoxSheepdog/Program.cs` | `Program.md` | `ExecutionFoxSheepdogUML.md` | Implemented; deterministic trace/SVG passes |
+| CiAi and HeadlessAi host boundaries | Workflow/ledger/bridge source areas | Domain-specific contract guides | Partial | Adapter contracts and local tests; live host integrations remain unverified |
 
-## Planned view coverage
+## Current source-grounded views
 
-| View | Status | Evidence needed |
+- [Workflow coordinator neighborhood](WorkflowExecutionCoordinatorUML.md) — retained run lifecycle and sequential runner.
+- [FSM_API workflow lifecycle](FsmApiWorkflowLifecycleUML.md) — actual run handle ownership, guarded edges, and transition sequence.
+- [FSM_API governed-task lifecycle](FsmApiWorkTaskLifecycleUML.md) — per-task handle ownership, guarded edges, signed recovery, and replay.
+- [FSM_API probe](ExecutionFsmApiProbeUML.md) and [Fox/Sheepdog scenario](ExecutionFoxSheepdogUML.md) — deterministic FSM mechanics and cross-FSM interaction.
+
+## Remaining documentation gates
+
+| Gate | Status | Evidence needed |
 |---|---|---|
-| Architecture/component | Conceptual target only | Confirmed contracts and source |
-| Class neighborhoods | Pending | Actual declared types |
-| Sequence: successful workflow | Pending | Implementation and tests |
-| Sequence: failure/recovery | Pending | Failure-path implementation and tests |
-| Activity/control flow | Pending | Real decision logic |
-| State lifecycle | Pending | Actual FSM and runner lifecycle |
-| Use cases | Initial goals in target diagram | User/CI scenarios validated with the owner |
-| Data model and lineage | Pending | Actual workflow schema and artifact flow |
-| Test traceability | Pending | Tests and requirement identifiers |
+| Source-derived type inventory | Partial/manual | Stable symbol identity and source spans |
+| Generated UML | Not implemented | Generator/Roslyn pipeline and pinned inputs |
+| Stale-document / stale-diagram checks | Not implemented | CI validator that checks source identities and links |
+| Complete public type companion coverage | Partial | Audit every significant public type |
+| Browser/accessibility proof for Pages | Pending | Real browser keyboard, reduced-motion, responsive, and accessibility pass |
 
-## Exit criteria
-
-Update this inventory whenever source changes. Every generated view should identify its source revision and evidence. The probe neighborhood is manual and source-grounded; it must not be described as generated. A conceptual diagram must never be counted as source-derived coverage.
+Manual source-grounded diagrams are not generated output. Conceptual architecture diagrams remain labelled as conceptual. Do not count an intended or pending integration as source-derived coverage.
 
 ---
 
