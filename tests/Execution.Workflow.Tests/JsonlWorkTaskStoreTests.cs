@@ -13,7 +13,7 @@ public sealed class JsonlWorkTaskStoreTests
         var path = Path.Combine(Path.GetTempPath(), $"execution-{Guid.NewGuid():N}.jsonl");
         try
         {
-            var coordinator = new WorkTaskCoordinator();
+            using var coordinator = new WorkTaskCoordinator();
             var initial = coordinator.Submit(Request());
             var store = new JsonlWorkTaskStore(path);
             store.Create(initial);
@@ -39,12 +39,42 @@ public sealed class JsonlWorkTaskStoreTests
     }
 
     [Fact]
+    public void PersistentCoordinatorReplaysExpiredClaimAndSameStateClaimEvent()
+    {
+        var path = Path.Combine(Path.GetTempPath(), $"execution-reclaim-{Guid.NewGuid():N}.jsonl");
+        try
+        {
+            using (var coordinator = new PersistentWorkTaskCoordinator(new JsonlWorkTaskStore(path)))
+            {
+                coordinator.Submit(Request());
+                coordinator.Claim("task-1", "agent-a", TimeSpan.FromMinutes(2), Now);
+                var reclaimed = coordinator.Claim("task-1", "agent-b",
+                    TimeSpan.FromMinutes(2), Now.AddMinutes(3));
+                Assert.Equal(WorkTaskStatus.Claimed, reclaimed.Status);
+                Assert.Equal("agent-b", reclaimed.Lease!.AgentId);
+                Assert.Equal(WorkTaskStatus.Claimed, reclaimed.Events[^1].Previous);
+                Assert.Equal(WorkTaskStatus.Claimed, reclaimed.Events[^1].Current);
+            }
+
+            using var restored = new PersistentWorkTaskCoordinator(new JsonlWorkTaskStore(path));
+            var snapshot = restored.GetSnapshot("task-1");
+            Assert.Equal(WorkTaskStatus.Claimed, snapshot.Status);
+            Assert.Equal("agent-b", snapshot.Lease!.AgentId);
+            Assert.Equal(2, snapshot.Events.Count);
+        }
+        finally
+        {
+            if (File.Exists(path)) File.Delete(path);
+        }
+    }
+
+    [Fact]
     public void RejectsDuplicateCreationAndNonAppendOnlyHistory()
     {
         var path = Path.Combine(Path.GetTempPath(), $"execution-{Guid.NewGuid():N}.jsonl");
         try
         {
-            var coordinator = new WorkTaskCoordinator();
+            using var coordinator = new WorkTaskCoordinator();
             var initial = coordinator.Submit(Request());
             var store = new JsonlWorkTaskStore(path);
             store.Create(initial);
@@ -79,7 +109,7 @@ public sealed class JsonlWorkTaskStoreTests
     [Fact]
     public void RestoreRejectsSnapshotStatusAndLeaseThatDisagreeWithAuditHistory()
     {
-        var coordinator = new WorkTaskCoordinator();
+        using var coordinator = new WorkTaskCoordinator();
         coordinator.Submit(Request());
         var claimed = coordinator.Claim("task-1", "agent-a", TimeSpan.FromMinutes(5), Now);
         var lease = claimed.Lease!;
@@ -110,7 +140,7 @@ public sealed class JsonlWorkTaskStoreTests
     [Fact]
     public void RestoreRejectsOversizedOrControlCharacterAuditMetadata()
     {
-        var coordinator = new WorkTaskCoordinator();
+        using var coordinator = new WorkTaskCoordinator();
         coordinator.Submit(Request());
         var claimed = coordinator.Claim("task-1", "agent-a", TimeSpan.FromMinutes(5), Now);
 
@@ -145,7 +175,7 @@ public sealed class JsonlWorkTaskStoreTests
         var path = Path.Combine(Path.GetTempPath(), $"execution-{Guid.NewGuid():N}.jsonl");
         try
         {
-            var coordinator = new WorkTaskCoordinator();
+            using var coordinator = new WorkTaskCoordinator();
             var initial = coordinator.Submit(Request());
             var store = new JsonlWorkTaskStore(path);
             store.Create(initial);
