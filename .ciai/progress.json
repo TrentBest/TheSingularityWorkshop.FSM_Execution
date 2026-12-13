@@ -1,0 +1,57 @@
+{
+  "schema": "ciai.progress.v1",
+  "repository": "TrentBest/TheSingularityWorkshop.FSM_Execution",
+  "title": "Execution work lifecycle and governed host control",
+  "updatedUtc": "2026-12-05T03:30:00.000Z",
+  "method": "weighted-workstreams-v1",
+  "workstreams": [
+    {
+      "id": "workflow-lifecycle",
+      "label": "Workflow definition, validation, execution, cancellation, timeout, and retained outcomes",
+      "weight": 25,
+      "completionPercent": null,
+      "assessmentStatus": "not-assessed",
+      "evidence": []
+    },
+    {
+      "id": "governed-work",
+      "label": "Task envelopes, fenced leases, scoped capabilities, CODE RED, and human recovery receipts",
+      "weight": 25,
+      "completionPercent": null,
+      "assessmentStatus": "not-assessed",
+      "evidence": []
+    },
+    {
+      "id": "headless-ai-host",
+      "label": "HeadlessAi invocation adapter, turn provenance, and at-most-once journal",
+      "weight": 15,
+      "completionPercent": null,
+      "assessmentStatus": "not-assessed",
+      "evidence": []
+    },
+    {
+      "id": "ci-evidence",
+      "label": "Exact-run CiAi evidence, deterministic replay, and policy handoff",
+      "weight": 15,
+      "completionPercent": null,
+      "assessmentStatus": "not-assessed",
+      "evidence": []
+    },
+    {
+      "id": "visitor-workbench",
+      "label": "Fixed-stage Pages workbench, ownership map, and human approval presentation",
+      "weight": 10,
+      "completionPercent": null,
+      "assessmentStatus": "not-assessed",
+      "evidence": []
+    },
+    {
+      "id": "docs-and-governance",
+      "label": "Onboarding, branch policy, host boundaries, and reproducible evidence documentation",
+      "weight": 10,
+      "completionPercent": null,
+      "assessmentStatus": "not-assessed",
+      "evidence": []
+    }
+  ]
+}

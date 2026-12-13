@@ -1,0 +1,83 @@
+from html.parser import HTMLParser
+from pathlib import Path
+import subprocess
+import tempfile
+
+page = Path("site/index.html").read_text(encoding="utf-8")
+
+class Audit(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.ids = set()
+        self.duplicates = []
+        self.anchors = []
+        self.inline_scripts = []
+        self.in_script = False
+        self.script_parts = []
+
+    def handle_starttag(self, tag, attrs):
+        attrs = dict(attrs)
+        element_id = attrs.get("id")
+        if element_id:
+            if element_id in self.ids:
+                self.duplicates.append(element_id)
+            self.ids.add(element_id)
+        href = attrs.get("href", "")
+        if href.startswith("#"):
+            self.anchors.append(href[1:])
+        if tag == "script" and not attrs.get("src"):
+            self.in_script = True
+            self.script_parts = []
+
+    def handle_data(self, data):
+        if self.in_script:
+            self.script_parts.append(data)
+
+    def handle_endtag(self, tag):
+        if tag == "script" and self.in_script:
+            self.inline_scripts.append("".join(self.script_parts))
+            self.in_script = False
+
+audit = Audit()
+audit.feed(page)
+assert not audit.duplicates, f"Duplicate HTML ids: {audit.duplicates}"
+missing = sorted(set(audit.anchors) - audit.ids)
+assert not missing, f"Broken in-page links: {missing}"
+for required in ("architecture", "lifecycle", "proof", "handoff", "evidence", "approvals", "boundaries"):
+    assert required in audit.ids, f"Missing required section: {required}"
+assert "documented Execution–CiAi contract, not a live integration" in page
+assert "No live dispatch" in page
+assert "A composed assembly is not an executable-work contract." in page
+assert "typed work adapter pending" in page
+assert "ciai.workflow-evidence" in page
+assert "ciai.workflow-evidence.v2" not in page
+assert "data-execution-approval-host=\"enabled\"" in page
+assert "No approval API is contacted." in page
+assert 'document.documentElement.dataset.executionApprovalHost==="enabled"' in page
+assert "IMicroBundlePreparable" in page
+assert "IMicroBundleProviderResolver" in page
+assert "Composition-time provider resolution is not runtime provider dispatch" in page
+assert "MicroBundleDomain #20" in page
+assert 'id="taskLifecycleLab"' in page, "The governed-task lifecycle simulator must be present"
+for action in ("claim", "investigate", "implement", "validate", "success", "repair", "block", "code-red", "approve", "expire", "reclaim", "handoff", "stop", "fail", "reset"):
+    assert f'data-task-action="{action}"' in page, f"Missing task-lifecycle action: {action}"
+assert 'CodeRed:["Investigating","Blocked","Stopped","Failed"]' in page, "The simulated CODE RED recovery edge must remain visible and guarded"
+assert "taskLeaseExists&&!taskLeaseActive" in page, "Expired-lease reclaim must require an existing lease"
+assert "this is an audit event, not an FSM state transition." in page, "Claimed-to-Claimed reclaim must remain an audit event"
+assert "Synthetic teaching model only." in page, "The browser task lab must not imply live host authorization"
+home_start = page.index('<section class="wrap hero active" id="home"')
+home_end = page.index("</section>", home_start)
+home = page[home_start:home_end]
+for status_label in ("VERIFIED · WORKFLOW + TASK STATE", "SYNTHETIC · BROWSER LAB", "PENDING · COMPOSED RUNTIME"):
+    assert status_label in home, f"Missing first-viewport status: {status_label}"
+assert audit.inline_scripts, "No inline interaction script found"
+
+with tempfile.NamedTemporaryFile("w", suffix=".js", encoding="utf-8") as script:
+    script.write("".join(audit.inline_scripts))
+    script.flush()
+    subprocess.run(["node", "--check", script.name], check=True)
+
+print(f"PASS: {len(audit.ids)} unique ids; {len(audit.anchors)} in-page links; {len(audit.inline_scripts)} inline script(s) parse.")
+
+assert 'id="home"' in page and "activatePanel" in page, "The visitor experience must use a fixed-stage panel navigator"
+assert "build.json" in page, "The visitor experience must expose artifact provenance"
