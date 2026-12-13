@@ -8,7 +8,6 @@ namespace TheSingularityWorkshop.Execution;
 /// </summary>
 internal sealed class FsmApiWorkflowLifecycle : IDisposable
 {
-    private static readonly object RegistryGate = new();
     private readonly string _processingGroup = $"Execution.Workflow.{Guid.NewGuid():N}";
     private readonly string _definitionName = $"Execution.Workflow.Lifecycle.{Guid.NewGuid():N}";
     private readonly Dictionary<Guid, (FSMHandle Handle, WorkflowRunLifecycleContext Context)> _runs = new();
@@ -16,7 +15,7 @@ internal sealed class FsmApiWorkflowLifecycle : IDisposable
 
     public FsmApiWorkflowLifecycle()
     {
-        lock (RegistryGate)
+        lock (ExecutionFsmApiRegistryGate.Sync)
         {
             FsmApi.Create.CreateFiniteStateMachine(_definitionName, processRate: -1,
                     processingGroup: _processingGroup)
@@ -48,7 +47,7 @@ internal sealed class FsmApiWorkflowLifecycle : IDisposable
 
     public void CreateRun(Guid runId)
     {
-        lock (RegistryGate)
+        lock (ExecutionFsmApiRegistryGate.Sync)
         {
             ThrowIfDisposed();
             if (_runs.ContainsKey(runId))
@@ -69,7 +68,7 @@ internal sealed class FsmApiWorkflowLifecycle : IDisposable
 
     public WorkflowRunStatus GetStatus(Guid runId)
     {
-        lock (RegistryGate)
+        lock (ExecutionFsmApiRegistryGate.Sync)
         {
             ThrowIfDisposed();
             var handle = GetRun(runId).Handle;
@@ -82,7 +81,7 @@ internal sealed class FsmApiWorkflowLifecycle : IDisposable
 
     public void Transition(Guid runId, WorkflowRunStatus target)
     {
-        lock (RegistryGate)
+        lock (ExecutionFsmApiRegistryGate.Sync)
         {
             ThrowIfDisposed();
             var (handle, context) = GetRun(runId);
@@ -108,7 +107,7 @@ internal sealed class FsmApiWorkflowLifecycle : IDisposable
 
     public void Dispose()
     {
-        lock (RegistryGate)
+        lock (ExecutionFsmApiRegistryGate.Sync)
         {
             if (_disposed)
                 return;
