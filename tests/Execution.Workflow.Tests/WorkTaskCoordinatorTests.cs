@@ -35,6 +35,23 @@ public sealed class WorkTaskCoordinatorTests
     }
 
     [Fact]
+    public void SameStateTransitionsAreRejectedButExpiredClaimCanBeReclaimed()
+    {
+        using var coordinator = new WorkTaskCoordinator();
+        coordinator.Submit(Request());
+        var first = coordinator.Claim("execution-8", "agent-a", TimeSpan.FromMinutes(1), Now);
+        Assert.Throws<InvalidOperationException>(() => coordinator.Transition("execution-8",
+            first.Lease!.LeaseId, WorkTaskStatus.Claimed, Now.AddSeconds(1), "duplicate state"));
+
+        var reclaimed = coordinator.Claim("execution-8", "agent-b",
+            TimeSpan.FromMinutes(1), Now.AddMinutes(2));
+        Assert.Equal(WorkTaskStatus.Claimed, reclaimed.Status);
+        Assert.Equal(2, reclaimed.Events.Count);
+        Assert.Equal(WorkTaskStatus.Claimed, reclaimed.Events[^1].Previous);
+        Assert.Equal(WorkTaskStatus.Claimed, reclaimed.Events[^1].Current);
+    }
+
+    [Fact]
     public void RestoreReplaysDurableTaskHistoryIntoFsmApiBeforeResuming()
     {
         using var original = new WorkTaskCoordinator();
