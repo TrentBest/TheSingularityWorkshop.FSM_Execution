@@ -115,26 +115,26 @@ public sealed class JsonlWorkTaskStoreTests
         var lease = claimed.Lease!;
 
         var wrongStatus = claimed with { Status = WorkTaskStatus.Investigating };
-        Assert.Throws<ArgumentException>(() => new WorkTaskCoordinator().Restore(wrongStatus));
+        Assert.Throws<ArgumentException>(() => Restore(wrongStatus));
 
         var wrongLease = claimed with
         {
             Lease = new WorkTaskLease("agent-b", Guid.NewGuid(), lease.ExpiresAt)
         };
-        Assert.Throws<ArgumentException>(() => new WorkTaskCoordinator().Restore(wrongLease));
+        Assert.Throws<ArgumentException>(() => Restore(wrongLease));
 
         var brokenChain = claimed with
         {
             Events = new[] { claimed.Events[0] with { Previous = WorkTaskStatus.Implementing } }
         };
-        Assert.Throws<ArgumentException>(() => new WorkTaskCoordinator().Restore(brokenChain));
+        Assert.Throws<ArgumentException>(() => Restore(brokenChain));
 
         var invalidTransition = claimed with
         {
             Status = WorkTaskStatus.ReviewReady,
             Events = new[] { claimed.Events[0] with { Current = WorkTaskStatus.ReviewReady } }
         };
-        Assert.Throws<ArgumentException>(() => new WorkTaskCoordinator().Restore(invalidTransition));
+        Assert.Throws<ArgumentException>(() => Restore(invalidTransition));
     }
 
     [Fact]
@@ -148,25 +148,25 @@ public sealed class JsonlWorkTaskStoreTests
         {
             Lease = claimed.Lease! with { AgentId = new string('a', 129) }
         };
-        Assert.Throws<ArgumentException>(() => new WorkTaskCoordinator().Restore(oversizedLease));
+        Assert.Throws<ArgumentException>(() => Restore(oversizedLease));
 
         var controlAgent = claimed with
         {
             Events = new[] { claimed.Events[0] with { AgentId = "bad\u0001agent" } }
         };
-        Assert.Throws<ArgumentException>(() => new WorkTaskCoordinator().Restore(controlAgent));
+        Assert.Throws<ArgumentException>(() => Restore(controlAgent));
 
         var oversizedReason = claimed with
         {
             Events = new[] { claimed.Events[0] with { Reason = new string('r', 2049) } }
         };
-        Assert.Throws<ArgumentException>(() => new WorkTaskCoordinator().Restore(oversizedReason));
+        Assert.Throws<ArgumentException>(() => Restore(oversizedReason));
 
         var controlReason = claimed with
         {
             Events = new[] { claimed.Events[0] with { Reason = "bad\u0001reason" } }
         };
-        Assert.Throws<ArgumentException>(() => new WorkTaskCoordinator().Restore(controlReason));
+        Assert.Throws<ArgumentException>(() => Restore(controlReason));
     }
 
     [Fact]
@@ -185,7 +185,7 @@ public sealed class JsonlWorkTaskStoreTests
                 WorkTaskStatus.Investigating, Now.AddSeconds(1), "inspect task");
             store.Append(investigating);
 
-            var recoveredCoordinator = new WorkTaskCoordinator();
+            using var recoveredCoordinator = new WorkTaskCoordinator();
             foreach (var snapshot in new JsonlWorkTaskStore(path).GetAll())
                 recoveredCoordinator.Restore(snapshot);
 
@@ -202,6 +202,12 @@ public sealed class JsonlWorkTaskStoreTests
         }
     }
 
+    private static void Restore(WorkTaskSnapshot snapshot)
+    {
+        using var coordinator = new WorkTaskCoordinator();
+        coordinator.Restore(snapshot);
+    }
+
     private static WorkTaskRequest Request() => new(1, "task-1", "correlation-1",
         "TrentBest/TheSingularityWorkshop.Execution", 8,
         "https://github.com/TrentBest/TheSingularityWorkshop.Execution/issues/8",
@@ -213,13 +219,13 @@ public sealed class JsonlWorkTaskStoreTests
         var path = Path.Combine(Path.GetTempPath(), $"execution-{Guid.NewGuid():N}.jsonl");
         try
         {
-            var coordinator = new PersistentWorkTaskCoordinator(new JsonlWorkTaskStore(path));
+            using var coordinator = new PersistentWorkTaskCoordinator(new JsonlWorkTaskStore(path));
             coordinator.Submit(Request());
             var claimed = coordinator.Claim("task-1", "agent-a", TimeSpan.FromMinutes(5), Now);
             var investigating = coordinator.Transition("task-1", claimed.Lease!.LeaseId,
                 WorkTaskStatus.Investigating, Now.AddSeconds(1), "inspect task");
 
-            var restarted = new PersistentWorkTaskCoordinator(new JsonlWorkTaskStore(path));
+            using var restarted = new PersistentWorkTaskCoordinator(new JsonlWorkTaskStore(path));
             var recovered = restarted.GetSnapshot("task-1");
             Assert.Equal(WorkTaskStatus.Investigating, recovered.Status);
             Assert.Equal(2, recovered.Events.Count);
@@ -239,7 +245,7 @@ public sealed class JsonlWorkTaskStoreTests
         try
         {
             var attemptJournal = new JsonlWorkTaskRepairAttemptJournal(attemptsPath);
-            var coordinator = new PersistentWorkTaskCoordinator(new JsonlWorkTaskStore(path), attemptJournal);
+            using var coordinator = new PersistentWorkTaskCoordinator(new JsonlWorkTaskStore(path), attemptJournal);
             coordinator.Submit(Request());
             var claimed = coordinator.Claim("task-1", "agent-a", TimeSpan.FromMinutes(10), Now);
             var lease = claimed.Lease!.LeaseId;
@@ -258,7 +264,8 @@ public sealed class JsonlWorkTaskStoreTests
 
             // Simulate a crash after the attempt journal is flushed but before the task
             // snapshot records its decision. Recovery must consume the durable orphan attempt.
-            coordinator = new PersistentWorkTaskCoordinator(new JsonlWorkTaskStore(path),
+            firstCoordinator.Dispose();
+            using var coordinator = new PersistentWorkTaskCoordinator(new JsonlWorkTaskStore(path),
                 new JsonlWorkTaskRepairAttemptJournal(attemptsPath));
             var ready = coordinator.ApplyRepairDecision("task-1", lease, attempt, expectation,
                 TimeSpan.FromMinutes(30), Now.AddMinutes(3));
@@ -289,7 +296,7 @@ public sealed class JsonlWorkTaskStoreTests
         try
         {
             var journal = new JsonlWorkTaskRepairAttemptJournal(attemptsPath);
-            var coordinator = new PersistentWorkTaskCoordinator(new JsonlWorkTaskStore(path), journal);
+            using var coordinator = new PersistentWorkTaskCoordinator(new JsonlWorkTaskStore(path), journal);
             coordinator.Submit(Request());
             var claimed = coordinator.Claim("task-1", "agent-a", TimeSpan.FromMinutes(10), Now);
             var lease = claimed.Lease!.LeaseId;
@@ -332,7 +339,7 @@ public sealed class JsonlWorkTaskStoreTests
         Directory.CreateDirectory(path);
         try
         {
-            var coordinator = new PersistentWorkTaskCoordinator(new JsonlWorkTaskStore(path));
+            using var coordinator = new PersistentWorkTaskCoordinator(new JsonlWorkTaskStore(path));
             Assert.Throws<InvalidOperationException>(() => coordinator.Submit(Request()));
             Assert.Throws<InvalidOperationException>(() =>
                 coordinator.Claim("task-1", "agent-a", TimeSpan.FromMinutes(5), Now));
