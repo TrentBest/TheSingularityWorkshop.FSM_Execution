@@ -133,21 +133,48 @@ public sealed class WorkTaskCapabilityRegistryTests
     [Fact]
     public void ReviewReadyTaskCanGrantOnlyDraftPullRequestHandoff()
     {
+        using var coordinator = new WorkTaskCoordinator();
+        coordinator.Submit(Request());
+        var claimed = coordinator.Claim("task-8", "agent-a", TimeSpan.FromMinutes(20), Now);
+        var leaseId = claimed.Lease!.LeaseId;
+        coordinator.Transition("task-8", leaseId, WorkTaskStatus.Investigating,
+            Now.AddSeconds(10), "Inspect the requested change.");
+        coordinator.Transition("task-8", leaseId, WorkTaskStatus.Implementing,
+            Now.AddSeconds(20), "Implement the isolated change.");
+        coordinator.Transition("task-8", leaseId, WorkTaskStatus.Validating,
+            Now.AddSeconds(30), "Validate the exact candidate.");
+
+        var attempt = new WorkTaskRepairAttempt(1, "task-8", "correlation-8",
+            "TrentBest/TheSingularityWorkshop.Execution", "work/task-8",
+            ".github/workflows/build.yml", Now, 1, BaseSha, 1001, 1,
+            new string('f', 64), true, true, false, null,
+            Now.AddMinutes(1), Now.AddMinutes(4));
+        var expectation = new WorkTaskRepairEvidenceExpectation("task-8", "correlation-8",
+            "TrentBest/TheSingularityWorkshop.Execution", "work/task-8",
+            ".github/workflows/build.yml", CandidateSha, Now, 1001, 1);
+        attempt = attempt with { CandidateSha = CandidateSha };
+        var reviewReady = coordinator.ApplyRepairDecision("task-8", leaseId,
+            Array.Empty<WorkTaskRepairAttempt>(), attempt, expectation,
+            TimeSpan.FromMinutes(30), Now.AddMinutes(5));
+        Assert.Equal(WorkTaskStatus.ReviewReady, reviewReady.Status);
+        Assert.NotNull(reviewReady.Lease);
+
         var registry = new WorkTaskCapabilityRegistry();
-        var reviewReady = ActiveTask() with { Status = WorkTaskStatus.ReviewReady };
         var capability = registry.Grant(reviewReady, "work/task-8", CandidateSha,
             new[] { "src/Execution.Workflow" }, new[] { WorkTaskAction.CreateDraftPullRequest },
-            Now, TimeSpan.FromMinutes(5));
+            Now.AddMinutes(5), TimeSpan.FromMinutes(5));
 
-        Demand(registry, capability, reviewReady, WorkTaskAction.CreateDraftPullRequest);
+        Demand(registry, capability, reviewReady, WorkTaskAction.CreateDraftPullRequest,
+            now: Now.AddMinutes(6));
         Assert.Throws<UnauthorizedAccessException>(() => Demand(registry, capability,
-            reviewReady, WorkTaskAction.WriteFiles, "src/Execution.Workflow/file.cs"));
+            reviewReady, WorkTaskAction.WriteFiles, "src/Execution.Workflow/file.cs",
+            Now.AddMinutes(6)));
         Assert.Throws<UnauthorizedAccessException>(() => Demand(registry, capability,
-            reviewReady, WorkTaskAction.RequestCiRun));
+            reviewReady, WorkTaskAction.RequestCiRun, now: Now.AddMinutes(6)));
         Assert.Throws<UnauthorizedAccessException>(() => registry.Grant(reviewReady,
             "work/task-8", CandidateSha, new[] { "src/Execution.Workflow" },
             new[] { WorkTaskAction.ReadRepository, WorkTaskAction.WriteFiles },
-            Now, TimeSpan.FromMinutes(5)));
+            Now.AddMinutes(5), TimeSpan.FromMinutes(5)));
     }
 
     [Fact]
