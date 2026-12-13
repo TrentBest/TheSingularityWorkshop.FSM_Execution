@@ -3,7 +3,7 @@
 
 # Execution Architecture UML
 
- > **Diagram status: CONCEPTUAL OVERVIEW.** The workflow-run and governed-task FSM_API adapters are implemented and source-documented separately; this high-level target drawing is not a class diagram or complete deployment view. No source types are inferred from this drawing.
+> **Diagram status: CONCEPTUAL OVERVIEW.** The workflow-run and governed-task FSM_API adapters are implemented and source-documented separately; this high-level target drawing is not a class diagram or complete deployment view. No source types are inferred from this drawing.
 
 ## Target component flow
 
