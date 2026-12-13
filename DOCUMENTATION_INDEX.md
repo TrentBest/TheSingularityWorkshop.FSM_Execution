@@ -41,7 +41,7 @@
 | CiAi artifact ingress | Wire contract and partial local ledger support | [Callback contract](docs/CIAI_ARTIFACT_CALLBACK_CONTRACT.md); authenticated receiver, immutable pull, and producer delivery remain |
 | CI execution | Exact-head proof run #49142653103 passed 147 tests, all builds, and deterministic FSM_API demonstrations | [Latest proof](https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/actions/runs/49142653103); Sith Policy remains failed on extra branches [#49142653096](https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/actions/runs/49142653096) |
 | Pages artifact | Prior fixed-stage workbench validated; updated dual-lifecycle source awaiting fresh artifact validation | Current Pages workflow validates source provenance and CiAi contracts; deployment and browser validation remain separate |
-| Source-derived UML | Manual views and companion docs, now including the FSM_API lifecycle adapter | [UML inventory](docs/UML/README.md); automated generation/stale-view checks remain |
+| Source-derived UML | Manual views and companion docs now cover both FSM_API lifecycle adapters | [UML inventory](docs/UML/README.md); automated generation/stale-view checks remain |
 | Release/publication | Not in scope | Requires explicit owner approval |
 
 ## Update rule
