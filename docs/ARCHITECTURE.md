@@ -1,6 +1,6 @@
 <!-- The Singularity Workshop moniker -->
 <p align="center"><a href="https://github.com/TrentBest"><img src="https://raw.githubusercontent.com/TrentBest/TheSingularityWorkshop.Visualize/development/docs/assets/moniker.svg" alt="The Singularity Workshop animated moniker" width="720" /></a></p>
-**Inspected implementation:** runtime source baseline `0382bcc45dfa5469f6478b7f64f4cf3aa2ac84c9`; verified code and Control Deck Pages source revision `255b4af9329374e9dae30bf3171a64f0e2eb047a` (subsequent `development` commits are documentation-only). Exact-head runtime proof [run #49080752092](https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/actions/runs/49080752092) passed workflow tests, project builds, the separate-process FSM_API probe, repeatable Fox/Sheepdog execution, and evidence-artifact upload. FSM_API is pinned to `7ddfd3d078d6546fe394020975c4a6bf6a5c80b3`. Exact-head Pages validation [run #49080752305](https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/actions/runs/49080752305) passed site validation, provenance assembly, and CiAi repository/progress contracts; artifact upload succeeded and deployment was skipped. Sith Policy [run #49080752028](https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/actions/runs/49080752028) failed because extra branch refs remain; cleanup is owner-controlled. No public Pages route is claimed. This document describes `development`, not the union of open draft PRs.
+> **Verified runtime/task source:** `2b2a5c8034792c6335b030f9bfb003dd5ea794b5`. [Exact-head proof #49142653103](https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/actions/runs/49142653103) passed all 147 workflow tests, project builds, the separate-process FSM_API probe, repeatable Fox/Sheepdog execution, and evidence-artifact upload. FSM_API is pinned to `7ddfd3d078d6546fe394020975c4a6bf6a5c80b3`. The prior Control Deck Pages source `255b4af9329374e9dae30bf3171a64f0e2eb047a` passed [Pages validation #49080752305](https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/actions/runs/49080752305); its artifact uploaded and deployment was skipped. The updated task-state experience still requires a fresh Pages validation. [Sith Policy run #49142653096](https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/actions/runs/49142653096) failed because extra branch refs remain; cleanup is owner-controlled. No public Pages route, release, or package publication is claimed.
 # FSM_Execution Architecture
 
 See [Domain and Ownership](DOMAIN.md) for the current inspected implementation baseline, exact-head proof, and authoritative scope/status vocabulary.
@@ -10,7 +10,7 @@ See [Domain and Ownership](DOMAIN.md) for the current inspected implementation b
 Execution is a host-neutral work-control boundary with two distinct lifecycles:
 
 1. **Workflow run lifecycle:** FSM_API owns the operational state of each accepted workflow run; Execution owns the asynchronous sequential work and host-facing lifecycle.
-2. **Governed task lifecycle:** Execution currently owns the task transition policy, fenced leases, task audit, evidence-gated repair decisions, and human-review handoff. FSM_API integration for this second lifecycle remains outstanding.
+2. **Governed task lifecycle:** FSM_API owns each task's operational state through a dedicated handle; Execution owns task semantics, fenced leases, audit, evidence-gated repair decisions, and human-review handoff.
 
 The first executes registered handlers. The second governs a repository task and its authority/evidence. Do not implement a second workflow runner inside the task coordinator or collapse both lifecycles into a generic state enum.
 
@@ -23,8 +23,8 @@ The first executes registered handlers. The second governs a repository task and
 | `WorkflowExecutionContext` | Bounded per-run JSON inputs and write-once outputs | Per-run memory; 128 entries, 64 KiB/value, 1 MiB total |
 | `WorkflowExecutionCoordinator` | Accept/start-once/snapshot/cancel/dispose lifecycle | Run status read from FSM_API; timestamps/results retained in coordinator memory |
 | `FsmApiWorkflowLifecycle` | One unique definition/group per coordinator; one handle/context per run; guarded lifecycle transitions | FSM_API owns CurrentState; explicit update on commands; handles/definition destroyed on disposal |
-| `WorkTaskCoordinator` | Task transitions, claims, fencing leases, attempt limits, audit | Deterministic Execution-side state machine in current development |
-| `PersistentWorkTaskCoordinator` + JSONL stores | Restore and append task snapshots, repair attempts and incidents | Local-filesystem journals; not distributed storage |
+| `WorkTaskCoordinator` + `FsmApiWorkTaskLifecycle` | Task state transitions, claims, fencing leases, attempt limits, audit | FSM_API `CurrentState` is authoritative; Execution owns policy and metadata |
+| `PersistentWorkTaskCoordinator` + JSONL stores | Replay task event history into FSM_API handles; append task snapshots, repair attempts and incidents | Local-filesystem journals; not distributed storage |
 | `WorkTaskCapabilityRegistry` | Short-lived task/lease/candidate/path/action grants | In-process authorization seam; not a sandbox |
 | CODE RED contracts/stores | Incident state and signed receipt recovery | Host authenticates human/issues receipt; local durable incident/task audit |
 | CiAi request mapping / dispatch marker / reconciler | Persist intent and bind a trusted marker to independently observed exact run/attempt | Host supplies GitHub observation and transport |
@@ -89,7 +89,7 @@ flowchart TD
   M --> N[Bounded CodeRed to Investigating recovery]
 ```
 
-This is the current Execution-side task transition contract. Draft PR #32 proposes moving task transition mechanics to FSM_API and changing CODE RED authorization to a host approval gate; it is not part of the inspected development baseline. Do not describe that candidate as shipped.
+The graph above is evaluated by FSM_API through `FsmApiWorkTaskLifecycle`; `WorkTaskCoordinator` does not maintain a duplicate mutable status or a second transition table. Execution still decides whether an evidence-gated transition may be requested. The `CodeRed` → `Investigating` edge is guarded by a host-approved signed receipt, and journal restore re-verifies the receipt against the current host trust configuration. An expired CODE RED lease cannot be reclaimed; `ReviewReady` is reserved for handoff or stop.
 
 ## Evidence and provider boundaries
 
@@ -104,7 +104,7 @@ This is the current Execution-side task transition contract. Draft PR #32 propos
 
 | Neighbor | Boundary |
 |---|---|
-| FSM_API | Authoritative finite-state mechanics for workflow-run lifecycle; task lifecycle integration remains a separate gate |
+| FSM_API | Authoritative finite-state mechanics for workflow-run and governed-task lifecycles; Execution retains work semantics and authorization |
 | FSM_COS | MicroBundle composition and RuntimeAssembly handoff; not a workflow runner |
 | FSM_Serialization | Serialization primitives; no universal Execution manifest is implied |
 | HeadlessAi | Model/provider execution; Execution retains task/lease/turn authority |
@@ -120,7 +120,7 @@ This is the current Execution-side task transition contract. Draft PR #32 propos
 - Capability grants are not a process/container sandbox.
 - No arbitrary workflow scripts or self-authorizing definitions.
 - Live GitHub dispatch, callback ingress, full CiAi evidence delivery, production human-authentication, real provider invocation, and end-to-end repair/handoff remain unverified on this development baseline.
-- The FSM_API task lifecycle migration is not yet integrated; do not imply that task state is currently FSM_API-backed.
+- FSM_API task handles are in-process; JSONL replay is local-filesystem durability, not distributed state or cross-process lease arbitration.
 - A Pages artifact is a validated static artifact, not a live deployment or authenticated host.
 - No release, merge, publication, deployment, or branch deletion follows automatically from a successful test.
 
