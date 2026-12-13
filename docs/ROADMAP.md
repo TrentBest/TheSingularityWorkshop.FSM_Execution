@@ -13,7 +13,7 @@
 | FSM_API deterministic proof | Implemented and tested | Separate-process probe and deterministic Fox/Sheepdog trace/SVG |
 | Governed task lifecycle | Implemented and tested | Versioned task envelope, per-task FSM_API handles, bounded attempts, lease fencing, sequenced audit, evidence policy |
 | Local durable task state | Implemented | Append-only JSONL task, repair-attempt, and CODE RED incident stores; restart replay and fail-closed journal handling |
-| Task capabilities | Implemented | Explicit short-lived grants bound to task/lease/repository/candidate/path/action; not a sandbox |
+| Task capabilities | Implemented and exact-head regression-tested | Short-lived grants bind task/lease/repository/candidate/path/action and captured event sequence; every later lifecycle event invalidates the grant; not a sandbox |
 | Evidence-gated repair decisions | Implemented as policy contract | Exact task/repository/branch/workflow/candidate/run/attempt provenance and bounded attempt/time history |
 | CODE RED recovery | Implemented as local trust boundary | Signed host-issued receipt bound to incident and task-event sequence; human authentication/receipt issuance remain host-owned |
 | FSM_API task lifecycle | Implemented and tested | `FsmApiWorkTaskLifecycle` owns operational task state; JSONL event replay reconstructs handles; signed CODE RED receipts are re-verified against current host trust |
@@ -80,7 +80,7 @@ The Sith Policy evaluation for this inspected source revision, [run #49142653096
 - [x] Legal transitions, lease expiry, fencing tokens, and sequenced audit.
 - [x] Local append-only persistence and strict restart replay.
 - [x] CODE RED incident records and signed, sequence-bound recovery receipts.
-- [x] Explicit task/lease/candidate/path/action capability grants.
+- [x] Explicit task/lease/candidate/path/action capability grants, fenced by every later task event with fresh host authorization required after each transition.
 - [x] Exact-provenance repair policy with contiguous attempt history and bounded attempts/time.
 - [x] Move task transition mechanics to FSM_API; preserve signed-receipt recovery, exact journal replay, and event-wire compatibility.
 - [ ] Complete repository-operation adapter and one-shot human approval composition.
@@ -102,7 +102,7 @@ The Sith Policy evaluation for this inspected source revision, [run #49142653096
 - [x] Align domain and architecture documents to workflow/task/evidence implementation.
 - [x] Document production FSM_API workflow lifecycle, ownership, guarded edges, cleanup, and exact CI evidence.
 - [x] Document FSM_API governed-task lifecycle, journal replay, same-state lease-reclaim event, and host-trusted CODE RED receipt verification.
-- [ ] Refresh the contract inspection ledger against exact current source revisions.
+- [ ] Refresh the contract inspection ledger against exact current source revisions.\n- [ ] Run exact-head CI for the all-transition capability fence port and its regression test.
 - [ ] Generate source-derived type inventory and UML with stable symbol/source-span provenance.
 - [ ] Add stale-document and stale-diagram validation to CI.
 - [ ] Ensure every significant public type has a companion contract and test link.
