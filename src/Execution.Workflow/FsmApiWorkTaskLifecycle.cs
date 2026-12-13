@@ -132,7 +132,8 @@ internal sealed class FsmApiWorkTaskLifecycle : IDisposable
             var (handle, context) = GetTask(taskId);
             var current = ReadStatus(handle);
             if (current == target)
-                return;
+                throw new InvalidOperationException(
+                    $"A same-state work-task transition '{current}' -> '{target}' is not an accepted lifecycle event.");
 
             context.RequestedState = target.ToString();
             context.AllowApprovedRecovery = allowApprovedRecovery;
