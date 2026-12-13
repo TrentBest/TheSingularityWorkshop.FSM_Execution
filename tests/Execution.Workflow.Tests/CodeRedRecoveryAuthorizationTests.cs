@@ -40,6 +40,10 @@ public sealed class CodeRedRecoveryAuthorizationTests
             Assert.Equal(WorkTaskStatus.Investigating, restored.Status);
             Assert.Throws<InvalidOperationException>(() => restarted.RecoverFromCodeRed(
                 "task-recovery", lease, incident, receipt, Now.AddMinutes(2), "replay"));
+
+            Assert.Throws<UnauthorizedAccessException>(() =>
+                new PersistentWorkTaskCoordinator(new JsonlWorkTaskStore(path),
+                    recoveryReceiptVerifier: new TestVerifier(acceptSignature: false)));
         }
         finally
         {
