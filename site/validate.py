@@ -41,6 +41,7 @@ class Audit(HTMLParser):
 audit = Audit()
 audit.feed(page)
 assert not audit.duplicates, f"Duplicate HTML ids: {audit.duplicates}"
+assert 'class="skip-link" href="#home"' in page, "Keyboard users need a skip link to the main panel"
 missing = sorted(set(audit.anchors) - audit.ids)
 assert not missing, f"Broken in-page links: {missing}"
 for required in ("architecture", "lifecycle", "proof", "handoff", "evidence", "approvals", "boundaries"):
