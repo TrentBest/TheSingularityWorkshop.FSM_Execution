@@ -5,8 +5,8 @@
 
 **Inventory date:** 2026-12-13  
 **Branch:** development  
-**Verified lifecycle source:** `2b2a5c8034792c6335b030f9bfb003dd5ea794b5`  
-**Exact-head proof:** [run #49142653103](https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/actions/runs/49142653103) — 147 tests, all project builds, separate-process FSM_API probe, repeatable Fox/Sheepdog evidence, artifact upload.
+**Verified lifecycle source:** `c4794b987b7b22d0064b5cedfdeaeaa8858e84b7`  
+**Exact-head proof:** [run #49144021648](https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/actions/runs/49144021648) — 147 tests, all project builds, separate-process FSM_API probe, repeatable Fox/Sheepdog evidence, artifact upload.
 
 ## Source inventory
 

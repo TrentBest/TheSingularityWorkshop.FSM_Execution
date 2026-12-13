@@ -65,7 +65,7 @@ Other, unrelated consumers of FSM_API in the same process must coordinate with t
 
 ## Verification
 
-The exact-head proof on `2b2a5c8034792c6335b030f9bfb003dd5ea794b5`, [run #49142653103](https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/actions/runs/49142653103), passed all 147 workflow tests, all project builds, the separate-process FSM_API probe, repeatable Fox/Sheepdog evidence, and artifact upload.
+The exact-head proof on `c4794b987b7b22d0064b5cedfdeaeaa8858e84b7`, [run #49144021648](https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/actions/runs/49144021648), passed all 147 workflow tests, all project builds, the separate-process FSM_API probe, repeatable Fox/Sheepdog evidence, and artifact upload.
 
 Focused tests include:
 

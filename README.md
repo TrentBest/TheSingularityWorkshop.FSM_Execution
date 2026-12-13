@@ -10,7 +10,7 @@
 
 **FSM_Execution is the Workshop's host-neutral work-execution and governed-work lifecycle boundary.** It validates explicit work before side effects, coordinates execution through host-registered capabilities, tracks lifecycle and authority, and requires independently verified evidence for evidence-gated decisions. GUI may present state when a host chooses to appear; GUI is not the executor.
 
-> **Verified runtime/task source:** `2b2a5c8034792c6335b030f9bfb003dd5ea794b5`. [Exact-head proof #49142653103](https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/actions/runs/49142653103) passed all 147 workflow tests, project builds, the separate-process FSM_API probe, repeatable Fox/Sheepdog execution, and evidence-artifact upload. FSM_API is pinned to `7ddfd3d078d6546fe394020975c4a6bf6a5c80b3`. **Control Deck Pages source:** `ebdffa28be7034309c53b5e79dd33317c3570d5d`; [Pages validation #49142970966](https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/actions/runs/49142970966) passed fixed-stage/navigation/JavaScript validation, exact provenance assembly, and CiAi repository/progress contracts. The artifact uploaded; deployment was skipped. [Sith Policy run #49142653096](https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/actions/runs/49142653096) failed because 24 branch refs remain (the canonical pair plus 22 additional refs); cleanup is owner-controlled. No public Pages route, release, or package publication is claimed.
+> **Verified runtime/task source:** `c4794b987b7b22d0064b5cedfdeaeaa8858e84b7`. [Exact-head proof #49144021648](https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/actions/runs/49144021648) passed all 147 workflow tests, all project builds, the separate-process FSM_API probe, repeatable Fox/Sheepdog execution, and evidence-artifact upload. FSM_API is pinned to `7ddfd3d078d6546fe394020975c4a6bf6a5c80b3`. **Control Deck Pages source:** the same exact revision; [Pages validation #49144022266](https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/actions/runs/49144022266) passed navigation/JavaScript validation for both simulators, exact provenance assembly, and CiAi repository/progress contracts. The artifact uploaded; deployment was skipped. [Sith Policy run #49144021713](https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/actions/runs/49144021713) failed because 24 branch refs remain (the canonical pair plus 22 additional refs); cleanup is owner-controlled. No public Pages route, release, or package publication is claimed.
 
 ## 01 — Why Execution exists
 
@@ -19,7 +19,7 @@ Workflow meaning should not be buried in a desktop window, browser component, or
 ## 02 — Ownership boundaries
 
 - **Execution executes:** validates workflows; accepts and starts runs; coordinates lifecycle and cancellation; governs repository tasks, leases, capabilities, evidence decisions, and structured outcomes.
-- **FSM_API supplies the heartbeat:** the production `WorkflowExecutionCoordinator` uses actual FSM_API definitions, per-run handles, guarded transitions, and processing groups. The handle's `CurrentState` is authoritative; Execution does not maintain a duplicate run-status field.
+- **FSM_API supplies the heartbeat:** the production `WorkflowExecutionCoordinator` and `WorkTaskCoordinator` use actual FSM_API definitions, per-run/per-task handles, guarded transitions, and processing groups. Each handle's `CurrentState` is authoritative; Execution does not maintain a duplicate mutable status field.
 - **The / Architect owns the Hub experience:** decides what work to request and when the Hub should present itself.
 - **GUI presents:** renders the Hub workbench and maps explicit user intents to supported commands. It does not own execution state or the authoritative loop.
 - **FSM_COS composes:** resolves MicroBundles and returns a `RuntimeAssembly`. Composition is not workflow execution.
@@ -50,7 +50,8 @@ The separate [FSM_API probe](src/Execution.FsmApiProbe/Program.cs) and [Fox/Shee
 - [Domain and ownership](docs/DOMAIN.md) — full Execution responsibility and explicit neighbor boundaries.
 - [Architecture](docs/ARCHITECTURE.md) — component ownership and both lifecycle models.
 - [Workflow semantics](docs/WORKFLOW_SEMANTICS.md) — sequential runner, FSM_API-backed run state, cancellation, timeout, and context.
-- [FSM_API lifecycle adapter companion](src/Execution.Workflow/FsmApiWorkflowLifecycle.md) and [UML neighborhood](docs/UML/FsmApiWorkflowLifecycleUML.md).
+- [FSM_API workflow lifecycle companion](src/Execution.Workflow/FsmApiWorkflowLifecycle.md) and [UML neighborhood](docs/UML/FsmApiWorkflowLifecycleUML.md).
+- [FSM_API governed-task lifecycle companion](src/Execution.Workflow/FsmApiWorkTaskLifecycle.md) and [UML neighborhood](docs/UML/FsmApiWorkTaskLifecycleUML.md).
 - [Governed work task lifecycle](docs/WORK_TASK_LIFECYCLE.md) — task envelopes, fenced leases, local journals, capabilities, CODE RED recovery, and exact-CI repair decisions.
 - [CiAi artifact callback contract](docs/CIAI_ARTIFACT_CALLBACK_CONTRACT.md) — notice/pull/receipt boundary; live receiver and transport remain outstanding.
 - [Execution–HeadlessAi turn bridge](docs/HEADLESSAI_TURN_BRIDGE.md) — lease-gated invocation, durable at-most-once journal, and provenance checks.

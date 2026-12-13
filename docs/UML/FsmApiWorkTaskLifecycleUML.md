@@ -1,7 +1,7 @@
 # FSM_API Governed-Task Lifecycle — Type Neighborhood
 
 **Source:** `src/Execution.Workflow/FsmApiWorkTaskLifecycle.cs`, `WorkTaskCoordinator.cs`, `JsonlWorkTaskStore.cs`, and `PersistentWorkTaskCoordinator.cs` on `development`.  
-**Verification:** exact-head [runtime proof #49142653103](https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/actions/runs/49142653103) on source revision `2b2a5c8034792c6335b030f9bfb003dd5ea794b5`.  
+**Verification:** exact-head [runtime proof #49144021648](https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/actions/runs/49144021648) on source revision `c4794b987b7b22d0064b5cedfdeaeaa8858e84b7`.  
 **Status:** source-grounded implementation view; not generated output.
 
 ## Ownership neighborhood

@@ -21,7 +21,7 @@
 | CiAi dispatch intent/reconciliation | Implemented as contracts and local ledgers | Persist-before-dispatch intent, exact run marker and independent run observation; live GitHub adapter not proven |
 | CiAi artifact callback | Contract plus partial local receipt/mapping support | Authenticated HTTPS receiver, immutable artifact pull, full producer delivery/receipt vertical still outstanding |
 | HeadlessAi turn bridge | Implemented and tested with adapter contract | Lease/provenance checks and durable indeterminate-call suppression; real provider invocation unverified |
-| Pages workbench | Current dual-lifecycle source validated | [Pages run #49142970966](https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/actions/runs/49142970966) passed navigation/JavaScript, exact provenance, and CiAi repository/progress validation; artifact uploaded, deploy skipped |
+| Pages workbench | Current dual-lifecycle source and two interactive labs validated | [Pages run #49144022266](https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/actions/runs/49144022266) passed navigation/JavaScript for both simulators, exact provenance, and CiAi repository/progress validation; artifact uploaded, deploy skipped |
 | Source-derived UML | Partial/manual | Selected diagrams exist; new FSM_API lifecycle companion/view added; full type coverage and stale-view detection remain |
 | Cross-host integration | Partial | Host contracts exist; full AnyApp/WebPage/ServerApp integration proof remains |
 
@@ -115,7 +115,7 @@ The Sith Policy evaluation for this inspected source revision, [run #49142653096
 - [x] Pages artifact contains exact source/workflow/run provenance.
 - [x] CiAi repository/progress declarations are validated during the Pages build.
 - [x] StoryBuilder canonical roster and destination register include Execution Control Deck; StoryBuilder .NET/Pages validation passed on the roster update.
-- [x] Updated dual-lifecycle Control Deck artifact passed validation on exact site source `ebdffa28be7034309c53b5e79dd33317c3570d5d` in [run #49142970966](https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/actions/runs/49142970966); deployment was skipped.
+- [x] Updated dual-lifecycle Control Deck with workflow-run and governed-task simulators passed exact-head validation in [run #49144022266](https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/actions/runs/49144022266); deployment was skipped.
 - [ ] Validate visitor journey in a real browser, including keyboard, reduced-motion, responsive, and accessible navigation.
 - [ ] Coordinate canonical roster entry and Workshop entry/exit handoff with StoryBuilder.
 - [ ] Obtain explicit deployment authorization and inspect the live destination after successful deployment.
