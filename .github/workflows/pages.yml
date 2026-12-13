@@ -92,7 +92,8 @@ jobs:
           test -s _site/repository.json
           test -s _site/progress.json
           grep -F "Execution · Workshop Workbench" _site/index.html
-          grep -F "workflow-evidence.v2" _site/index.html
+          grep -F "ciai.workflow-evidence" _site/index.html
+          ! grep -F "ciai.workflow-evidence.v2" _site/index.html
           grep -F "activatePanel" _site/index.html
           grep -F "execution.pages-build.v1" _site/build.json
           grep -F "ciai.repository.v2" _site/repository.json
