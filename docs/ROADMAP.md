@@ -3,8 +3,7 @@
 
 # FSM_Execution Roadmap and Readiness
 
-**Verified runtime/task source:** `17537004ce6f98cf5613289551839f28f3ae0aab`. [Exact-head proof #49147113847](https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/actions/runs/49147113847) passed all 147 workflow tests, all project builds, the separate-process FSM_API probe, repeatable Fox/Sheepdog execution, and evidence-artifact upload. FSM_API is pinned to `7ddfd3d078d6546fe394020975c4a6bf6a5c80b3`. **Control Deck Pages source:** the same exact revision; [Pages validation #49147114108](https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/actions/runs/49147114108) passed fixed-stage/navigation/JavaScript validation, keyboard skip-link assertion, exact provenance assembly, and CiAi repository/progress contracts. The artifact uploaded; deployment was skipped. [Sith Policy run #49147113813](https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/actions/runs/49147113813) failed because 24 branch refs remain (the canonical pair plus 22 additional refs); cleanup is owner-controlled. No public Pages route, release, or package publication is claimed.\n
-## Current verified baseline
+**Verified runtime/task source:** `d06a606be9b9dba0a8be95386a2931e91e918339`. [Exact-head proof #49148316351](https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/actions/runs/49148316351) passed all 148 workflow tests, all project builds (zero warnings/errors), the separate-process FSM_API probe, repeatable Fox/Sheepdog execution, and evidence-artifact upload. This exact head includes the all-transition task-capability fence and its regression test. FSM_API is pinned to `7ddfd3d078d6546fe394020975c4a6bf6a5c80b3`. **Control Deck Pages source:** `6237b9455477df1bf61949cde622bf5fe54775db`; [Pages validation #49148311905](https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/actions/runs/49148311905) passed fixed-stage/navigation/JavaScript validation, keyboard skip-link and capability-fence assertions, exact provenance assembly, and CiAi repository/progress contracts. The artifact uploaded; deployment was skipped. [Sith Policy run #49148316342](https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/actions/runs/49148316342) failed because 24 branch refs remain (the canonical pair plus 22 additional refs); cleanup is owner-controlled. No public Pages route, release, or package publication is claimed.\n## Current verified baseline
 
 | Area | Development status | Evidence / boundary |
 |---|---|---|
@@ -20,7 +19,7 @@
 | CiAi dispatch intent/reconciliation | Implemented as contracts and local ledgers | Persist-before-dispatch intent, exact run marker and independent run observation; live GitHub adapter not proven |
 | CiAi artifact callback | Contract plus partial local receipt/mapping support | Authenticated HTTPS receiver, immutable artifact pull, full producer delivery/receipt vertical still outstanding |
 | HeadlessAi turn bridge | Implemented and tested with adapter contract | Lease/provenance checks and durable indeterminate-call suppression; real provider invocation unverified |
-| Pages workbench | Current dual-lifecycle source and two interactive labs validated | [Pages run #49147114108](https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/actions/runs/49147114108) passed navigation/JavaScript for both simulators, keyboard skip-link validation, exact provenance, and CiAi repository/progress validation; artifact uploaded, deploy skipped |
+| Pages workbench | Current dual-lifecycle source and two interactive labs validated | [Pages run #49148311905](https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/actions/runs/49148311905) passed navigation/JavaScript for both simulators, keyboard skip-link and capability-fence validation, exact provenance, and CiAi repository/progress validation; artifact uploaded, deploy skipped |
 | Source-derived UML | Partial/manual | Selected diagrams exist; new FSM_API lifecycle companion/view added; full type coverage and stale-view detection remain |
 | Cross-host integration | Partial | Host contracts exist; full AnyApp/WebPage/ServerApp integration proof remains |
 
@@ -59,8 +58,8 @@ The live branch API returned **24 refs**: the required `development` and `master
 | `feature/foundry-fsm-api-runtime-integration` | PR #29 head; its workflow-run FSM_API integration has been ported to development, so the old draft is a reconciliation item |
 | `feature/foundry-host-repository-operation-gate` | PR #26 head |
 | `feature/foundry-hub-execution-contract` | PR #19 head |
-| `fix/capability-lifecycle-sequence-fence` | PR #58 head |
-| `pages/execution-control-deck-handoff` | PR #60 head |
+| `fix/capability-lifecycle-sequence-fence` | PR #58 head; its three-file all-transition fence delta is now ported and tested on development; PR remains open for owner disposition before any cleanup candidate is considered |
+| `pages/execution-control-deck-handoff` | PR #60 head; Control Deck handoff/status rail, lifecycle lab, validator improvements, and PR-preview concurrency are represented in development; PR remains open for owner disposition and final tip audit |
 | `feature/fsm-execution-core-identity-and-theory` | PR #43 head |
 
 The Sith Policy evaluation for this inspected source revision, [run #49142653096](https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/actions/runs/49142653096), reports `NON-COMPLIANT`: exactly `master` and `development` are required. No branch was renamed, deleted, or merged, and no PR was closed. Before any manual cleanup, inspect each tip's last activity, divergence from development, donor commits, tests/docs, and open-PR dependencies. In particular, do not retire a stacked base while dependent PRs #56, #54, #44, or #32 still rely on it.
@@ -102,7 +101,7 @@ The Sith Policy evaluation for this inspected source revision, [run #49142653096
 - [x] Align domain and architecture documents to workflow/task/evidence implementation.
 - [x] Document production FSM_API workflow lifecycle, ownership, guarded edges, cleanup, and exact CI evidence.
 - [x] Document FSM_API governed-task lifecycle, journal replay, same-state lease-reclaim event, and host-trusted CODE RED receipt verification.
-- [ ] Refresh the contract inspection ledger against exact current source revisions.\n- [ ] Run exact-head CI for the all-transition capability fence port and its regression test.
+- [ ] Refresh the contract inspection ledger against exact current source revisions.\n- [x] Run exact-head CI for the all-transition capability fence port and its regression test — [148/148 tests passed](https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/actions/runs/49148316351).
 - [ ] Generate source-derived type inventory and UML with stable symbol/source-span provenance.
 - [ ] Add stale-document and stale-diagram validation to CI.
 - [ ] Ensure every significant public type has a companion contract and test link.
@@ -114,7 +113,7 @@ The Sith Policy evaluation for this inspected source revision, [run #49142653096
 - [x] Pages artifact contains exact source/workflow/run provenance.
 - [x] CiAi repository/progress declarations are validated during the Pages build.
 - [x] StoryBuilder canonical roster and destination register include Execution Control Deck; StoryBuilder .NET/Pages validation passed on the roster update.
-- [x] Updated dual-lifecycle Control Deck with workflow-run and governed-task simulators passed exact-head validation in [run #49147114108](https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/actions/runs/49147114108); deployment was skipped.
+- [x] Updated dual-lifecycle Control Deck with workflow-run and governed-task simulators passed exact-head validation in [run #49148311905](https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/actions/runs/49148311905); deployment was skipped.
 - [ ] Validate visitor journey in a real browser, including keyboard, reduced-motion, responsive, and accessible navigation.
 - [ ] Coordinate canonical roster entry and Workshop entry/exit handoff with StoryBuilder.
 - [ ] Obtain explicit deployment authorization and inspect the live destination after successful deployment.
