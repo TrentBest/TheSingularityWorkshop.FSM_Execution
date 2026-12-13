@@ -46,6 +46,8 @@ footer{flex:0 0 auto;border-top:1px solid #ffffff20;padding:9px 0 12px;color:var
 @keyframes singularity-jazz{0%,100%{transform:rotate(-9deg) scale(1)}50%{transform:rotate(9deg) scale(1.12)}}
 @media(prefers-reduced-motion:reduce){#singularity-jazz-hands .hands{animation:none}}
 @media(max-width:520px){#singularity-jazz-hands{left:7px;bottom:7px}}
+.task-console{margin-top:18px;border-color:#31516b;background:linear-gradient(145deg,#0b1c2a,#0a1420 70%)}.task-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:4px 0 16px}.task-metric{padding:13px;border:1px solid var(--line);border-radius:12px;background:#091725}.task-metric span{display:block;color:var(--muted);font-size:.72rem;letter-spacing:.12em;text-transform:uppercase}.task-metric strong{display:block;margin-top:7px;color:var(--mint);font-size:1.04rem}.task-controls{margin:12px 0 16px}.task-controls button{border:1px solid var(--line);border-radius:9px;padding:9px 12px;background:#152b3e;color:var(--ink);font:inherit;font-size:.8rem;font-weight:800;cursor:pointer}.task-controls button:disabled{opacity:.3;cursor:not-allowed}.task-controls button.primary{background:var(--mint);color:#062018;border-color:var(--mint)}.task-readout ol{margin:0;padding-left:1.35rem}.task-readout li{padding:6px 0;color:var(--muted);border-bottom:1px solid #ffffff10;font-size:.83rem}.task-disclaimer{margin:12px 0 0;color:var(--muted);font-size:.76rem;line-height:1.6}
+@media(max-width:700px){.task-metrics{grid-template-columns:1fr}.task-controls button{flex:1 1 42%}}
 </style>
 </head>
 <body>
@@ -93,6 +95,39 @@ footer{flex:0 0 auto;border-top:1px solid #ffffff20;padding:9px 0 12px;color:var
 <div class="controls"><button class="primary" data-scenario="success">Simulate success</button><button data-scenario="failure">Simulate failure</button><button data-scenario="cancel">Simulate cancellation</button><button data-scenario="timeout">Simulate timeout</button><button data-scenario="invalid">Reject invalid request</button><button data-scenario="reset">Reset</button></div>
 <div class="readout" id="lifecycleReadout" aria-live="polite"><h3>Ready</h3><p>Choose an outcome to inspect the state transitions and the reason the run terminates there.</p></div>
 </div></div>
+<div class="console task-console" id="taskLifecycleLab">
+  <div class="console-head"><strong>Execution · governed task lifecycle simulator</strong><span class="state" id="taskStateBadge">QUEUED</span></div>
+  <div class="console-body">
+    <div class="task-metrics">
+      <div class="task-metric"><span>FSM_API state</span><strong id="taskState">Queued</strong></div>
+      <div class="task-metric"><span>Lease fencing</span><strong id="taskLease">No active lease</strong></div>
+      <div class="task-metric"><span>Validation attempts</span><strong id="taskAttempts">0 / 3</strong></div>
+    </div>
+    <p class="section-intro" id="taskNarrative" aria-live="polite">A task begins Queued. Claim it to create a lease, then advance it through investigation, implementation, validation, and evidence review.</p>
+    <div class="controls task-controls" id="taskControls" aria-label="Synthetic task lifecycle actions">
+      <button class="primary" data-task-action="claim">Claim task</button>
+      <button data-task-action="investigate" disabled>Investigate</button>
+      <button data-task-action="implement" disabled>Implement</button>
+      <button data-task-action="validate" disabled>Validate</button>
+      <button data-task-action="success" disabled>Evidence accepted</button>
+      <button data-task-action="repair" disabled>Repair required</button>
+      <button data-task-action="block" disabled>Block</button>
+      <button data-task-action="code-red" disabled>Raise CODE RED</button>
+      <button data-task-action="approve" disabled>Simulate host approval</button>
+      <button data-task-action="expire" disabled>Expire lease</button>
+      <button data-task-action="reclaim" disabled>Reclaim lease</button>
+      <button data-task-action="handoff" disabled>Hand off</button>
+      <button data-task-action="stop" disabled>Stop</button>
+      <button data-task-action="fail" disabled>Fail</button>
+      <button data-task-action="reset">Reset task</button>
+    </div>
+    <div class="readout task-readout" id="taskReadout" aria-live="polite">
+      <h3>Append-only event journal</h3>
+      <ol id="taskEvents"><li>Awaiting the first claim.</li></ol>
+    </div>
+    <p class="task-disclaimer">Synthetic teaching model only. “Simulate host approval” illustrates the guarded CODE RED edge; it does not create a real signature, contact a host, or authorize any repository operation.</p>
+  </div>
+</div>
 </div></section>
 <section class="section" id="proof"><div class="wrap"><div class="eyebrow">03 / Verified execution proof</div><h2>FSM_API drives workflow-run and governed-task state. The proof is repeatable.</h2><p class="section-intro">The production WorkflowExecutionCoordinator and WorkTaskCoordinator use real FSM_API definitions, per-run/per-task handles, and guarded transitions as authoritative state. Governed-task restore replays its append-only event history into fresh FSM_API handles and re-verifies persisted CODE RED recovery receipts against current host trust. Both adapters share an internal registry gate. Exact-head CI verifies 147 workflow tests, all project builds, the separate-process FSM_API probe, and the bounded C# Fox/Sheepdog scenario twice in separate processes with byte-for-byte trace/SVG comparison.</p><div class="boundaries"><div class="boundary"><strong>Production workflow-run lifecycle</strong><p>Accepted → Running → Succeeded / Failed / Cancelled / TimedOut / Invalid. FSM_API owns CurrentState; Execution owns the async runner and outcome mapping.</p></div><div class="boundary"><strong>Production governed-task lifecycle</strong><p>Queued → Claimed → Investigating → Implementing → Validating → ReviewReady / RepairRequired / Blocked / CodeRed. FSM_API owns each task's CurrentState; Execution owns lease fencing, evidence decisions, attempts, and host authorization. CODE RED recovery returns only to Investigating after a trusted signed receipt.</p></div><div class="boundary"><strong>Fox state path</strong><p>Walking → Jumping → Walking → Fleeing → Mangled. The final Mangled transition is requested by the dog’s callback through the fox FSM handle.</p></div><div class="boundary"><strong>Sheepdog state path</strong><p>Sleeping → Awake → Chasing → Mangling. The deterministic inputs are scripted; this is not the original interactive SimpleDemos loop.</p></div></div><div class="links"><a href="https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/blob/development/src/Execution.FoxSheepdog/Program.cs">Scenario source ↗</a><a href="https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/blob/development/src/Execution.FoxSheepdog/Program.md">Run recipe ↗</a><a href="https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/blob/development/docs/UML/ExecutionFoxSheepdogUML.md">Collaboration diagram ↗</a><a href="https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/blob/development/src/Execution.Workflow/FsmApiWorkflowLifecycle.cs">Workflow lifecycle adapter ↗</a><a href="https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/blob/development/src/Execution.Workflow/FsmApiWorkTaskLifecycle.cs">Governed-task lifecycle adapter ↗</a><a href="https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/blob/development/docs/UML/FsmApiWorkTaskLifecycleUML.md">Governed-task lifecycle UML ↗</a><a href="https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/actions/runs/49143540848">Exact-head runtime proof #49143540848 ↗</a><a href="https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/actions/workflows/execution-fsm-api-probe.yml">CI proof workflow ↗</a></div><p class="section-intro">The generated SVG is evidence derived from the real C# run, not an animation that independently invents behavior. Exact-head proof <a href="https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/actions/runs/49143540848">#49143540848</a> passed 147 tests, all project builds, the separate-process FSM_API probe, repeatable Fox/Sheepdog evidence, and evidence-artifact upload on source revision <code>6ea3b7636271f875ca938701b056db1f65df6c44</code>. This is CI proof, not a public deployment.</p></div></section>
 <section class="section" id="handoff"><div class="wrap"><div class="eyebrow">04 / Composed runtime boundary</div><h2>A composed assembly is not an executable-work contract.</h2><p class="section-intro">FSM_COS can compose and return a typed RuntimeAssembly. That is a real composition result. The development contracts now include portable identity/dependency declarations and an optional, host-supplied typed provider-resolution phase before bundle loading. That preparation seam is real—but it does not define generic executable work units, runtime dispatch callbacks, or scheduling intent. Execution will not pretend that composition order is a scheduler.</p>
@@ -232,6 +267,104 @@ async function refreshApprovals(){
   }
  }catch(error){status.className="state warn";status.textContent="NOT CONNECTED";const empty=document.createElement("div");empty.className="approval-empty";empty.textContent=error.message+" Serve this page from the authenticated approval host to view live requests.";list.append(empty);}
 }
+const taskStateLabel=document.getElementById("taskState");
+const taskStateBadge=document.getElementById("taskStateBadge");
+const taskLeaseLabel=document.getElementById("taskLease");
+const taskAttemptsLabel=document.getElementById("taskAttempts");
+const taskNarrative=document.getElementById("taskNarrative");
+const taskEventsList=document.getElementById("taskEvents");
+let taskState="Queued",taskLeaseActive=false,taskLeaseGeneration=0,taskAttempts=0,taskEvents=[];
+const taskEdges={
+ Queued:["Claimed"],
+ Claimed:["Investigating","Blocked","CodeRed","HandedOff","Stopped","Failed"],
+ Investigating:["Implementing","Blocked","CodeRed","Stopped","Failed","Claimed"],
+ Implementing:["Validating","Blocked","CodeRed","Stopped","Failed","Claimed"],
+ Validating:["RepairRequired","ReviewReady","Blocked","CodeRed","Stopped","Failed","Claimed"],
+ RepairRequired:["Implementing","Blocked","CodeRed","Stopped","Failed","Claimed"],
+ Blocked:["Claimed","Stopped","Failed"],
+ CodeRed:["Blocked","Stopped","Failed"],
+ ReviewReady:["HandedOff","Stopped"],
+ HandedOff:[],Stopped:[],Failed:[]
+};
+const taskStateNames={CodeRed:"CODE RED",RepairRequired:"REPAIR REQUIRED",ReviewReady:"REVIEW READY",HandedOff:"HANDED OFF"};
+function taskRecord(previous,next,detail,sameState=false){
+ taskEvents.unshift({sequence:taskEvents.length+1,previous,next,detail});
+ taskEvents=taskEvents.slice(0,8);
+ if(!sameState)taskState=next;
+ taskNarrative.textContent=detail;
+ renderTaskLab();
+}
+function taskTransition(next,detail){
+ if(!(taskEdges[taskState]||[]).includes(next))return;
+ taskRecord(taskState,next,detail);
+}
+function renderTaskLab(){
+ const label=taskStateNames[taskState]||taskState;
+ taskStateLabel.textContent=label;
+ taskStateBadge.textContent=label.toUpperCase();
+ taskStateBadge.className="state "+(taskState==="CodeRed"||taskState==="Blocked"||taskState==="RepairRequired"?"warn":taskState==="Failed"||taskState==="Stopped"?"bad":taskState==="ReviewReady"||taskState==="HandedOff"?"good":"");
+ taskLeaseLabel.textContent=taskLeaseActive?"Active · Fencing token "+taskLeaseGeneration:"No active lease";
+ taskAttemptsLabel.textContent=taskAttempts+" / 3";
+ taskEventsList.replaceChildren();
+ if(taskEvents.length===0){const item=document.createElement("li");item.textContent="Awaiting the first claim.";taskEventsList.append(item);}
+ for(const event of taskEvents){const item=document.createElement("li");item.textContent="#"+event.sequence+" · "+(taskStateNames[event.previous]||event.previous)+" → "+(taskStateNames[event.next]||event.next)+" · "+event.detail;taskEventsList.append(item);}
+ const terminal=["HandedOff","Stopped","Failed"].includes(taskState);
+ const activeStates=["Claimed","Investigating","Implementing","Validating","RepairRequired","Blocked","CodeRed","ReviewReady"];
+ const reclaimable=!taskLeaseActive&&taskState!=="Queued"&&!["CodeRed","ReviewReady","HandedOff","Stopped","Failed"].includes(taskState);
+ const enabled={
+  claim:taskState==="Queued",
+  investigate:taskState==="Claimed",
+  implement:taskState==="Investigating"||taskState==="RepairRequired",
+  validate:taskState==="Implementing",
+  success:taskState==="Validating",
+  repair:taskState==="Validating",
+  block:["Claimed","Investigating","Implementing","Validating","RepairRequired","CodeRed"].includes(taskState),
+  "code-red":["Claimed","Investigating","Implementing","Validating","RepairRequired"].includes(taskState),
+  approve:taskState==="CodeRed"&&taskLeaseActive,
+  expire:taskLeaseActive,
+  reclaim:reclaimable,
+  handoff:taskState==="ReviewReady",
+  stop:["Claimed","Investigating","Implementing","Validating","RepairRequired","Blocked","CodeRed","ReviewReady"].includes(taskState),
+  fail:["Claimed","Investigating","Implementing","Validating","RepairRequired","Blocked","CodeRed"].includes(taskState),
+  reset:true
+ };
+ document.querySelectorAll("[data-task-action]").forEach(button=>button.disabled=!enabled[button.dataset.taskAction]);
+}
+function resetTaskLab(){
+ taskState="Queued";taskLeaseActive=false;taskLeaseGeneration=0;taskAttempts=0;taskEvents=[];
+ taskNarrative.textContent="A task begins Queued. Claim it to create a lease, then advance it through investigation, implementation, validation, and evidence review.";
+ renderTaskLab();
+}
+document.querySelectorAll("[data-task-action]").forEach(button=>button.addEventListener("click",()=>{
+ const action=button.dataset.taskAction;
+ switch(action){
+  case "claim":
+   taskLeaseGeneration++;taskLeaseActive=true;taskTransition("Claimed","Initial claim issued with a new fencing token.");break;
+  case "investigate":taskTransition("Investigating","The lease holder begins repository investigation.");break;
+  case "implement":taskTransition("Implementing","The task enters bounded implementation.");break;
+  case "validate":taskAttempts++;taskTransition("Validating","Validation attempt "+taskAttempts+" begins under the current lease.");break;
+  case "success":taskLeaseActive=false;taskTransition("ReviewReady","Exact evidence is accepted; the task is ready for human review.");break;
+  case "repair":
+   if(taskAttempts>=3){taskLeaseActive=false;taskTransition("Blocked","The attempt budget is exhausted; another repair cycle is not authorized.");}
+   else taskTransition("RepairRequired","Evidence is actionable and the bounded policy permits another repair attempt.");
+   break;
+  case "block":taskLeaseActive=false;taskTransition("Blocked","The task is blocked; a new claim requires an eligible state and a fresh fencing token.");break;
+  case "code-red":taskTransition("CodeRed","A CODE RED incident pauses ordinary progress pending host-authorized recovery.");break;
+  case "approve":taskTransition("Investigating","Synthetic host approval receipt accepted; recovery returns to Investigating, never directly to implementation.");break;
+  case "expire":
+   taskLeaseActive=false;taskRecord(taskState,taskState,"Lease expired; the previous fencing token is no longer current.",true);break;
+  case "reclaim":
+   taskLeaseGeneration++;taskLeaseActive=true;
+   if(taskState==="Claimed")taskRecord("Claimed","Claimed","Expired lease reclaimed with a new token; this is an audit event, not an FSM state transition.",true);
+   else taskTransition("Claimed","Expired lease reclaimed with a new fencing token; the FSM_API transition returns the task to Claimed.");
+   break;
+  case "handoff":taskLeaseActive=false;taskTransition("HandedOff","The reviewed task is handed to the human/host handoff boundary.");break;
+  case "stop":taskLeaseActive=false;taskTransition("Stopped","The task is stopped with an explicit terminal outcome.");break;
+  case "fail":taskLeaseActive=false;taskTransition("Failed","The task ends in a retained failure outcome.");break;
+  case "reset":resetTaskLab();break;
+ }
+}));
+resetTaskLab();
 const approvalButton=document.getElementById("refreshApprovals");
 if(document.documentElement.dataset.executionApprovalHost==="enabled"){
  approvalButton.disabled=false;
