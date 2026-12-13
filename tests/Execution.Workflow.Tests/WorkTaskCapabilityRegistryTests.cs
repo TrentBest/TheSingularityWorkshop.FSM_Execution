@@ -131,6 +131,37 @@ public sealed class WorkTaskCapabilityRegistryTests
     }
 
     [Fact]
+    public void ReviewReadyTaskCanGrantOnlyDraftPullRequestHandoff()
+    {
+        var registry = new WorkTaskCapabilityRegistry();
+        var reviewReady = ActiveTask() with { Status = WorkTaskStatus.ReviewReady };
+        var capability = registry.Grant(reviewReady, "work/task-8", CandidateSha,
+            new[] { "src/Execution.Workflow" }, new[] { WorkTaskAction.CreateDraftPullRequest },
+            Now, TimeSpan.FromMinutes(5));
+
+        Demand(registry, capability, reviewReady, WorkTaskAction.CreateDraftPullRequest);
+        Assert.Throws<UnauthorizedAccessException>(() => Demand(registry, capability,
+            reviewReady, WorkTaskAction.WriteFiles, "src/Execution.Workflow/file.cs"));
+        Assert.Throws<UnauthorizedAccessException>(() => Demand(registry, capability,
+            reviewReady, WorkTaskAction.RequestCiRun));
+        Assert.Throws<UnauthorizedAccessException>(() => registry.Grant(reviewReady,
+            "work/task-8", CandidateSha, new[] { "src/Execution.Workflow" },
+            new[] { WorkTaskAction.ReadRepository, WorkTaskAction.WriteFiles },
+            Now, TimeSpan.FromMinutes(5)));
+    }
+
+    [Fact]
+    public void DraftPullRequestHandoffCannotBeAuthorizedBeforeReviewReady()
+    {
+        var registry = new WorkTaskCapabilityRegistry();
+        var claimed = ActiveTask();
+        Assert.Throws<UnauthorizedAccessException>(() => registry.Grant(claimed,
+            "work/task-8", CandidateSha, new[] { "src/Execution.Workflow" },
+            new[] { WorkTaskAction.CreateDraftPullRequest },
+            Now, TimeSpan.FromMinutes(5)));
+    }
+
+    [Fact]
     public void CapabilityRejectsEscapingPathsAndScopeExpansion()
     {
         var registry = new WorkTaskCapabilityRegistry();
