@@ -17,7 +17,7 @@ public sealed class CodeRedRecoveryAuthorizationTests
         try
         {
             var verifier = new TestVerifier();
-            var coordinator = new PersistentWorkTaskCoordinator(new JsonlWorkTaskStore(path),
+            using var coordinator = new PersistentWorkTaskCoordinator(new JsonlWorkTaskStore(path),
                 recoveryReceiptVerifier: verifier);
             var (lease, incident, receipt) = CreateCodeRedTask(coordinator);
             var recovered = coordinator.RecoverFromCodeRed("task-recovery", lease, incident,
@@ -33,7 +33,7 @@ public sealed class CodeRedRecoveryAuthorizationTests
             Assert.Equal(incident.Sequence, audit.ApprovalIncidentSequence);
             Assert.Equal(receipt.TaskEventSequence, audit.ApprovalTaskEventSequence);
 
-            var restarted = new PersistentWorkTaskCoordinator(new JsonlWorkTaskStore(path),
+            using var restarted = new PersistentWorkTaskCoordinator(new JsonlWorkTaskStore(path),
                 recoveryReceiptVerifier: verifier);
             var restored = restarted.GetSnapshot("task-recovery");
             Assert.Equal(audit, restored.Events[^1]);
@@ -50,7 +50,7 @@ public sealed class CodeRedRecoveryAuthorizationTests
     [Fact]
     public void InvalidSignatureAndUntrustedIssuerLeaveTaskInCodeRed()
     {
-        var coordinator = new WorkTaskCoordinator(new TestVerifier(acceptSignature: false));
+        using var coordinator = new WorkTaskCoordinator(new TestVerifier(acceptSignature: false));
         var (lease, incident, receipt) = CreateCodeRedTask(coordinator);
         Assert.Throws<UnauthorizedAccessException>(() => coordinator.RecoverFromCodeRed(
             "task-recovery", lease, incident, receipt, Now.AddMinutes(1), "invalid signature"));
@@ -65,7 +65,7 @@ public sealed class CodeRedRecoveryAuthorizationTests
     [Fact]
     public void ExpiredOrSequenceMismatchedReceiptIsRejectedWithoutMutation()
     {
-        var coordinator = new WorkTaskCoordinator(new TestVerifier());
+        using var coordinator = new WorkTaskCoordinator(new TestVerifier());
         var (lease, incident, receipt) = CreateCodeRedTask(coordinator);
 
         Assert.Throws<UnauthorizedAccessException>(() => coordinator.RecoverFromCodeRed(
@@ -87,7 +87,7 @@ public sealed class CodeRedRecoveryAuthorizationTests
         try
         {
             var verifier = new TestVerifier();
-            var tasks = new PersistentWorkTaskCoordinator(new JsonlWorkTaskStore(taskPath),
+            using var tasks = new PersistentWorkTaskCoordinator(new JsonlWorkTaskStore(taskPath),
                 recoveryReceiptVerifier: verifier);
             var (lease, incident, receipt) = CreateCodeRedTask(tasks);
             var incidents = new JsonlCodeRedIncidentStore(incidentPath);
@@ -116,7 +116,7 @@ public sealed class CodeRedRecoveryAuthorizationTests
         using var verifier = new BlockingTestVerifier();
         try
         {
-            var tasks = new PersistentWorkTaskCoordinator(new JsonlWorkTaskStore(taskPath),
+            using var tasks = new PersistentWorkTaskCoordinator(new JsonlWorkTaskStore(taskPath),
                 recoveryReceiptVerifier: verifier);
             var (lease, incident, receipt) = CreateCodeRedTask(tasks);
             var incidents = new JsonlCodeRedIncidentStore(incidentPath);
