@@ -10,7 +10,7 @@
 
 **FSM_Execution is the Workshop's host-neutral work-execution and governed-work lifecycle boundary.** It validates explicit work before side effects, coordinates execution through host-registered capabilities, tracks lifecycle and authority, and requires independently verified evidence for evidence-gated decisions. GUI may present state when a host chooses to appear; GUI is not the executor.
 
-> **Verified code and Pages baseline:** `255b4af9329374e9dae30bf3171a64f0e2eb047a` (subsequent commits on `development` are documentation-only). [Exact-head runtime proof #49080752092](https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/actions/runs/49080752092) passed the workflow test suite, project builds, separate-process FSM_API probe, repeatable Fox/Sheepdog execution, and evidence artifact upload. FSM_API source is pinned to `7ddfd3d078d6546fe394020975c4a6bf6a5c80b3`. The Control Deck workbench is now on `development`; [Pages run #49080752305](https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/actions/runs/49080752305) passed navigation/JavaScript validation, artifact assembly, and CiAi repository/progress contracts. Its artifact was uploaded and the deploy job was skipped. The static approval panel is disconnected and makes no API request. [Sith Policy run #49080752028](https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/actions/runs/49080752028) failed because extra branch refs remain; cleanup is owner-controlled. No public Pages route, release, or package publication is claimed.
+> **Verified runtime/task source:** `2b2a5c8034792c6335b030f9bfb003dd5ea794b5`. [Exact-head proof #49142653103](https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/actions/runs/49142653103) passed all 147 workflow tests, project builds, the separate-process FSM_API probe, repeatable Fox/Sheepdog execution, and evidence-artifact upload. FSM_API is pinned to `7ddfd3d078d6546fe394020975c4a6bf6a5c80b3`. The prior Control Deck Pages source `255b4af9329374e9dae30bf3171a64f0e2eb047a` passed [Pages validation #49080752305](https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/actions/runs/49080752305); its artifact uploaded and deployment was skipped. The updated task-state experience still requires a fresh Pages validation. [Sith Policy run #49142653096](https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/actions/runs/49142653096) failed because extra branch refs remain; cleanup is owner-controlled. No public Pages route, release, or package publication is claimed.
 
 ## 01 — Why Execution exists
 
@@ -27,11 +27,11 @@ Workflow meaning should not be buried in a desktop window, browser component, or
 - **HeadlessAi executes model requests; CiAi produces CI evidence and policy; ServerApp owns concrete host authentication, credentials, listeners, and external operations.**
 - **StoryBuilder owns narrative canon and visitor continuity**, not Execution's technical truth or runtime.
 
-Execution deliberately keeps workflow steps, WebPage process-group ticks, FSM_API lifecycle mechanics, and FSM_COS `RuntimeAssembly` as distinct contracts. The governed repository-task state graph is still enforced by Execution's own transition policy; FSM_API-backed task-state replay is the next integration gate.
+Execution deliberately keeps workflow steps, WebPage process-group ticks, FSM_API lifecycle mechanics, and FSM_COS `RuntimeAssembly` as distinct contracts. FSM_API owns both workflow-run and governed-task state mechanics; Execution retains task semantics, leases, attempts, evidence policy, and host authorization. Durable JSONL replay reconstructs FSM_API task handles from the validated event history.
 
 ## 03 — See it in a minute
 
-Start with the [version-1 workflow definition](src/Execution.Workflow/WorkflowDefinition.cs), [sequential runner](src/Execution.Workflow/WorkflowRunner.cs), [retained execution coordinator](src/Execution.Workflow/WorkflowExecutionCoordinator.cs), and [FSM_API lifecycle adapter](src/Execution.Workflow/FsmApiWorkflowLifecycle.cs).
+Start with the [version-1 workflow definition](src/Execution.Workflow/WorkflowDefinition.cs), [sequential runner](src/Execution.Workflow/WorkflowRunner.cs), [retained execution coordinator](src/Execution.Workflow/WorkflowExecutionCoordinator.cs), [workflow lifecycle adapter](src/Execution.Workflow/FsmApiWorkflowLifecycle.cs), and [governed-task lifecycle adapter](src/Execution.Workflow/FsmApiWorkTaskLifecycle.cs).
 
 A host can:
 1. Register allowed operations in `WorkflowHandlerRegistry`.
@@ -65,11 +65,11 @@ The separate [FSM_API probe](src/Execution.FsmApiProbe/Program.cs) and [Fox/Shee
 Execution currently has two distinct lifecycle boundaries:
 
 - **Workflow execution:** sequential in-process steps run through `WorkflowRunner`; production workflow-run status is backed by FSM_API. Snapshots are not persisted, there is no distributed queue or cross-process control plane, and retries, compensation, parallel execution, and hard handler termination are not provided.
-- **Governed repository work:** `WorkTaskCoordinator` tracks issue/task provenance, bounded attempts, expiring agent leases, audit events, CODE RED incidents, and exact-CI repair decisions. Its current transition graph is still Execution-owned. JSONL journals survive process restarts on the same host but are not a distributed store.
+- **Governed repository work:** `WorkTaskCoordinator` tracks issue/task provenance, bounded attempts, expiring agent leases, audit events, CODE RED incidents, and exact-CI repair decisions. FSM_API `CurrentState` is authoritative; JSONL journals replay the event history into fresh FSM_API handles. Journals survive process restarts on the same host but are not a distributed store.
 
 The governed-work components do not yet select or claim live GitHub issues, create branches/commits through a production adapter, consume complete CiAi evidence packets, dispatch authenticated CI reruns, receive remote callbacks, send external CODE RED notifications, or complete a draft-PR handoff. The HeadlessAi bridge and source adapter compile/test, but a real provider invocation remains unverified. Host-issued capabilities are an authorization boundary, not a sandbox or live GitHub adapter.
 
-The next architectural gate is to move the governed task transition mechanics to FSM_API while preserving durable journal replay, exact evidence decisions, and the current signed CODE RED recovery compatibility. Then complete authenticated CiAi evidence delivery, host-owned repository operations/approval, a real provider smoke test, and browser validation of the Pages workbench.
+The governed task transition mechanics are now FSM_API-backed, with durable replay and signed CODE RED receipt trust preserved. The next gates are authenticated CiAi evidence delivery, host-owned repository operations/approval, a real provider smoke test, browser validation of the Pages workbench, and source-derived UML/stale-document checks.
 
 Publication, release, deployment, branch deletion, and merge to `master` remain separate owner-authorized actions.
 
