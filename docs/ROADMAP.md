@@ -3,25 +3,25 @@
 
 # FSM_Execution Roadmap and Readiness
 
-**Inspected implementation:** `development` at `4ca2ff811739765ebc953aac422a94ef12d257b1`. No completion percentage is asserted. Exact-head [Execution proof run #47962956879](https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/actions/runs/47962956879) passed 143 tests, all project builds, separate-process FSM_API probe, repeatable Fox/Sheepdog evidence, and artifact upload. [Sith Policy run #47962956921](https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/actions/runs/47962956921) failed because extra branch refs remain. The five-beat Control Deck arrival and updated Pages artifact passed on this exact revision in [run #47962957344](https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/actions/runs/47962957344), including fixed-stage/navigation/JavaScript validation, exact provenance assembly, and CiAi repository/progress contract validation. The deployment job was skipped. No deployment is claimed.
+**Inspected implementation:** FSM_API-backed workflow and governed-task source revision `2b2a5c8034792c6335b030f9bfb003dd5ea794b5`. Exact-head [Execution proof run #49142653103](https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/actions/runs/49142653103) passed 147 tests, all project builds, separate-process FSM_API probe, repeatable Fox/Sheepdog evidence, and artifact upload. FSM_API is pinned to `7ddfd3d078d6546fe394020975c4a6bf6a5c80b3`. The updated Control Deck site source now describes both FSM_API-backed lifecycle boundaries; its Pages artifact validation is pending. [Sith Policy run #49142653096](https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/actions/runs/49142653096) failed because 24 branch refs remain (the canonical pair plus 22 additional refs); cleanup is owner-controlled. No deployment is claimed.
 
 ## Current verified baseline
 
 | Area | Development status | Evidence / boundary |
 |---|---|---|
 | Sequential workflow runtime | Implemented | Definition, preflight validation, host handler registry, bounded JSON context, sequential outcomes, in-process coordinator |
-| FSM_API workflow lifecycle | Implemented and tested | Production coordinator uses actual FSM_API definitions/handles/guards; exact source pin `7ddfd3d`; 143-test exact-head proof |
+| FSM_API workflow lifecycle | Implemented and tested | Production coordinator uses actual FSM_API definitions/handles/guards; exact source pin `7ddfd3d`; exact-head runtime proof |
 | FSM_API deterministic proof | Implemented and tested | Separate-process probe and deterministic Fox/Sheepdog trace/SVG |
-| Governed task lifecycle | Implemented | Versioned task envelope, Execution-owned legal transitions, bounded attempts, lease fencing, sequenced audit |
+| Governed task lifecycle | Implemented and tested | Versioned task envelope, per-task FSM_API handles, bounded attempts, lease fencing, sequenced audit, evidence policy |
 | Local durable task state | Implemented | Append-only JSONL task, repair-attempt, and CODE RED incident stores; restart replay and fail-closed journal handling |
 | Task capabilities | Implemented | Explicit short-lived grants bound to task/lease/repository/candidate/path/action; not a sandbox |
 | Evidence-gated repair decisions | Implemented as policy contract | Exact task/repository/branch/workflow/candidate/run/attempt provenance and bounded attempt/time history |
 | CODE RED recovery | Implemented as local trust boundary | Signed host-issued receipt bound to incident and task-event sequence; human authentication/receipt issuance remain host-owned |
-| FSM_API task lifecycle | Not yet integrated | Draft PR #32 proposes FSM_API-backed task replay and a host approval gate; not part of development |
+| FSM_API task lifecycle | Implemented and tested | `FsmApiWorkTaskLifecycle` owns operational task state; JSONL event replay reconstructs handles; signed CODE RED receipts are re-verified against current host trust |
 | CiAi dispatch intent/reconciliation | Implemented as contracts and local ledgers | Persist-before-dispatch intent, exact run marker and independent run observation; live GitHub adapter not proven |
 | CiAi artifact callback | Contract plus partial local receipt/mapping support | Authenticated HTTPS receiver, immutable artifact pull, full producer delivery/receipt vertical still outstanding |
 | HeadlessAi turn bridge | Implemented and tested with adapter contract | Lease/provenance checks and durable indeterminate-call suppression; real provider invocation unverified |
-| Pages workbench | Artifact build and validation passed on prior documentation revision | Fixed-stage static experience, exact build provenance, CiAi repository/progress contract; current revision must be rebuilt; no deployment |
+| Pages workbench | Prior artifact validated; current dual-lifecycle revision pending validation | Fixed-stage static experience, exact build provenance, CiAi repository/progress contract; deployment remains manually gated |
 | Source-derived UML | Partial/manual | Selected diagrams exist; new FSM_API lifecycle companion/view added; full type coverage and stale-view detection remain |
 | Cross-host integration | Partial | Host contracts exist; full AnyApp/WebPage/ServerApp integration proof remains |
 
@@ -35,14 +35,16 @@
 - [ ] Owner performs the approved branch cleanup after the exact deletion list is reviewed.
 - [ ] Re-run Sith Policy and verify only `development` and `master` remain.
 
-## Branch inventory — 2026-12-08
+## Branch inventory — 2026-12-13
 
-The live branch API returned **20 refs**: the required `development` and `master` pair plus **18 additional refs**. The exact list and current open-PR relationship are recorded below. This is an owner-review inventory, not a deletion instruction.
+The live branch API returned **24 refs**: the required `development` and `master` pair plus **22 additional refs**. The exact list and current open-PR relationship are recorded below. This is an owner-review inventory, not a deletion instruction.
 
 | Additional branch | Open PR / relationship |
 |---|---|
 | `adp/github-app-host-credentials` | PR #56 head; stacked on PR #50 branch |
 | `chore/retire-fsm-foundry-name` | PR #46 head |
+| `docs/refresh-exact-head-evidence` | PR #57 head |
+| `docs/runtime-assembly-execution-boundary` | PR #59 head |
 | `feature/adp-human-approval-queue` | No matching open PR head found; donor/supersession review required |
 | `feature/adp-human-approval-queue-dev` | PR #50 head |
 | `feature/autonomous-development-status-projection` | PR #31 head |
@@ -58,9 +60,11 @@ The live branch API returned **20 refs**: the required `development` and `master
 | `feature/foundry-fsm-api-runtime-integration` | PR #29 head; its workflow-run FSM_API integration has been ported to development, so the old draft is a reconciliation item |
 | `feature/foundry-host-repository-operation-gate` | PR #26 head |
 | `feature/foundry-hub-execution-contract` | PR #19 head |
+| `fix/capability-lifecycle-sequence-fence` | PR #58 head |
+| `pages/execution-control-deck-handoff` | PR #60 head |
 | `feature/fsm-execution-core-identity-and-theory` | PR #43 head |
 
-The Sith Policy evaluation for this inspected source/site revision, [run #47962956921](https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/actions/runs/47962956921), reports `NON-COMPLIANT`: exactly `master` and `development` are required. No branch was renamed, deleted, or merged, and no PR was closed. Before any manual cleanup, inspect each tip's last activity, divergence from development, donor commits, tests/docs, and open-PR dependencies. In particular, do not retire a stacked base while dependent PRs #56, #54, #44, or #32 still rely on it.
+The Sith Policy evaluation for this inspected source revision, [run #49142653096](https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/actions/runs/49142653096), reports `NON-COMPLIANT`: exactly `master` and `development` are required. No branch was renamed, deleted, or merged, and no PR was closed. Before any manual cleanup, inspect each tip's last activity, divergence from development, donor commits, tests/docs, and open-PR dependencies. In particular, do not retire a stacked base while dependent PRs #56, #54, #44, or #32 still rely on it.
 
 ### M1 — Explicit workflow execution
 - [x] Versioned data-only workflow definition and full preflight validation.
@@ -79,7 +83,7 @@ The Sith Policy evaluation for this inspected source/site revision, [run #479629
 - [x] CODE RED incident records and signed, sequence-bound recovery receipts.
 - [x] Explicit task/lease/candidate/path/action capability grants.
 - [x] Exact-provenance repair policy with contiguous attempt history and bounded attempts/time.
-- [ ] Move task transition mechanics to FSM_API; preserve signed-receipt recovery and exact journal replay unless a separately reviewed host-approval migration replaces them.
+- [x] Move task transition mechanics to FSM_API; preserve signed-receipt recovery, exact journal replay, and event-wire compatibility.
 - [ ] Complete repository-operation adapter and one-shot human approval composition.
 - [ ] Demonstrate crash/restart and indeterminate external-operation reconciliation in a single vertical proof.
 
@@ -98,6 +102,7 @@ The Sith Policy evaluation for this inspected source/site revision, [run #479629
 ### M4 — Domain documentation and source-derived evidence
 - [x] Align domain and architecture documents to workflow/task/evidence implementation.
 - [x] Document production FSM_API workflow lifecycle, ownership, guarded edges, cleanup, and exact CI evidence.
+- [x] Document FSM_API governed-task lifecycle, journal replay, same-state lease-reclaim event, and host-trusted CODE RED receipt verification.
 - [ ] Refresh the contract inspection ledger against exact current source revisions.
 - [ ] Generate source-derived type inventory and UML with stable symbol/source-span provenance.
 - [ ] Add stale-document and stale-diagram validation to CI.
@@ -110,7 +115,8 @@ The Sith Policy evaluation for this inspected source/site revision, [run #479629
 - [x] Pages artifact contains exact source/workflow/run provenance.
 - [x] CiAi repository/progress declarations are validated during the Pages build.
 - [x] StoryBuilder canonical roster and destination register include Execution Control Deck; StoryBuilder .NET/Pages validation passed on the roster update.
-- [x] Latest Pages artifact passed validation on the FSM_API-backed source and cinematic site revision.
+- [x] Prior Pages artifact passed validation on the workflow-lifecycle source and cinematic site revision.
+- [ ] Validate the updated dual-lifecycle Control Deck artifact on its exact current source revision.
 - [ ] Validate visitor journey in a real browser, including keyboard, reduced-motion, responsive, and accessible navigation.
 - [ ] Coordinate canonical roster entry and Workshop entry/exit handoff with StoryBuilder.
 - [ ] Obtain explicit deployment authorization and inspect the live destination after successful deployment.
@@ -124,7 +130,7 @@ The Sith Policy evaluation for this inspected source/site revision, [run #479629
 
 ## Active integration candidates
 
-Open draft PRs are not part of the development baseline merely because they exist. PR #29 proposed FSM_API-backed workflow-run state; its production slice has now been ported into `development` and passed exact-head CI, so that PR is a reconciliation item rather than a reason to merge the old branch. PR #32 remains a candidate for FSM_API-backed task state and a host-owned CODE RED approval gate; it is stacked on the old PR #29 base and must be reconciled against the current `TheSingularityWorkshop.Execution` namespace and signed-receipt compatibility. Other candidates include ADP approval/API and evidence work (#50), exact-SHA admission (#53), candidate-SHA repository-operation gate (#54), CiAi capability-gate reevaluation (#55), and repository-scoped GitHub App host credentials (#56).
+Open draft PRs are not part of the development baseline merely because they exist. PR #29 proposed FSM_API-backed workflow-run state; its production slice has now been ported into `development` and passed exact-head CI, so that PR is a reconciliation item rather than a reason to merge the old branch. The useful FSM_API task-state/replay design from PR #32 has been selectively re-derived into `development` against the current `Execution.*` namespace, with the existing signed-receipt trust boundary preserved. PR #32 itself remains an unmerged Foundry-path donor stacked on PR #29 and must not be merged wholesale. Other candidates include ADP approval/API and evidence work (#50), exact-SHA admission (#53), candidate-SHA repository-operation gate (#54), CiAi capability-gate reevaluation (#55), and repository-scoped GitHub App host credentials (#56).
 
 Do not merge stacked candidates out of dependency order. Do not treat a green historical workflow run as validation of a later PR head.
 
