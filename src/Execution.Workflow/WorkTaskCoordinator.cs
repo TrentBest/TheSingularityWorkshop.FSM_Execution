@@ -107,7 +107,8 @@ public sealed class WorkTaskCoordinator : IDisposable
                 throw new InvalidOperationException($"Task '{taskId}' requires recovery before reclaim.");
             var previous = state.Status;
             var lease = new WorkTaskLease(agentId, Guid.NewGuid(), now.Add(leaseDuration));
-            state.SetStatus(WorkTaskStatus.Claimed);
+            if (previous != WorkTaskStatus.Claimed)
+                state.SetStatus(WorkTaskStatus.Claimed);
             state.Lease = lease;
             state.AddEvent(previous, WorkTaskStatus.Claimed, agentId, lease.LeaseId, now, "Task claimed.");
             return state.Snapshot();
@@ -357,8 +358,14 @@ public sealed class WorkTaskCoordinator : IDisposable
             try
             {
                 foreach (var item in snapshot.Events)
+                {
+                    // Reclaiming an expired Claimed lease appends a same-state audit event;
+                    // the FSM handle already represents that state, so replay only the lease event.
+                    if (item.Previous == WorkTaskStatus.Claimed && item.Current == WorkTaskStatus.Claimed)
+                        continue;
                     _lifecycle.Transition(Request.TaskId, item.Current,
                         allowApprovedRecovery: IsValidApprovedRecoveryEvent(item));
+                }
 
                 Lease = snapshot.Lease;
                 Attempt = snapshot.Attempt;
