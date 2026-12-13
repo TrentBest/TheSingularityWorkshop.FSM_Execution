@@ -8,9 +8,13 @@ namespace TheSingularityWorkshop.Execution;
 /// provenance, leases, evidence, attempts, and authorization; FSM_API is authoritative
 /// for operational state and transition legality.
 /// </summary>
+internal static class ExecutionFsmApiRegistryGate
+{
+    internal static readonly object Sync = new();
+}
+
 internal sealed class FsmApiWorkTaskLifecycle : IDisposable
 {
-    private static readonly object RegistryGate = new();
     private static readonly ConcurrentDictionary<(WorkTaskStatus Previous, WorkTaskStatus Next), Lazy<bool>>
         TransitionCache = new();
 
@@ -67,7 +71,7 @@ internal sealed class FsmApiWorkTaskLifecycle : IDisposable
 
     public FsmApiWorkTaskLifecycle()
     {
-        lock (RegistryGate)
+        lock (ExecutionFsmApiRegistryGate.Sync)
         {
             var builder = FsmApi.Create.CreateFiniteStateMachine(_definitionName,
                 processRate: -1, processingGroup: _processingGroup);
@@ -100,7 +104,7 @@ internal sealed class FsmApiWorkTaskLifecycle : IDisposable
             throw new InvalidOperationException("A unique task identity is required for an FSM_API lifecycle handle.");
 
         var context = new WorkTaskLifecycleContext(taskId);
-        lock (RegistryGate)
+        lock (ExecutionFsmApiRegistryGate.Sync)
         {
             var handle = FsmApi.Create.CreateInstance(_definitionName, context, _processingGroup);
             if (!StringComparer.Ordinal.Equals(handle.CurrentState, nameof(WorkTaskStatus.Queued)))
@@ -117,7 +121,7 @@ internal sealed class FsmApiWorkTaskLifecycle : IDisposable
     public WorkTaskStatus GetStatus(string taskId)
     {
         ThrowIfDisposed();
-        lock (RegistryGate)
+        lock (ExecutionFsmApiRegistryGate.Sync)
         {
             var handle = GetTask(taskId).Handle;
             return ReadStatus(handle);
@@ -127,7 +131,7 @@ internal sealed class FsmApiWorkTaskLifecycle : IDisposable
     public void Transition(string taskId, WorkTaskStatus target, bool allowApprovedRecovery = false)
     {
         ThrowIfDisposed();
-        lock (RegistryGate)
+        lock (ExecutionFsmApiRegistryGate.Sync)
         {
             var (handle, context) = GetTask(taskId);
             var current = ReadStatus(handle);
@@ -155,7 +159,7 @@ internal sealed class FsmApiWorkTaskLifecycle : IDisposable
 
     public void DestroyTask(string taskId)
     {
-        lock (RegistryGate)
+        lock (ExecutionFsmApiRegistryGate.Sync)
         {
             if (!_tasks.Remove(taskId, out var task))
                 return;
@@ -166,7 +170,7 @@ internal sealed class FsmApiWorkTaskLifecycle : IDisposable
 
     public void Dispose()
     {
-        lock (RegistryGate)
+        lock (ExecutionFsmApiRegistryGate.Sync)
         {
             if (_disposed)
                 return;
