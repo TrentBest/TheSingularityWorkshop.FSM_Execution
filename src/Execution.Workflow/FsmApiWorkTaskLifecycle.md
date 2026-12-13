@@ -59,9 +59,9 @@ The JSONL journal is local-filesystem durability. It does not provide multi-proc
 
 ## Cleanup and concurrency
 
-All operations within this adapter serialize access to its FSM_API definition and processing group. A coordinator's disposal destroys every task handle and its finite-state definition. `PersistentWorkTaskCoordinator.Dispose` forwards cleanup to the underlying coordinator; failed startup replay also disposes already-created handles.
+Both Execution lifecycle adapters share `ExecutionFsmApiRegistryGate`, so workflow-run and governed-task definitions/handles serialize access to FSM_API's process-global registry. A coordinator's disposal destroys every task handle and its finite-state definition. `PersistentWorkTaskCoordinator.Dispose` forwards cleanup to the underlying coordinator; failed startup replay also disposes already-created handles.
 
-The workflow-run and governed-task adapters are separate FSM_API consumers. Hosts that use both should serialize access to FSM_API's process-global registry at the application boundary.
+Other, unrelated consumers of FSM_API in the same process must coordinate with this shared gate at their host boundary.
 
 ## Verification
 
