@@ -14,9 +14,15 @@ public sealed class WorkTaskCapabilityRegistryTests
         "https://github.com/TrentBest/TheSingularityWorkshop.Execution/issues/8",
         BaseSha, new[] { "src/Execution.Workflow", "tests/Execution.Workflow.Tests" }, 3);
 
+    private static WorkTaskSnapshot QueuedTask()
+    {
+        using var coordinator = new WorkTaskCoordinator();
+        return coordinator.Submit(Request());
+    }
+
     private static WorkTaskSnapshot ActiveTask(TimeSpan? leaseDuration = null)
     {
-        var coordinator = new WorkTaskCoordinator();
+        using var coordinator = new WorkTaskCoordinator();
         coordinator.Submit(Request());
         return coordinator.Claim("task-8", "agent-a", leaseDuration ?? TimeSpan.FromMinutes(20), Now);
     }
@@ -73,7 +79,7 @@ public sealed class WorkTaskCapabilityRegistryTests
     [Fact]
     public void CodeRedSuspendsMutationAndRequiresFreshCapabilityAfterRecovery()
     {
-        var coordinator = new WorkTaskCoordinator(new RecoveryReceiptVerifier());
+        using var coordinator = new WorkTaskCoordinator(new RecoveryReceiptVerifier());
         coordinator.Submit(Request());
         var claimed = coordinator.Claim("task-8", "agent-a", TimeSpan.FromMinutes(20), Now);
         var registry = new WorkTaskCapabilityRegistry();
@@ -171,7 +177,7 @@ public sealed class WorkTaskCapabilityRegistryTests
     public void CapabilityCannotBeIssuedWithoutAnActiveLease()
     {
         var registry = new WorkTaskCapabilityRegistry();
-        var queued = new WorkTaskCoordinator().Submit(Request());
+        var queued = QueuedTask();
         Assert.Throws<UnauthorizedAccessException>(() => Grant(registry, queued));
     }
 
