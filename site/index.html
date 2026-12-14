@@ -119,15 +119,17 @@ footer{flex:0 0 auto;border-top:1px solid #ffffff20;padding:9px 0 12px;color:var
       <button data-task-action="expire" disabled>Expire lease</button>
       <button data-task-action="reclaim" disabled>Reclaim lease</button>
       <button data-task-action="handoff" disabled>Hand off</button>
-      <button data-task-action="stop" disabled>Stop</button>
-      <button data-task-action="fail" disabled>Fail</button>
+      <button data-task-action="stop" disabled>Agent stop</button>
+      <button data-task-action="fail" disabled>Agent fail</button>
+      <button data-task-action="host-stop" disabled>Host stop · signed receipt</button>
+      <button data-task-action="host-fail" disabled>Host fail · signed receipt</button>
       <button data-task-action="reset">Reset task</button>
     </div>
     <div class="readout task-readout" id="taskReadout" aria-live="polite">
       <h3>Append-only event journal</h3>
       <ol id="taskEvents"><li>Awaiting the first claim.</li></ol>
     </div>
-    <p class="task-disclaimer">Synthetic teaching model only. “Simulate host approval” illustrates the guarded CODE RED edge; it does not create a real signature, contact a host, or authorize any repository operation.</p>
+    <p class="task-disclaimer">Synthetic teaching model only. “Simulate host approval” illustrates the guarded CODE RED edge. Host stop/fail illustrate a distinct Host audit actor and a single-use receipt bound to the task, repository, correlation, event sequence, and Blocked state. This lab creates no real signature, contacts no host, and authorizes no repository operation.</p>
   </div>
 </div>
 </div></section>
@@ -289,16 +291,16 @@ const taskEdges={
  HandedOff:[],Stopped:[],Failed:[]
 };
 const taskStateNames={CodeRed:"CODE RED",RepairRequired:"REPAIR REQUIRED",ReviewReady:"REVIEW READY",HandedOff:"HANDED OFF"};
-function taskRecord(previous,next,detail,sameState=false){
- taskEvents.unshift({sequence:++taskSequence,previous,next,detail});
+function taskRecord(previous,next,detail,sameState=false,actorKind="Agent"){
+ taskEvents.unshift({sequence:++taskSequence,previous,next,detail,actorKind});
  taskEvents=taskEvents.slice(0,8);
  if(!sameState)taskState=next;
  taskNarrative.textContent=detail;
  renderTaskLab();
 }
-function taskTransition(next,detail){
+function taskTransition(next,detail,actorKind="Agent"){
  if(!(taskEdges[taskState]||[]).includes(next))return;
- taskRecord(taskState,next,detail);
+ taskRecord(taskState,next,detail,false,actorKind);
 }
 function renderTaskLab(){
  const label=taskStateNames[taskState]||taskState;
@@ -309,9 +311,9 @@ function renderTaskLab(){
  taskAttemptsLabel.textContent=taskAttempts+" / 3";
  taskEventsList.replaceChildren();
  if(taskEvents.length===0){const item=document.createElement("li");item.textContent="Awaiting the first claim.";taskEventsList.append(item);}
- for(const event of taskEvents){const item=document.createElement("li");item.textContent="#"+event.sequence+" · "+(taskStateNames[event.previous]||event.previous)+" → "+(taskStateNames[event.next]||event.next)+" · "+event.detail;taskEventsList.append(item);}
+ for(const event of taskEvents){const item=document.createElement("li");item.textContent="#"+event.sequence+" · "+event.actorKind+" · "+(taskStateNames[event.previous]||event.previous)+" → "+(taskStateNames[event.next]||event.next)+" · "+event.detail;taskEventsList.append(item);}
 
- const reclaimable=taskLeaseExists&&!taskLeaseActive&&taskState!=="Queued"&&!["CodeRed","ReviewReady","HandedOff","Stopped","Failed"].includes(taskState);
+ const reclaimable=taskLeaseExists&&!taskLeaseActive&&taskState!=="Queued"&&!["Blocked","CodeRed","ReviewReady","HandedOff","Stopped","Failed"].includes(taskState);
  const enabled={
   claim:taskState==="Queued",
   investigate:taskState==="Claimed"&&taskLeaseActive,
@@ -325,8 +327,10 @@ function renderTaskLab(){
   expire:taskLeaseActive,
   reclaim:reclaimable,
   handoff:taskState==="ReviewReady"&&taskLeaseActive,
-  stop:["Claimed","Investigating","Implementing","Validating","RepairRequired","Blocked","CodeRed","ReviewReady"].includes(taskState)&&taskLeaseActive,
-  fail:["Claimed","Investigating","Implementing","Validating","RepairRequired","Blocked","CodeRed"].includes(taskState)&&taskLeaseActive,
+  stop:["Claimed","Investigating","Implementing","Validating","RepairRequired","CodeRed","ReviewReady"].includes(taskState)&&taskLeaseActive,
+  fail:["Claimed","Investigating","Implementing","Validating","RepairRequired","CodeRed"].includes(taskState)&&taskLeaseActive,
+  "host-stop":taskState==="Blocked"&&!taskLeaseExists,
+  "host-fail":taskState==="Blocked"&&!taskLeaseExists,
   reset:true
  };
  document.querySelectorAll("[data-task-action]").forEach(button=>button.disabled=!enabled[button.dataset.taskAction]);
@@ -349,7 +353,7 @@ document.querySelectorAll("[data-task-action]").forEach(button=>button.addEventL
    if(taskAttempts>=3){taskLeaseExists=false;taskLeaseActive=false;taskTransition("Blocked","The attempt budget is exhausted; another repair cycle is not authorized and the lease is released.");}
    else taskTransition("RepairRequired","Evidence is actionable and the bounded policy permits another repair attempt.");
    break;
-  case "block":taskTransition("Blocked","The task enters Blocked while its current lease remains fenced; after expiry, an eligible reclaim receives a fresh token.");break;
+  case "block":taskLeaseExists=false;taskLeaseActive=false;taskTransition("Blocked","Evidence decision enters Blocked and releases the agent lease. Requeue is unavailable; only a signed host decision can resolve this hold.");break;
   case "code-red":taskTransition("CodeRed","A CODE RED incident pauses ordinary progress pending host-authorized recovery.");break;
   case "approve":taskTransition("Investigating","Synthetic host approval receipt accepted; recovery returns to Investigating, never directly to implementation.");break;
   case "expire":
@@ -362,6 +366,8 @@ document.querySelectorAll("[data-task-action]").forEach(button=>button.addEventL
   case "handoff":taskLeaseExists=false;taskLeaseActive=false;taskTransition("HandedOff","The reviewed task is handed to the human/host handoff boundary.");break;
   case "stop":taskLeaseExists=false;taskLeaseActive=false;taskTransition("Stopped","The task is stopped with an explicit terminal outcome.");break;
   case "fail":taskLeaseExists=false;taskLeaseActive=false;taskTransition("Failed","The task ends in a retained failure outcome.");break;
+  case "host-stop":taskLeaseExists=false;taskLeaseActive=false;taskTransition("Stopped","Synthetic Host action: a human-approved, single-use receipt binds this exact Blocked task and event sequence; the terminal audit event has no agent or lease.","Host");break;
+  case "host-fail":taskLeaseExists=false;taskLeaseActive=false;taskTransition("Failed","Synthetic Host action: a human-approved, single-use receipt binds this exact Blocked task and event sequence; the terminal audit event has no agent or lease.","Host");break;
   case "reset":resetTaskLab();break;
  }
 }));

@@ -62,12 +62,15 @@ assert "MicroBundleDomain #20" in page
 assert 'id="taskLifecycleLab"' in page, "The governed-task lifecycle simulator must be present"
 assert "every later task event invalidates earlier capabilities" in page, "Task capabilities must be fenced by every lifecycle event"
 assert "ReviewReady is a handoff-only phase" in page and "CreateDraftPullRequest" in page, "ReviewReady must be restricted to draft-PR handoff"
-for action in ("claim", "investigate", "implement", "validate", "success", "repair", "block", "code-red", "approve", "expire", "reclaim", "handoff", "stop", "fail", "reset"):
+for action in ("claim", "investigate", "implement", "validate", "success", "repair", "block", "code-red", "approve", "expire", "reclaim", "handoff", "stop", "fail", "host-stop", "host-fail", "reset"):
     assert f'data-task-action="{action}"' in page, f"Missing task-lifecycle action: {action}"
 assert 'CodeRed:["Investigating","Blocked","Stopped","Failed"]' in page, "The simulated CODE RED recovery edge must remain visible and guarded"
 assert "taskLeaseExists&&!taskLeaseActive" in page, "Expired-lease reclaim must require an existing lease"
 assert "this is an audit event, not an FSM state transition." in page, "Claimed-to-Claimed reclaim must remain an audit event"
 assert "Synthetic teaching model only." in page, "The browser task lab must not imply live host authorization"
+assert "taskLeaseExists=false;taskLeaseActive=false;taskTransition(\"Blocked\"" in page, "Blocked evidence decisions must release the agent lease in the lab"
+assert '"host-stop":taskState==="Blocked"&&!taskLeaseExists' in page and '"host-fail":taskState==="Blocked"&&!taskLeaseExists' in page, "Host terminal actions must be available only for lease-free Blocked tasks"
+assert 'taskTransition("Stopped","Synthetic Host action:' in page and 'taskTransition("Failed","Synthetic Host action:' in page, "Host terminal actions must be visibly attributed to Host"
 home_start = page.index('<section class="wrap hero active" id="home"')
 home_end = page.index("</section>", home_start)
 home = page[home_start:home_end]
