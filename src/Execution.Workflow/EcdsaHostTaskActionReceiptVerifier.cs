@@ -100,13 +100,15 @@ public sealed class EcdsaHostTaskActionReceiptVerifier : IHostTaskActionReceiptV
             {
                 return false;
             }
+            if (signatureBytes.Length is < 8 or > 1024)
+                return false;
 
             try
             {
                 return key.VerifyData(signingPayload.Span, signatureBytes, HashAlgorithmName.SHA256,
                     DSASignatureFormat.Rfc3279DerSequence);
             }
-            catch (CryptographicException)
+            catch (Exception exception) when (exception is CryptographicException or ArgumentException)
             {
                 return false;
             }
