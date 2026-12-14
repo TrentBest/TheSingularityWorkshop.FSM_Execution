@@ -97,11 +97,7 @@ public sealed class HostTaskActionTests
                 Attempt = 0,
                 Events = Array.Empty<WorkTaskEvent>()
             };
-            using (var seed = new JsonlWorkTaskStore(path))
-            {
-                seed.Create(queued);
-                seed.Append(blocked);
-            }
+            SeedJournal(path, blocked);
 
             var receipt = Receipt(blocked, HostTaskAction.Stop);
             using (var coordinator = new PersistentWorkTaskCoordinator(
@@ -139,9 +135,8 @@ public sealed class HostTaskActionTests
                 Attempt = 0,
                 Events = Array.Empty<WorkTaskEvent>()
             };
+            SeedJournal(path, blocked);
             var store = new JsonlWorkTaskStore(path);
-            store.Create(queued);
-            store.Append(blocked);
             File.Delete(path);
             Directory.CreateDirectory(path);
 
@@ -156,6 +151,34 @@ public sealed class HostTaskActionTests
         {
             if (Directory.Exists(path)) Directory.Delete(path);
             else if (File.Exists(path)) File.Delete(path);
+        }
+    }
+
+    private static void SeedJournal(string path, WorkTaskSnapshot blocked)
+    {
+        var queued = blocked with
+        {
+            Status = WorkTaskStatus.Queued,
+            Lease = null,
+            Attempt = 0,
+            Events = Array.Empty<WorkTaskEvent>()
+        };
+        using var seed = new JsonlWorkTaskStore(path);
+        seed.Create(queued);
+        for (var count = 1; count <= blocked.Events.Count; count++)
+        {
+            var events = blocked.Events.Take(count).ToArray();
+            var status = events[^1].Current;
+            var lease = status == WorkTaskStatus.Blocked
+                ? null
+                : new WorkTaskLease("agent-a", LeaseId, Now.AddHours(1));
+            seed.Append(blocked with
+            {
+                Status = status,
+                Lease = lease,
+                Attempt = events.Count(item => item.Current == WorkTaskStatus.Validating),
+                Events = events
+            });
         }
     }
 
