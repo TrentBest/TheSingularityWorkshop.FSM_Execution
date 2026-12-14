@@ -131,6 +131,15 @@ public sealed class JsonlHeadlessAiTurnJournal
             return;
 
         using var stream = new FileStream(_path, FileMode.Open, FileAccess.Read, FileShare.Read);
+        if (stream.Length > 0)
+        {
+            stream.Position = stream.Length - 1;
+            if (stream.ReadByte() != (byte)'\\n')
+                throw new InvalidDataException(
+                    "The HeadlessAi turn journal has an unterminated final record.");
+            stream.Position = 0;
+        }
+
         using var reader = new StreamReader(stream, new UTF8Encoding(false, true),
             detectEncodingFromByteOrderMarks: false);
         string? line;
