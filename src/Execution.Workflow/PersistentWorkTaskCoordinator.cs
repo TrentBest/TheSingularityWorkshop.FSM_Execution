@@ -26,6 +26,10 @@ public sealed class PersistentWorkTaskCoordinator : IDisposable
             var snapshots = _store.GetAll();
             if (_repairAttemptJournal is not null)
                 ReconcileRepairAttemptHistory(snapshots, _repairAttemptJournal.GetAll());
+            else if (snapshots.Any(snapshot => snapshot.Events.Any(item =>
+                item.CiRunId.HasValue || item.CiRunAttempt.HasValue || item.EvidencePayloadSha256 is not null)))
+                throw new InvalidDataException(
+                    "Persisted CI repair decisions require their durable repair-attempt journal during restore.");
             foreach (var snapshot in snapshots)
                 _coordinator.Restore(snapshot);
         }
