@@ -128,6 +128,7 @@ public sealed class WorkTaskCoordinator : IDisposable
             var lease = state.Lease;
             if (lease is null || lease.LeaseId != leaseId || lease.ExpiresAt <= now)
                 throw new InvalidOperationException("The task lease is missing, expired, or superseded.");
+            EnsureNonDecreasingEventTime(state, now);
             if (next is WorkTaskStatus.ReviewReady or WorkTaskStatus.RepairRequired)
                 throw new InvalidOperationException("Review readiness and repair authorization must be derived from exact CI evidence through ApplyRepairDecision.");
             if (next == WorkTaskStatus.Validating && state.Attempt >= state.Request.MaximumAttempts)
@@ -232,6 +233,7 @@ public sealed class WorkTaskCoordinator : IDisposable
             var lease = state.Lease;
             if (lease is null || lease.LeaseId != leaseId || lease.ExpiresAt <= now)
                 throw new InvalidOperationException("The task lease is missing, expired, or superseded.");
+            EnsureNonDecreasingEventTime(state, now);
             if (state.Status is not (WorkTaskStatus.Validating or WorkTaskStatus.CodeRed))
                 throw new InvalidOperationException("CI evidence can be applied only while the task is validating or under CODE RED review.");
             if (currentAttempt.AttemptNumber != state.Attempt ||
@@ -308,6 +310,12 @@ public sealed class WorkTaskCoordinator : IDisposable
 
     private TaskState Get(string taskId) => _tasks.TryGetValue(taskId, out var state)
         ? state : throw new KeyNotFoundException($"Unknown task '{taskId}'.");
+
+    private static void EnsureNonDecreasingEventTime(TaskState state, DateTimeOffset now)
+    {
+        if (state.LastEventAt is { } lastEventAt && now < lastEventAt)
+            throw new InvalidOperationException("A task lifecycle event cannot precede the latest accepted audit event.");
+    }
 
     internal static bool IsAllowedTransition(WorkTaskStatus current, WorkTaskStatus next) =>
         FsmApiWorkTaskLifecycle.IsTransitionAllowed(current, next);
@@ -387,6 +395,7 @@ public sealed class WorkTaskCoordinator : IDisposable
         public WorkTaskStatus Status => _lifecycle.GetStatus(Request.TaskId);
         public WorkTaskLease? Lease { get; set; }
         public int Attempt { get; set; }
+        public DateTimeOffset? LastEventAt => _events.Count == 0 ? null : _events[^1].OccurredAt;
 
         public void SetStatus(WorkTaskStatus status, bool allowApprovedRecovery = false) =>
             _lifecycle.Transition(Request.TaskId, status, allowApprovedRecovery);
