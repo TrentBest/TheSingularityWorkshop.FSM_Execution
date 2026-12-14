@@ -197,8 +197,17 @@ public sealed class JsonlWorkTaskStore
                     !WorkTaskCoordinator.IsValidApprovedRecoveryEvent(item)) ||
                 (item.ApprovalReceiptId is not null && snapshot.Events.Take(index)
                     .Any(previous => previous.ApprovalReceiptId == item.ApprovalReceiptId)) ||
-                string.IsNullOrWhiteSpace(item.AgentId) || item.AgentId.Length > 128 ||
-                item.AgentId.Any(char.IsControl) || item.LeaseId == Guid.Empty ||
+                item.SchemaVersion != 1 || !Enum.IsDefined(item.ActorKind) ||
+                (item.ActorKind == WorkTaskActorKind.Agent &&
+                    (string.IsNullOrWhiteSpace(item.AgentId) || item.AgentId.Length > 128 ||
+                     item.AgentId.Any(char.IsControl) || item.LeaseId is null || item.LeaseId == Guid.Empty ||
+                     item.HostActionReceipt is not null)) ||
+                (item.ActorKind == WorkTaskActorKind.Host &&
+                    (item.AgentId is not null || item.LeaseId is not null ||
+                     item.HostActionReceipt is not { } hostReceipt ||
+                     !WorkTaskCoordinator.IsValidHostActionEvent(item, snapshot.Request, hostReceipt) ||
+                     snapshot.Events.Take(index).Any(previous =>
+                         previous.HostActionReceipt?.ReceiptId == hostReceipt.ReceiptId))) ||
                 string.IsNullOrWhiteSpace(item.Reason) || item.Reason.Length > 2048 ||
                 item.Reason.Any(char.IsControl) || item.OccurredAt == default ||
                 (item.CiRunId.HasValue != item.CiRunAttempt.HasValue) ||

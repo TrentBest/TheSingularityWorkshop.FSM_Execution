@@ -48,12 +48,16 @@ public enum WorkTaskStatus
 }
 
 public sealed record WorkTaskLease(string AgentId, Guid LeaseId, DateTimeOffset ExpiresAt);
+public enum WorkTaskActorKind { Agent = 0, Host = 1 }
+
 public sealed record WorkTaskEvent(long Sequence, WorkTaskStatus Previous, WorkTaskStatus Current,
-    string AgentId, Guid LeaseId, DateTimeOffset OccurredAt, string Reason,
+    string? AgentId, Guid? LeaseId, DateTimeOffset OccurredAt, string Reason,
     long? CiRunId = null, int? CiRunAttempt = null, string? EvidencePayloadSha256 = null,
     string? ApprovalReceiptId = null, string? ApprovalIssuer = null, string? ApprovalPrincipal = null,
     string? ApprovalIncidentId = null, long? ApprovalIncidentSequence = null,
-    long? ApprovalTaskEventSequence = null, CodeRedRecoveryApprovalReceipt? ApprovalReceipt = null);
+    long? ApprovalTaskEventSequence = null, CodeRedRecoveryApprovalReceipt? ApprovalReceipt = null,
+    WorkTaskActorKind ActorKind = WorkTaskActorKind.Agent, int SchemaVersion = 1,
+    HostTaskActionReceipt? HostActionReceipt = null);
 public sealed record WorkTaskSnapshot(WorkTaskRequest Request, WorkTaskStatus Status,
     WorkTaskLease? Lease, int Attempt, IReadOnlyList<WorkTaskEvent> Events);
 
@@ -66,11 +70,16 @@ public sealed class WorkTaskCoordinator : IDisposable
     private readonly object _gate = new();
     private readonly Dictionary<string, TaskState> _tasks = new(StringComparer.Ordinal);
     private readonly ICodeRedRecoveryReceiptVerifier? _recoveryReceiptVerifier;
+    private readonly IHostTaskActionReceiptVerifier? _hostActionReceiptVerifier;
     private readonly FsmApiWorkTaskLifecycle _lifecycle = new();
     private bool _disposed;
 
-    public WorkTaskCoordinator(ICodeRedRecoveryReceiptVerifier? recoveryReceiptVerifier = null) =>
+    public WorkTaskCoordinator(ICodeRedRecoveryReceiptVerifier? recoveryReceiptVerifier = null,
+        IHostTaskActionReceiptVerifier? hostTaskActionReceiptVerifier = null)
+    {
         _recoveryReceiptVerifier = recoveryReceiptVerifier;
+        _hostTaskActionReceiptVerifier = hostTaskActionReceiptVerifier;
+    }
 
     public WorkTaskSnapshot Submit(WorkTaskRequest request)
     {
@@ -266,6 +275,59 @@ public sealed class WorkTaskCoordinator : IDisposable
         }
     }
 
+
+    /// <summary>
+    /// Applies a single-use, signed host decision to a lease-free Blocked task.
+    /// Host authority is distinct from agent leases and CODE RED recovery.
+    /// </summary>
+    public WorkTaskSnapshot ResolveBlockedTask(string taskId, HostTaskActionReceipt receipt,
+        DateTimeOffset now, string reason)
+    {
+        ArgumentNullException.ThrowIfNull(receipt);
+        receipt.Validate();
+        if (now == default)
+            throw new ArgumentException("Host action time is required.", nameof(now));
+        if (string.IsNullOrWhiteSpace(reason) || reason.Length > 2048 || reason.Any(char.IsControl))
+            throw new ArgumentException("A host-action reason must be non-empty, control-free, and at most 2048 characters.", nameof(reason));
+
+        lock (_gate)
+        {
+            var state = Get(taskId);
+            if (state.Status != WorkTaskStatus.Blocked || state.Lease is not null)
+                throw new InvalidOperationException("Host resolution is available only for a lease-free Blocked task.");
+            EnsureNonDecreasingEventTime(state, now);
+            var expectedNext = receipt.Action switch
+            {
+                HostTaskAction.Stop => WorkTaskStatus.Stopped,
+                HostTaskAction.Fail => WorkTaskStatus.Failed,
+                _ => throw new UnauthorizedAccessException("The host action is not supported.")
+            };
+            var snapshot = state.Snapshot();
+            if (receipt.TaskId != state.Request.TaskId ||
+                !string.Equals(receipt.Repository, state.Request.Repository, StringComparison.OrdinalIgnoreCase) ||
+                receipt.CorrelationId != state.Request.CorrelationId ||
+                receipt.TaskEventSequence != snapshot.Events.Count ||
+                receipt.PreviousStatus != WorkTaskStatus.Blocked ||
+                receipt.IssuedAt > now || receipt.ExpiresAt <= now ||
+                snapshot.Events.Count == 0 || receipt.IssuedAt < snapshot.Events[^1].OccurredAt ||
+                now < snapshot.Events[^1].OccurredAt)
+                throw new UnauthorizedAccessException("The host receipt is expired or is not bound to the current task, repository, correlation, sequence, state, or action.");
+            if (snapshot.Events.Any(item => item.HostActionReceipt?.ReceiptId == receipt.ReceiptId))
+                throw new UnauthorizedAccessException("The host-action receipt has already been consumed.");
+            var verifier = _hostTaskActionReceiptVerifier;
+            if (verifier is null || !verifier.IsTrustedIssuer(receipt.Issuer) ||
+                !verifier.VerifySignature(receipt.Issuer, receipt.GetSigningPayload(), receipt.Signature))
+                throw new UnauthorizedAccessException("The host-action receipt issuer or signature is not trusted.");
+
+            var previous = state.Status;
+            state.SetStatus(expectedNext);
+            state.Lease = null;
+            state.AddEvent(previous, expectedNext, null, null, now, reason,
+                actorKind: WorkTaskActorKind.Host, hostActionReceipt: receipt);
+            return state.Snapshot();
+        }
+    }
+
     /// <summary>Rehydrates a task from a validated durable snapshot before dispatch starts.</summary>
     public void Restore(WorkTaskSnapshot snapshot)
     {
@@ -276,6 +338,17 @@ public sealed class WorkTaskCoordinator : IDisposable
         {
             if (_tasks.ContainsKey(snapshot.Request.TaskId))
                 throw new InvalidOperationException($"Task '{snapshot.Request.TaskId}' already exists.");
+
+            foreach (var item in snapshot.Events.Where(item => item.ActorKind == WorkTaskActorKind.Host))
+            {
+                var receipt = item.HostActionReceipt;
+                var verifier = _hostTaskActionReceiptVerifier;
+                if (receipt is null || verifier is null ||
+                    !verifier.IsTrustedIssuer(receipt.Issuer) ||
+                    !verifier.VerifySignature(receipt.Issuer, receipt.GetSigningPayload(), receipt.Signature))
+                    throw new UnauthorizedAccessException(
+                        "A persisted host-action receipt is not trusted by the current host configuration.");
+            }
 
             foreach (var item in snapshot.Events.Where(HasApprovalMetadata))
             {
@@ -319,6 +392,34 @@ public sealed class WorkTaskCoordinator : IDisposable
 
     internal static bool IsAllowedTransition(WorkTaskStatus current, WorkTaskStatus next) =>
         FsmApiWorkTaskLifecycle.IsTransitionAllowed(current, next);
+
+    internal static bool IsValidHostActionEvent(WorkTaskEvent item, WorkTaskRequest request,
+        HostTaskActionReceipt receipt)
+    {
+        try
+        {
+            receipt.Validate();
+            var target = receipt.Action switch
+            {
+                HostTaskAction.Stop => WorkTaskStatus.Stopped,
+                HostTaskAction.Fail => WorkTaskStatus.Failed,
+                _ => (WorkTaskStatus?)null
+            };
+            return item.ActorKind == WorkTaskActorKind.Host &&
+                item.Previous == WorkTaskStatus.Blocked && target == item.Current &&
+                item.Sequence == receipt.TaskEventSequence + 1 &&
+                receipt.TaskId == request.TaskId &&
+                string.Equals(receipt.Repository, request.Repository, StringComparison.OrdinalIgnoreCase) &&
+                receipt.CorrelationId == request.CorrelationId &&
+                receipt.PreviousStatus == item.Previous &&
+                receipt.IssuedAt <= item.OccurredAt && receipt.ExpiresAt > item.OccurredAt &&
+                !HasApprovalMetadata(item);
+        }
+        catch (ArgumentException)
+        {
+            return false;
+        }
+    }
 
     internal static bool HasApprovalMetadata(WorkTaskEvent item) =>
         item.ApprovalReceiptId is not null || item.ApprovalIssuer is not null ||
@@ -400,16 +501,18 @@ public sealed class WorkTaskCoordinator : IDisposable
         public void SetStatus(WorkTaskStatus status, bool allowApprovedRecovery = false) =>
             _lifecycle.Transition(Request.TaskId, status, allowApprovedRecovery);
 
-        public void AddEvent(WorkTaskStatus previous, WorkTaskStatus current, string agent, Guid lease,
+        public void AddEvent(WorkTaskStatus previous, WorkTaskStatus current, string? agent, Guid? lease,
             DateTimeOffset at, string reason, long? ciRunId = null, int? ciRunAttempt = null,
             string? evidencePayloadSha256 = null, string? approvalReceiptId = null,
             string? approvalIssuer = null, string? approvalPrincipal = null,
             string? approvalIncidentId = null, long? approvalIncidentSequence = null,
-            long? approvalTaskEventSequence = null, CodeRedRecoveryApprovalReceipt? approvalReceipt = null) =>
+            long? approvalTaskEventSequence = null, CodeRedRecoveryApprovalReceipt? approvalReceipt = null,
+            WorkTaskActorKind actorKind = WorkTaskActorKind.Agent,
+            HostTaskActionReceipt? hostActionReceipt = null) =>
             _events.Add(new WorkTaskEvent(_events.Count + 1, previous, current, agent, lease, at,
                 reason, ciRunId, ciRunAttempt, evidencePayloadSha256, approvalReceiptId,
                 approvalIssuer, approvalPrincipal, approvalIncidentId, approvalIncidentSequence,
-                approvalTaskEventSequence, approvalReceipt));
+                approvalTaskEventSequence, approvalReceipt, actorKind, 1, hostActionReceipt));
 
         public WorkTaskSnapshot Snapshot() =>
             new(Request, Status, Lease, Attempt, Array.AsReadOnly(_events.ToArray()));

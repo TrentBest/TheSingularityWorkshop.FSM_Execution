@@ -16,11 +16,12 @@ public sealed class PersistentWorkTaskCoordinator : IDisposable
 
     public PersistentWorkTaskCoordinator(JsonlWorkTaskStore store,
         JsonlWorkTaskRepairAttemptJournal? repairAttemptJournal = null,
-        ICodeRedRecoveryReceiptVerifier? recoveryReceiptVerifier = null)
+        ICodeRedRecoveryReceiptVerifier? recoveryReceiptVerifier = null,
+        IHostTaskActionReceiptVerifier? hostTaskActionReceiptVerifier = null)
     {
         _store = store ?? throw new ArgumentNullException(nameof(store));
         _repairAttemptJournal = repairAttemptJournal;
-        _coordinator = new WorkTaskCoordinator(recoveryReceiptVerifier);
+        _coordinator = new WorkTaskCoordinator(recoveryReceiptVerifier, hostTaskActionReceiptVerifier);
         try
         {
             var snapshots = _store.GetAll();
@@ -110,6 +111,19 @@ public sealed class PersistentWorkTaskCoordinator : IDisposable
                     currentAttempt, expectation, maximumDuration, now);
                 return Persist(snapshot);
             });
+        }
+    }
+
+
+    /// <summary>Consumes a signed host decision and persists its explicit Host audit event.</summary>
+    public WorkTaskSnapshot ResolveBlockedTask(string taskId, HostTaskActionReceipt receipt,
+        DateTimeOffset now, string reason)
+    {
+        lock (_gate)
+        {
+            EnsureHealthy();
+            var snapshot = _coordinator.ResolveBlockedTask(taskId, receipt, now, reason);
+            return Persist(snapshot);
         }
     }
 
