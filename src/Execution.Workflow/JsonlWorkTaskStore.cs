@@ -224,9 +224,9 @@ public sealed class JsonlWorkTaskStore
                 activeLease.ExpiresAt <= finalEvent.OccurredAt)
                 throw new ArgumentException("Active lease must match the latest non-terminal event.", nameof(snapshot));
         }
-        else if (snapshot.Status is not (WorkTaskStatus.HandedOff or WorkTaskStatus.Stopped or WorkTaskStatus.Failed))
+        else if (snapshot.Status is not (WorkTaskStatus.Blocked or WorkTaskStatus.HandedOff or WorkTaskStatus.Stopped or WorkTaskStatus.Failed))
         {
-            throw new ArgumentException("A non-terminal task snapshot must retain its agent lease.", nameof(snapshot));
+            throw new ArgumentException("A non-terminal task snapshot must retain its agent lease; Blocked is a lease-free hold state.", nameof(snapshot));
         }
     }
 }
