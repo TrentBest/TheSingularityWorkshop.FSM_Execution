@@ -90,13 +90,6 @@ public sealed class HostTaskActionTests
         try
         {
             var blocked = BlockedSnapshot();
-            var queued = blocked with
-            {
-                Status = WorkTaskStatus.Queued,
-                Lease = null,
-                Attempt = 0,
-                Events = Array.Empty<WorkTaskEvent>()
-            };
             SeedJournal(path, blocked);
 
             var receipt = Receipt(blocked, HostTaskAction.Stop);
@@ -128,13 +121,6 @@ public sealed class HostTaskActionTests
         try
         {
             var blocked = BlockedSnapshot();
-            var queued = blocked with
-            {
-                Status = WorkTaskStatus.Queued,
-                Lease = null,
-                Attempt = 0,
-                Events = Array.Empty<WorkTaskEvent>()
-            };
             SeedJournal(path, blocked);
             var store = new JsonlWorkTaskStore(path);
             File.Delete(path);
