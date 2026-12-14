@@ -62,6 +62,26 @@ public sealed class HeadlessAiTurnBridgeTests
     }
 
     [Fact]
+    public void Journal_RejectsUnterminatedFinalRecord()
+    {
+        var path = Path.Combine(Path.GetTempPath(), $"execution-headlessai-{Guid.NewGuid():N}.jsonl");
+        try
+        {
+            var journal = new JsonlHeadlessAiTurnJournal(path);
+            Assert.Null(journal.BeginOrGet("task-tail", "turn-tail",
+                "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"));
+
+            File.WriteAllText(path, File.ReadAllText(path).TrimEnd('\\r', '\\n'));
+            Assert.Throws<InvalidDataException>(() => new JsonlHeadlessAiTurnJournal(path));
+        }
+        finally
+        {
+            if (File.Exists(path)) File.Delete(path);
+            if (File.Exists(path + ".lock")) File.Delete(path + ".lock");
+        }
+    }
+
+    [Fact]
     public async Task InvokeAsync_BindsRequestAndResultToCurrentTaskLeaseAndCandidate()
     {
         var path = Path.Combine(Path.GetTempPath(), $"execution-headlessai-{Guid.NewGuid():N}.jsonl");
@@ -341,6 +361,48 @@ public sealed class HeadlessAiTurnBridgeTests
     }
 
     [Fact]
+    public async Task InvokeAsync_CancellationAfterReservationLeavesIndeterminateTurnWithoutRetry()
+    {
+        var path = Path.Combine(Path.GetTempPath(), $"execution-headlessai-{Guid.NewGuid():N}.jsonl");
+        try
+        {
+            var tasks = new PersistentWorkTaskCoordinator(new JsonlWorkTaskStore(path));
+            tasks.Submit(new WorkTaskRequest(1, "task-cancel-in-flight", "corr-cancel-in-flight", "TrentBest/MyVR",
+                48, "https://github.com/TrentBest/MyVR/issues/48", Sha,
+                new[] { "src/MyVR.Core" }, 3));
+            var claimed = tasks.Claim("task-cancel-in-flight", "agent-1", TimeSpan.FromMinutes(30), Now);
+            tasks.Transition("task-cancel-in-flight", claimed.Lease!.LeaseId,
+                WorkTaskStatus.Investigating, Now.AddSeconds(1), "Begin investigation.");
+            var cancellation = new CancellationTokenSource();
+            var client = new RecordingClient { CancelBeforeReturn = cancellation };
+            var journalPath = path + ".turns.jsonl";
+            var coordinator = new ExecutionHeadlessAiTurnCoordinator(tasks, client,
+                new JsonlHeadlessAiTurnJournal(journalPath), new FixedTimeProvider(Now.AddMinutes(1)));
+
+            await Assert.ThrowsAnyAsync<OperationCanceledException>(() => coordinator.InvokeAsync(
+                "task-cancel-in-flight", claimed.Lease.LeaseId, "feature/myvr-agent-work", Sha,
+                "software-engineer", "instructions", "prompt", "schema",
+                cancellationToken: cancellation.Token));
+
+            var restartedClient = new RecordingClient();
+            var restartedCoordinator = new ExecutionHeadlessAiTurnCoordinator(tasks, restartedClient,
+                new JsonlHeadlessAiTurnJournal(journalPath), new FixedTimeProvider(Now.AddMinutes(1)));
+            await Assert.ThrowsAsync<InvalidOperationException>(() => restartedCoordinator.InvokeAsync(
+                "task-cancel-in-flight", claimed.Lease.LeaseId, "feature/myvr-agent-work", Sha,
+                "software-engineer", "instructions", "prompt", "schema"));
+
+            Assert.Equal(1, client.CallCount);
+            Assert.Equal(0, restartedClient.CallCount);
+        }
+        finally
+        {
+            if (File.Exists(path)) File.Delete(path);
+            if (File.Exists(path + ".turns.jsonl")) File.Delete(path + ".turns.jsonl");
+            if (File.Exists(path + ".turns.jsonl.lock")) File.Delete(path + ".turns.jsonl.lock");
+        }
+    }
+
+    [Fact]
     public async Task InvokeAsync_ChangesIdempotencyKeyWhenCanonicalPromptChanges()
     {
         var path = Path.Combine(Path.GetTempPath(), $"execution-headlessai-{Guid.NewGuid():N}.jsonl");
@@ -432,6 +494,7 @@ public sealed class HeadlessAiTurnBridgeTests
         public bool WrongFingerprint { get; init; }
         public bool ThrowOnCall { get; init; }
         public Action? BeforeReturn { get; init; }
+        public CancellationTokenSource? CancelBeforeReturn { get; init; }
         public int CallCount { get; private set; }
 
         public IExecutionHeadlessAiPreparedTurn Prepare(ExecutionHeadlessAiTurnRequest request, DateTimeOffset now) =>
@@ -446,6 +509,8 @@ public sealed class HeadlessAiTurnBridgeTests
             if (ThrowOnCall)
                 throw new InvalidOperationException("Simulated provider outcome interruption.");
             BeforeReturn?.Invoke();
+            CancelBeforeReturn?.Cancel();
+            cancellationToken.ThrowIfCancellationRequested();
             return Task.FromResult(new ExecutionHeadlessAiTurnResult
             {
                 TurnId = "turn-1",
