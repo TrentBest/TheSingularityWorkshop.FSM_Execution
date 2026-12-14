@@ -149,7 +149,7 @@ public sealed class HostTaskActionTests
             Attempt = 0,
             Events = Array.Empty<WorkTaskEvent>()
         };
-        using var seed = new JsonlWorkTaskStore(path);
+        var seed = new JsonlWorkTaskStore(path);
         seed.Create(queued);
         for (var count = 1; count <= blocked.Events.Count; count++)
         {
