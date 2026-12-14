@@ -193,9 +193,11 @@ public sealed class WorkTaskCoordinatorTests
         Assert.Equal(WorkTaskStatus.Investigating, recovered.Status);
         Assert.Equal(receipt.ReceiptId, recovered.Events[^1].ApprovalReceiptId);
         Assert.Equal(receipt.Principal, recovered.Events[^1].ApprovalPrincipal);
-        coordinator.Transition("execution-8", lease, WorkTaskStatus.Implementing, Now, "resume bounded repair");
+        coordinator.Transition("execution-8", lease, WorkTaskStatus.Implementing,
+            Now.AddMinutes(1).AddSeconds(1), "resume bounded repair");
         Assert.Throws<InvalidOperationException>(() =>
-            coordinator.Transition("execution-8", lease, WorkTaskStatus.Validating, Now, "attempt beyond budget"));
+            coordinator.Transition("execution-8", lease, WorkTaskStatus.Validating,
+                Now.AddMinutes(1).AddSeconds(2), "attempt beyond budget"));
         Assert.Equal(1, coordinator.GetSnapshot("execution-8").Attempt);
     }
 
