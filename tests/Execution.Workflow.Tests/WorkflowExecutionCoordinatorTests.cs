@@ -87,11 +87,13 @@ public sealed class WorkflowExecutionCoordinatorTests
     public async Task CallerCancellationWinsWhenBothCancellationSignalsAreRequested()
     {
         var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var timeoutRequested = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var registry = new WorkflowHandlerRegistry();
         registry.Register("wait", async token =>
         {
             entered.TrySetResult();
+            using var registration = token.Register(() => timeoutRequested.TrySetResult());
             await release.Task;
             token.ThrowIfCancellationRequested();
         });
@@ -100,7 +102,7 @@ public sealed class WorkflowExecutionCoordinatorTests
 
         var completion = coordinator.StartAsync(accepted.RunId, TimeSpan.FromMilliseconds(100));
         await entered.Task.WaitAsync(TimeSpan.FromSeconds(5));
-        await Task.Delay(TimeSpan.FromMilliseconds(200)); // Ensure the workflow timeout has fired.
+        await timeoutRequested.Task.WaitAsync(TimeSpan.FromSeconds(5));
         Assert.True(coordinator.Cancel(accepted.RunId));
         release.TrySetResult();
 
@@ -115,11 +117,13 @@ public sealed class WorkflowExecutionCoordinatorTests
     public async Task TimeoutDoesNotForceStopAHandlerThatIgnoresCancellation()
     {
         var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var timeoutRequested = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var registry = new WorkflowHandlerRegistry();
-        registry.Register("wait", async _ =>
+        registry.Register("wait", async token =>
         {
             entered.TrySetResult();
+            using var registration = token.Register(() => timeoutRequested.TrySetResult());
             await release.Task;
         });
         await using var coordinator = new WorkflowExecutionCoordinator(registry);
@@ -127,7 +131,7 @@ public sealed class WorkflowExecutionCoordinatorTests
 
         var completion = coordinator.StartAsync(accepted.RunId, TimeSpan.FromMilliseconds(100));
         await entered.Task.WaitAsync(TimeSpan.FromSeconds(5));
-        await Task.Delay(TimeSpan.FromMilliseconds(200)); // Allow the timeout request to fire.
+        await timeoutRequested.Task.WaitAsync(TimeSpan.FromSeconds(5));
 
         Assert.False(completion.IsCompleted);
         Assert.Equal(WorkflowRunStatus.Running,
