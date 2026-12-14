@@ -83,6 +83,82 @@ public sealed class HostTaskActionTests
         Assert.Throws<UnauthorizedAccessException>(() => restored.Restore(resolved));
     }
 
+    [Fact]
+    public void PersistentHostResolutionIsJournaledAndRestoredWithReceiptVerification()
+    {
+        var path = Path.Combine(Path.GetTempPath(), $"execution-host-{Guid.NewGuid():N}.jsonl");
+        try
+        {
+            var blocked = BlockedSnapshot();
+            var queued = blocked with
+            {
+                Status = WorkTaskStatus.Queued,
+                Lease = null,
+                Attempt = 0,
+                Events = Array.Empty<WorkTaskEvent>()
+            };
+            using (var seed = new JsonlWorkTaskStore(path))
+            {
+                seed.Create(queued);
+                seed.Append(blocked);
+            }
+
+            var receipt = Receipt(blocked, HostTaskAction.Stop);
+            using (var coordinator = new PersistentWorkTaskCoordinator(
+                new JsonlWorkTaskStore(path), hostTaskActionReceiptVerifier: new TrustedVerifier()))
+            {
+                var stopped = coordinator.ResolveBlockedTask("task-host", receipt,
+                    Now.AddMinutes(1), "Human approved stop.");
+                Assert.Equal(WorkTaskStatus.Stopped, stopped.Status);
+                Assert.Equal(WorkTaskActorKind.Host, stopped.Events[^1].ActorKind);
+            }
+
+            using var restarted = new PersistentWorkTaskCoordinator(
+                new JsonlWorkTaskStore(path), hostTaskActionReceiptVerifier: new TrustedVerifier());
+            var recovered = restarted.GetSnapshot("task-host");
+            Assert.Equal(WorkTaskStatus.Stopped, recovered.Status);
+            Assert.Equal(receipt.ReceiptId, recovered.Events[^1].HostActionReceipt!.ReceiptId);
+        }
+        finally
+        {
+            if (File.Exists(path)) File.Delete(path);
+        }
+    }
+
+    [Fact]
+    public void PersistentHostResolutionFailsClosedWhenAppendFails()
+    {
+        var path = Path.Combine(Path.GetTempPath(), $"execution-host-failure-{Guid.NewGuid():N}.jsonl");
+        try
+        {
+            var blocked = BlockedSnapshot();
+            var queued = blocked with
+            {
+                Status = WorkTaskStatus.Queued,
+                Lease = null,
+                Attempt = 0,
+                Events = Array.Empty<WorkTaskEvent>()
+            };
+            var store = new JsonlWorkTaskStore(path);
+            store.Create(queued);
+            store.Append(blocked);
+            File.Delete(path);
+            Directory.CreateDirectory(path);
+
+            using var coordinator = new PersistentWorkTaskCoordinator(
+                store, hostTaskActionReceiptVerifier: new TrustedVerifier());
+            Assert.Throws<InvalidOperationException>(() => coordinator.ResolveBlockedTask(
+                "task-host", Receipt(blocked, HostTaskAction.Fail),
+                Now.AddMinutes(1), "Human approved failure."));
+            Assert.Throws<InvalidOperationException>(() => coordinator.GetSnapshot("task-host"));
+        }
+        finally
+        {
+            if (Directory.Exists(path)) Directory.Delete(path);
+            else if (File.Exists(path)) File.Delete(path);
+        }
+    }
+
     private static WorkTaskSnapshot BlockedSnapshot()
     {
         var request = new WorkTaskRequest(1, "task-host", "correlation-host",
