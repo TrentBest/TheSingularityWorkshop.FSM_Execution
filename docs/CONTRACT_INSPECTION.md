@@ -3,9 +3,18 @@
 
 # Execution Contract Inspection Ledger
 
-**Inspection date:** 2026-10-23  
+**Inspection date:** 2026-12-14  
 **Branch:** `development`  
-**Purpose:** Record what has actually been read before choosing Execution contracts. This is an evidence ledger, not a claim of integration.
+**Purpose:** Preserve the original contract-discovery notes while tracking the implemented Execution runtime and the remaining cross-repository integration gaps. Historical rows below describe the initial 2026-10-23 inspection and must not be read as the current implementation inventory.
+
+
+## Current implementation and integration boundary (2026-12-14)
+
+The original discovery ledger above is retained as historical context. The implementation now includes two separate FSM_API-backed lifecycle models: sequential workflow runs and governed repository tasks. Execution owns workflow/task semantics, handler invocation, cancellation and cooperative timeout policy, task leases and attempts, capability authorization, evidence-gated decisions, CODE RED recovery policy, and local durable replay. FSM_API owns state definitions, handles, guarded transition evaluation, and processing groups. The workflow runner remains sequential and in-process; task journals are local-host durability, not distributed storage.
+
+The composed MicroBundle path is still a separate, unimplemented integration. MicroBundleDomain #20 is discovery of ontology/layers/provider capabilities and arbitration; #19 remains the scheduling-intent contract; FSM_COS #48 must preserve declarations through `RuntimeAssembly`; FSM_Execution #2 will consume those contracts and own runtime scheduling. The current provider-preparation refinement is composition-time preparation, not runtime work-unit dispatch. `RuntimeAssembly` and its publish-time dependency/load plan are not an executable queue or scheduler. Do not build an adapter until the upstream contracts and provenance are demonstrably carried through composition.
+
+The latest exact-head runtime proof is [#49192829440](https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/actions/runs/49192829440) on `ef203b395e23af03b72276225685f5852044afbe`. The latest applicable Pages artifact validation is [#49192142861](https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/actions/runs/49192142861) on site source `81af661b29b088f8ae4fa752a634a5e8c72a85dd`; deployment was skipped. The current Sith Policy run [#49192829507](https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/actions/runs/49192829507) fails because 24 branch refs remain. No public Pages deployment, release, or package publication is claimed.
 
 ## Findings from source and project files
 
@@ -34,7 +43,7 @@
 - The public package version and the default-branch source are separate evidence; validate the exact package API in the consuming prototype.
 - FSM_API documentation contains different descriptions of process-rate values in different places. The prototype should use an explicitly selected stepping path and tests, rather than rely on a comment alone.
 - GitHub Actions is a host/orchestrator boundary; Execution's workflow outcome must be mapped deliberately to process exit status and artifacts.
-- No Execution runtime, manifest contract, tests, or CI execution was implemented or verified during this inspection pass.
+- The statement above is historical (2026-10-23), not current status. The current development tree contains the sequential `WorkflowDefinition`/`WorkflowRunner` runtime, FSM_API-backed workflow-run and governed-task lifecycles, durable local JSONL task replay, lease/capability fencing, exact-provenance CI repair decisions, CODE RED receipt verification, and a lease-gated HeadlessAi bridge. Their guarantees and limitations are documented in `README.md`, `docs/DOMAIN.md`, `docs/WORKFLOW_SEMANTICS.md`, `docs/WORK_TASK_LIFECYCLE.md`, and the companion lifecycle documents. Exact-head runtime proof is [#49192829440](https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/actions/runs/49192829440).
 
 ## Decisions still open
 
