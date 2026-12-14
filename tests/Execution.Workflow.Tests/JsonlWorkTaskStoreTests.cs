@@ -308,6 +308,46 @@ public sealed class JsonlWorkTaskStoreTests
     }
 
     [Fact]
+    public void PersistentCoordinatorFailsClosedWhenTaskDecisionHasNoMatchingAttemptRecord()
+    {
+        var path = Path.Combine(Path.GetTempPath(), $"execution-reconcile-{Guid.NewGuid():N}.jsonl");
+        var attemptsPath = Path.Combine(Path.GetTempPath(), $"execution-reconcile-attempts-{Guid.NewGuid():N}.jsonl");
+        try
+        {
+            var journal = new JsonlWorkTaskRepairAttemptJournal(attemptsPath);
+            using (var coordinator = new PersistentWorkTaskCoordinator(new JsonlWorkTaskStore(path), journal))
+            {
+                coordinator.Submit(Request());
+                var claimed = coordinator.Claim("task-1", "agent-a", TimeSpan.FromMinutes(10), Now);
+                var lease = claimed.Lease!.LeaseId;
+                coordinator.Transition("task-1", lease, WorkTaskStatus.Investigating, Now, "inspect");
+                coordinator.Transition("task-1", lease, WorkTaskStatus.Implementing, Now, "implement");
+                coordinator.Transition("task-1", lease, WorkTaskStatus.Validating, Now, "validate");
+                var attempt = new WorkTaskRepairAttempt(1, "task-1", "correlation-1",
+                    "TrentBest/TheSingularityWorkshop.Execution", "work/task-1",
+                    ".github/workflows/build.yml", Now, 1, new string('a', 40), 1003, 1,
+                    new string('f', 64), true, true, false, null,
+                    Now.AddMinutes(1), Now.AddMinutes(2));
+                var expectation = new WorkTaskRepairEvidenceExpectation("task-1", "correlation-1",
+                    "TrentBest/TheSingularityWorkshop.Execution", "work/task-1",
+                    ".github/workflows/build.yml", new string('a', 40), Now);
+                Assert.Equal(WorkTaskRepairAttemptAppendOutcome.Appended, journal.Append(attempt));
+                coordinator.ApplyRepairDecision("task-1", lease, attempt, expectation,
+                    TimeSpan.FromMinutes(30), Now.AddMinutes(3));
+            }
+
+            Assert.Throws<InvalidDataException>(() => new PersistentWorkTaskCoordinator(
+                new JsonlWorkTaskStore(path), new JsonlWorkTaskRepairAttemptJournal(
+                    Path.Combine(Path.GetTempPath(), $"execution-empty-{Guid.NewGuid():N}.jsonl"))));
+        }
+        finally
+        {
+            if (File.Exists(path)) File.Delete(path);
+            if (File.Exists(attemptsPath)) File.Delete(attemptsPath);
+        }
+    }
+
+    [Fact]
     public void PersistentRepairDecisionRequiresDurableExactCurrentAttempt()
     {
         var path = Path.Combine(Path.GetTempPath(), $"execution-{Guid.NewGuid():N}.jsonl");
