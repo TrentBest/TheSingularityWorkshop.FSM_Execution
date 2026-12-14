@@ -57,6 +57,17 @@ The source-backed visitor explanation now includes the typed preparation seam in
 
 The visitor should see this as a meaningful step forward in composition capability—not as proof that FSM_Execution can execute arbitrary composed MicroBundles. The pending Runtime Handoff stage remains technically correct.
 
+### Current MicroBundleDomain consumer-scoped provider refinement (2026-12-14)
+
+MicroBundleDomain development has advanced beyond the original provider-ID/reference description. The current source candidate `7737296170ce4f4ff68bd7426074dae6731f3877` includes:
+
+- Version-pinned `MicroBundleProvider` declarations and `MicroBundleProviderReference`.
+- Host-owned `IMicroBundleProviderResolver` and optional `IMicroBundlePreparable` preparation lifecycle.
+- `MicroBundleRequesterReference`, `IConsumerScopedMicroBundlePreparationContext`, and `IConsumerScopedMicroBundleProviderResolver`, so requester identity is host-derived and provider-handle access can be consumer-scoped.
+- The provider catalogue is discovery metadata; the host grant check governs handle access. Invocation-time revocation, expiry, and quotas remain host policy.
+
+This is a meaningful refinement to composition-time provider discovery and preparation, not a generic work-unit or runtime invocation contract. It does not supply effective-capability contribution/arbitration provenance or per-work scheduling intent. FSM_COS #48 remains the downstream preservation gate; do not claim that the consumer-scoped requester/grant context is carried through RuntimeAssembly until that exact source handoff is verified. MicroBundleDomain #20 → #19 → FSM_COS #48 → FSM_Execution #2 remains the required sequence. The pending Runtime Handoff stage is still technically correct.
+
 ## StoryBuilder coordination
 
 **Narrative identity proposal:** *The Execution Control Deck* — the Workshop instrument that turns authorized intent into accountable work. Its stations are Request Intake, Validation, Lease & Capability, Execution, Evidence Observatory, CODE RED Recovery, and Human Review. The visitor sees a task move through these stations while the interface distinguishes live source-backed evidence, deterministic demonstrations, synthetic teaching scenarios, and future host integrations.
