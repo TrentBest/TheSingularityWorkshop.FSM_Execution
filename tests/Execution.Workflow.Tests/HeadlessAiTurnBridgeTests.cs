@@ -71,7 +71,7 @@ public sealed class HeadlessAiTurnBridgeTests
             Assert.Null(journal.BeginOrGet("task-tail", "turn-tail",
                 "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"));
 
-            File.WriteAllText(path, File.ReadAllText(path).TrimEnd('\\r', '\\n'));
+            File.WriteAllText(path, File.ReadAllText(path).TrimEnd('\r', '\n'));
             Assert.Throws<InvalidDataException>(() => new JsonlHeadlessAiTurnJournal(path));
         }
         finally
