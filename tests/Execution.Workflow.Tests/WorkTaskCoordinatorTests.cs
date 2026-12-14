@@ -111,6 +111,48 @@ public sealed class WorkTaskCoordinatorTests
     }
 
     [Fact]
+    public void LifecycleEventsRejectTimeRegressionBeforeMutatingTaskState()
+    {
+        using var transitionCoordinator = new WorkTaskCoordinator();
+        transitionCoordinator.Submit(Request());
+        var transitionLease = transitionCoordinator.Claim("execution-8", "agent-a",
+            TimeSpan.FromMinutes(10), Now).Lease!.LeaseId;
+        transitionCoordinator.Transition("execution-8", transitionLease,
+            WorkTaskStatus.Investigating, Now.AddSeconds(2), "inspect");
+
+        var beforeTransition = transitionCoordinator.GetSnapshot("execution-8");
+        var transitionError = Assert.Throws<InvalidOperationException>(() =>
+            transitionCoordinator.Transition("execution-8", transitionLease,
+                WorkTaskStatus.Implementing, Now.AddSeconds(1), "time regression"));
+        Assert.Contains("precede", transitionError.Message, StringComparison.Ordinal);
+        var afterTransition = transitionCoordinator.GetSnapshot("execution-8");
+        Assert.Equal(beforeTransition.Status, afterTransition.Status);
+        Assert.Equal(beforeTransition.Events, afterTransition.Events);
+
+        using var evidenceCoordinator = new WorkTaskCoordinator();
+        evidenceCoordinator.Submit(Request());
+        var evidenceLease = evidenceCoordinator.Claim("execution-8", "agent-a",
+            TimeSpan.FromMinutes(10), Now).Lease!.LeaseId;
+        evidenceCoordinator.Transition("execution-8", evidenceLease,
+            WorkTaskStatus.Investigating, Now, "inspect");
+        evidenceCoordinator.Transition("execution-8", evidenceLease,
+            WorkTaskStatus.Implementing, Now, "implement");
+        evidenceCoordinator.Transition("execution-8", evidenceLease,
+            WorkTaskStatus.Validating, Now.AddSeconds(2), "validate");
+        var attempt = SuccessfulAttempt();
+        var beforeDecision = evidenceCoordinator.GetSnapshot("execution-8");
+
+        var decisionError = Assert.Throws<InvalidOperationException>(() =>
+            evidenceCoordinator.ApplyRepairDecision("execution-8", evidenceLease,
+                Array.Empty<WorkTaskRepairAttempt>(), attempt, Expectation(attempt),
+                TimeSpan.FromMinutes(30), Now.AddSeconds(1)));
+        Assert.Contains("precede", decisionError.Message, StringComparison.Ordinal);
+        var afterDecision = evidenceCoordinator.GetSnapshot("execution-8");
+        Assert.Equal(beforeDecision.Status, afterDecision.Status);
+        Assert.Equal(beforeDecision.Events, afterDecision.Events);
+    }
+
+    [Fact]
     public void RetryBudgetExhaustionBlocksInsteadOfLooping()
     {
         using var coordinator = new WorkTaskCoordinator();
