@@ -173,7 +173,7 @@ public sealed class HostTaskActionTests
             new WorkTaskEvent(3, WorkTaskStatus.Investigating, WorkTaskStatus.Implementing, "agent-a", LeaseId, times[2], "implement"),
             new WorkTaskEvent(4, WorkTaskStatus.Implementing, WorkTaskStatus.Validating, "agent-a", LeaseId, times[3], "validate"),
             new WorkTaskEvent(5, WorkTaskStatus.Validating, WorkTaskStatus.Blocked, "agent-a", LeaseId, times[4],
-                "repair.evidence-provenance-mismatch: evidence mismatch", 1001, 1, new string('b', 64))
+                "host-action-test: awaiting human decision")
         };
         return new WorkTaskSnapshot(request, WorkTaskStatus.Blocked, null, 1, events);
     }
