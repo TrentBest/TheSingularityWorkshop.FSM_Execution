@@ -23,7 +23,10 @@ public sealed class PersistentWorkTaskCoordinator : IDisposable
         _coordinator = new WorkTaskCoordinator(recoveryReceiptVerifier);
         try
         {
-            foreach (var snapshot in _store.GetAll())
+            var snapshots = _store.GetAll();
+            if (_repairAttemptJournal is not null)
+                ReconcileRepairAttemptHistory(snapshots, _repairAttemptJournal.GetAll());
+            foreach (var snapshot in snapshots)
                 _coordinator.Restore(snapshot);
         }
         catch
@@ -127,6 +130,59 @@ public sealed class PersistentWorkTaskCoordinator : IDisposable
             throw new InvalidOperationException(
                 "Task state changed in memory but could not be durably journaled. This coordinator is now fail-closed; restart and restore before dispatch.",
                 exception);
+        }
+    }
+
+    /// <summary>
+    /// Cross-checks the two independently durable journals before dispatch resumes.
+    /// A single newest attempt without a task decision is a recoverable append-before-decision
+    /// crash window; every other mismatch is ambiguous evidence and fails closed.
+    /// </summary>
+    private static void ReconcileRepairAttemptHistory(
+        IReadOnlyList<WorkTaskSnapshot> snapshots,
+        IReadOnlyList<WorkTaskRepairAttempt> attempts)
+    {
+        var tasks = snapshots.ToDictionary(item => item.Request.TaskId, StringComparer.Ordinal);
+        foreach (var attempt in attempts)
+        {
+            if (!tasks.TryGetValue(attempt.TaskId, out var snapshot) ||
+                attempt.CorrelationId != snapshot.Request.CorrelationId ||
+                !string.Equals(attempt.Repository, snapshot.Request.Repository, StringComparison.OrdinalIgnoreCase) ||
+                attempt.AttemptNumber > snapshot.Attempt)
+                throw new InvalidDataException(
+                    $"Repair-attempt history for '{attempt.TaskId}' does not belong to a restored task and validation attempt.");
+        }
+
+        foreach (var snapshot in snapshots)
+        {
+            var taskAttempts = attempts.Where(item => item.TaskId == snapshot.Request.TaskId)
+                .OrderBy(item => item.AttemptNumber).ToArray();
+            var decisionEvents = snapshot.Events.Where(item =>
+                item.CiRunId.HasValue || item.CiRunAttempt.HasValue || item.EvidencePayloadSha256 is not null).ToArray();
+
+            foreach (var decisionEvent in decisionEvents)
+            {
+                var matches = taskAttempts.Count(attempt =>
+                    attempt.CiRunId == decisionEvent.CiRunId &&
+                    attempt.CiRunAttempt == decisionEvent.CiRunAttempt &&
+                    string.Equals(attempt.EvidencePayloadSha256, decisionEvent.EvidencePayloadSha256,
+                        StringComparison.OrdinalIgnoreCase));
+                if (matches != 1)
+                    throw new InvalidDataException(
+                        $"Task '{snapshot.Request.TaskId}' contains a CI decision without exactly one matching durable attempt record.");
+            }
+
+            var unmatched = taskAttempts.Where(attempt => !decisionEvents.Any(item =>
+                attempt.CiRunId == item.CiRunId && attempt.CiRunAttempt == item.CiRunAttempt &&
+                string.Equals(attempt.EvidencePayloadSha256, item.EvidencePayloadSha256,
+                    StringComparison.OrdinalIgnoreCase))).ToArray();
+            var recoverableOrphan = unmatched.Length == 1 &&
+                ReferenceEquals(unmatched[0], taskAttempts.LastOrDefault()) &&
+                unmatched[0].AttemptNumber == snapshot.Attempt &&
+                snapshot.Status is WorkTaskStatus.Validating or WorkTaskStatus.CodeRed;
+            if (unmatched.Length != 0 && !recoverableOrphan)
+                throw new InvalidDataException(
+                    $"Repair-attempt history for '{snapshot.Request.TaskId}' contains an orphan or out-of-order attempt that cannot be safely replayed.");
         }
     }
 
