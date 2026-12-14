@@ -293,6 +293,9 @@ public sealed class WorkTaskCoordinator : IDisposable
         lock (_gate)
         {
             var state = Get(taskId);
+            var snapshot = state.Snapshot();
+            if (snapshot.Events.Any(item => item.HostActionReceipt?.ReceiptId == receipt.ReceiptId))
+                throw new UnauthorizedAccessException("The host-action receipt has already been consumed.");
             if (state.Status != WorkTaskStatus.Blocked || state.Lease is not null)
                 throw new InvalidOperationException("Host resolution is available only for a lease-free Blocked task.");
             EnsureNonDecreasingEventTime(state, now);
@@ -302,7 +305,6 @@ public sealed class WorkTaskCoordinator : IDisposable
                 HostTaskAction.Fail => WorkTaskStatus.Failed,
                 _ => throw new UnauthorizedAccessException("The host action is not supported.")
             };
-            var snapshot = state.Snapshot();
             if (receipt.TaskId != state.Request.TaskId ||
                 !string.Equals(receipt.Repository, state.Request.Repository, StringComparison.OrdinalIgnoreCase) ||
                 receipt.CorrelationId != state.Request.CorrelationId ||
@@ -312,8 +314,6 @@ public sealed class WorkTaskCoordinator : IDisposable
                 snapshot.Events.Count == 0 || receipt.IssuedAt < snapshot.Events[^1].OccurredAt ||
                 now < snapshot.Events[^1].OccurredAt)
                 throw new UnauthorizedAccessException("The host receipt is expired or is not bound to the current task, repository, correlation, sequence, state, or action.");
-            if (snapshot.Events.Any(item => item.HostActionReceipt?.ReceiptId == receipt.ReceiptId))
-                throw new UnauthorizedAccessException("The host-action receipt has already been consumed.");
             var verifier = _hostTaskActionReceiptVerifier;
             if (verifier is null || !verifier.IsTrustedIssuer(receipt.Issuer) ||
                 !verifier.VerifySignature(receipt.Issuer, receipt.GetSigningPayload(), receipt.Signature))
