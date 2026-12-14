@@ -90,6 +90,25 @@ public sealed class JsonlWorkTaskStoreTests
     }
 
     [Fact]
+    public void RejectsUnterminatedFinalTaskRecordEvenWhenJsonIsComplete()
+    {
+        var path = Path.Combine(Path.GetTempPath(), $"execution-torn-{Guid.NewGuid():N}.jsonl");
+        try
+        {
+            using var coordinator = new WorkTaskCoordinator();
+            var snapshot = coordinator.Submit(Request());
+            File.WriteAllText(path, System.Text.Json.JsonSerializer.Serialize(snapshot));
+
+            var error = Assert.Throws<InvalidDataException>(() => new JsonlWorkTaskStore(path));
+            Assert.Contains("incomplete final record", error.Message, StringComparison.Ordinal);
+        }
+        finally
+        {
+            if (File.Exists(path)) File.Delete(path);
+        }
+    }
+
+    [Fact]
     public void RejectsCorruptJournalInsteadOfSilentlyDroppingHistory()
     {
         var path = Path.Combine(Path.GetTempPath(), $"execution-{Guid.NewGuid():N}.jsonl");
