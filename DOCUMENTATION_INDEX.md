@@ -24,6 +24,7 @@
 - [Execution–HeadlessAi turn bridge](docs/HEADLESSAI_TURN_BRIDGE.md) — task-lease-gated invocation, durable at-most-once journal, host adapter mapping, and remaining live-integration gates.
 - [Concrete HeadlessAi host adapter](docs/HEADLESSAI_HOST_ADAPTER.md) — pinned source integration, immutable request mapping, normalized result mapping, credential boundaries, and manual provider smoke runner.
 - [Contract inspection ledger](docs/CONTRACT_INSPECTION.md) — source-backed findings and unresolved decisions.
+- [Pages experience contract](docs/PAGES_EXPERIENCE.md) — Control Deck visitor journey, evidence grammar, accessibility, StoryBuilder ownership, and publication gate.
 - [Roadmap and readiness](docs/ROADMAP.md) — exact verification and next gates.
 - [UML policy and inventory](docs/UML/README.md) — diagrams, source provenance, and coverage.
 
@@ -39,8 +40,8 @@
 | Task capability/evidence gates | Implemented as local contracts and deterministic policy | Exact candidate/run/attempt provenance, bounded attempts/time, scoped grants; live repository adapter remains |
 | HeadlessAi turn bridge and host adapter | Implemented and tested with pinned source | [Turn bridge](docs/HEADLESSAI_TURN_BRIDGE.md), [host adapter](docs/HEADLESSAI_HOST_ADAPTER.md); real provider invocation unverified |
 | CiAi artifact ingress | Wire contract and partial local ledger support | [Callback contract](docs/CIAI_ARTIFACT_CALLBACK_CONTRACT.md); authenticated receiver, immutable pull, and producer delivery remain |
-| CI execution | Exact-head proof run #49148762510 passed 150 tests, all builds, the separate-process FSM_API probe, and deterministic Fox/Sheepdog evidence | [Latest proof](https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/actions/runs/49148762510); Sith Policy remains failed on 22 extra branches [#49148762493](https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/actions/runs/49148762493) |
-| Pages artifact | Latest Control Deck artifact validated at exact recovered development head; deployment remains skipped | [Pages run #49148668461](https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/actions/runs/49148668461) passed navigation/JavaScript, CiAi repository/progress contracts, keyboard skip-link, capability-fence, and ReviewReady handoff-only assertions; artifact uploaded, deploy skipped; browser validation/deployment remain separate |
+| CI execution | Exact-head proof on `9c95ae81fd2df00d8f854afe5eb06fbaffdfb924` passed workflow tests, project builds, separate-process FSM_API probe, deterministic repeated Fox/Sheepdog execution, and evidence-artifact upload | [Runtime proof #49207398096](https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/actions/runs/49207398096); [Sith Policy #49207398117](https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/actions/runs/49207398117) reports 24 refs rather than the required two; branch cleanup remains owner-controlled |
+| Pages artifact | Current Control Deck source has a validated artifact; public deployment and browser acceptance remain outstanding | [Pages validation #49192142861](https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/actions/runs/49192142861) passed fixed-stage/navigation/JavaScript validation, exact-source provenance assembly, and CiAi repository/progress/AgentOnboarding contracts; artifact uploaded, deploy skipped |
 | Source-derived UML | Manual views and companion docs now cover both FSM_API lifecycle adapters | [UML inventory](docs/UML/README.md); automated generation/stale-view checks remain |
 | Release/publication | Not in scope | Requires explicit owner approval |
 
