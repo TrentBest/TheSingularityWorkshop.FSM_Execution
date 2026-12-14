@@ -1,14 +1,14 @@
 # FSM_API Governed-Task Lifecycle — Type Neighborhood
 
 **Source:** `src/Execution.Workflow/FsmApiWorkTaskLifecycle.cs`, `WorkTaskCoordinator.cs`, `JsonlWorkTaskStore.cs`, and `PersistentWorkTaskCoordinator.cs` on `development`.  
-**Verification:** exact-head [runtime proof #49144021648](https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/actions/runs/49144021648) on source revision `c4794b987b7b22d0064b5cedfdeaeaa8858e84b7`.  
+**Verification:** exact-head [runtime proof #787](https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/actions/runs/49230028110) on source revision `f1740fff238d62d840c4b220fadbf106eb680a1a`.  
 **Status:** source-grounded implementation view; not generated output.
 
 ## Ownership neighborhood
 
 ```mermaid
 flowchart TB
-  Host[Trusted host<br/>human identity + issuer trust]
+  Host[Trusted host<br/>human authentication + issuer trust]
   Persistent[PersistentWorkTaskCoordinator]
   Store[JsonlWorkTaskStore<br/>append-only event snapshots]
   Coordinator[WorkTaskCoordinator<br/>task semantics + lease/evidence policy]
@@ -16,10 +16,15 @@ flowchart TB
   Context[WorkTaskLifecycleContext<br/>requested state + recovery guard]
   Handle[FSMHandle<br/>CurrentState authoritative]
   Api[FSM_API definition + processing group]
-  Receipt[Signed CODE RED recovery receipt]
+  RecoveryReceipt[Signed CODE RED recovery receipt]
+  HostActionReceipt[Signed HostTaskActionReceipt]
+  HostActionVerifier[IHostTaskActionReceiptVerifier]
   Attempts[Repair-attempt journal + decision policy]
-  Host -->|verifies receipt| Coordinator
-  Receipt -->|bound to task + incident sequence| Coordinator
+  Host -->|issues after human approval| HostActionReceipt
+  HostActionReceipt -->|task + repository + correlation + sequence + action| Coordinator
+  Host -->|configures trust policy| HostActionVerifier
+  HostActionVerifier -->|verifies issuer + signature| Coordinator
+  RecoveryReceipt -->|bound to task + incident sequence| Coordinator
   Persistent --> Coordinator
   Persistent --> Store
   Store -->|validated event replay| Coordinator
@@ -29,7 +34,7 @@ flowchart TB
   Lifecycle -->|creates / updates / destroys| Handle
   Lifecycle -->|builds guarded definition| Api
   Handle -->|CurrentState| Coordinator
-  Host -->|issuer trust configuration| Persistent
+  Host -->|configures recovery + host-action verifiers| Persistent
 ```
 
 Execution owns the meaning and authorization around task changes. FSM_API owns the finite-state mechanics and the current operational state. The host owns human authentication and the verifier implementation. The local journal owns durable event history, not a second live status authority.
@@ -71,9 +76,9 @@ stateDiagram-v2
   RepairRequired --> Stopped
   RepairRequired --> Failed
   RepairRequired --> Claimed: expired eligible lease
-  Blocked --> Claimed: when lease remains reclaimable
-  Blocked --> Stopped
-  Blocked --> Failed
+  Blocked --> Claimed: only if a lease was retained
+  Blocked --> Stopped: signed Host receipt; lease-free
+  Blocked --> Failed: signed Host receipt; lease-free
   CodeRed --> Investigating: host-trusted signed receipt
   CodeRed --> Blocked
   CodeRed --> Stopped
@@ -89,7 +94,8 @@ The diagram shows state semantics, not a scheduling promise. The actual transiti
 
 - An expired `Claimed` lease can be reassigned with a new token and append a `Claimed` → `Claimed` audit event; the handle remains in `Claimed`.
 - `CodeRed` and `ReviewReady` cannot be reclaimed after lease expiry.
-- `CodeRed` → `Investigating` is guarded by a host-approved signed receipt.
+- `CodeRed` → `Investigating` is guarded by its distinct CODE RED recovery receipt.
+- A lease-free `Blocked` task can reach `Stopped` or `Failed` only through `ResolveBlockedTask` and a trusted signed `HostTaskActionReceipt`; the Host event has no agent or lease. Requeue remains unsupported.
 - `ReviewReady` and `RepairRequired` are reached only through `ApplyRepairDecision`, after exact evidence and attempt/time policy evaluation.
 - Ordinary transition calls cannot request a same-state transition.
 
@@ -101,16 +107,18 @@ sequenceDiagram
   participant Persistent as PersistentWorkTaskCoordinator
   participant Store as JsonlWorkTaskStore
   participant Coordinator as WorkTaskCoordinator
+  participant HostVerifier as IHostTaskActionReceiptVerifier
   participant Lifecycle as FsmApiWorkTaskLifecycle
   participant FSM as FSM_API
 
-  Host->>Persistent: construct(store, receiptVerifier)
+  Host->>Persistent: construct(store, recoveryVerifier, hostActionVerifier)
   Persistent->>Store: GetAll()
   Store-->>Persistent: validated task snapshots
   loop each snapshot
     Persistent->>Coordinator: Restore(snapshot)
     Coordinator->>Store: ValidateSnapshot(snapshot)
-    Coordinator->>Host: verify persisted receipt issuer/signature
+    Coordinator->>HostVerifier: verify persisted HostTaskActionReceipt
+    Coordinator->>Host: verify persisted CODE RED recovery receipt issuer/signature
     Coordinator->>Lifecycle: CreateTask(taskId)
     Lifecycle->>FSM: create handle in Queued
     loop each durable event
@@ -129,6 +137,7 @@ If receipt trust or replay fails, the partially restored handle is destroyed and
 ## Test traceability
 
 - [WorkTaskCoordinatorTests](../../tests/Execution.Workflow.Tests/WorkTaskCoordinatorTests.cs) — FSM_API replay, same-state rejection, expired lease reclaim, CODE RED fencing.
+- [HostTaskActionTests](../../tests/Execution.Workflow.Tests/HostTaskActionTests.cs) — host receipt scope, signature, expiry, replay, restart restore, and append-failure fencing.
 - [JsonlWorkTaskStoreTests](../../tests/Execution.Workflow.Tests/JsonlWorkTaskStoreTests.cs) — journal validation and restart replay.
 - [CodeRedRecoveryAuthorizationTests](../../tests/Execution.Workflow.Tests/CodeRedRecoveryAuthorizationTests.cs) — signature trust, single-use recovery, and restore verification.
 
