@@ -30,13 +30,18 @@ public sealed class EcdsaHostTaskActionReceiptVerifier : IHostTaskActionReceiptV
                     throw new ArgumentException($"Duplicate host issuer '{issuer}'.", nameof(publicKeysByIssuer));
 
                 var key = ECDsa.Create();
-                key.ImportFromPem(pem);
-                if (key.KeySize < 256)
+                try
+                {
+                    key.ImportFromPem(pem);
+                    if (key.KeySize < 256)
+                        throw new ArgumentException($"Host issuer '{issuer}' must use an ECDSA key of at least 256 bits.", nameof(publicKeysByIssuer));
+                    _publicKeys.Add(issuer, key);
+                }
+                catch
                 {
                     key.Dispose();
-                    throw new ArgumentException($"Host issuer '{issuer}' must use an ECDSA key of at least 256 bits.", nameof(publicKeysByIssuer));
+                    throw;
                 }
-                _publicKeys.Add(issuer, key);
             }
         }
         catch
