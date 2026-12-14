@@ -103,6 +103,13 @@ public sealed class JsonlCodeRedIncidentStore
     private void Replay()
     {
         using var stream = new FileStream(_path, FileMode.Open, FileAccess.Read, FileShare.Read);
+        if (stream.Length > 0)
+        {
+            stream.Position = stream.Length - 1;
+            if (stream.ReadByte() != 10)
+                throw new InvalidDataException("Incident journal has an incomplete final record; refusing to accept partial history.");
+            stream.Position = 0;
+        }
         using var reader = new StreamReader(stream, Encoding.UTF8, detectEncodingFromByteOrderMarks: true);
         string? line;
         var lineNumber = 0;
