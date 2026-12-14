@@ -89,6 +89,23 @@ public sealed class JsonlCodeRedIncidentStoreTests
     }
 
     [Fact]
+    public void RejectsUnterminatedFinalIncidentRecordEvenWhenJsonIsComplete()
+    {
+        var path = Path.Combine(Path.GetTempPath(), $"execution-incidents-torn-{Guid.NewGuid():N}.jsonl");
+        try
+        {
+            File.WriteAllText(path, System.Text.Json.JsonSerializer.Serialize(Incident()));
+
+            var error = Assert.Throws<InvalidDataException>(() => new JsonlCodeRedIncidentStore(path));
+            Assert.Contains("incomplete final record", error.Message, StringComparison.Ordinal);
+        }
+        finally
+        {
+            if (File.Exists(path)) File.Delete(path);
+        }
+    }
+
+    [Fact]
     public void RejectsCorruptIncidentJournal()
     {
         var path = Path.Combine(Path.GetTempPath(), $"execution-incidents-{Guid.NewGuid():N}.jsonl");
