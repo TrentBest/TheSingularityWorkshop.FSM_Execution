@@ -70,7 +70,7 @@ public sealed class WorkTaskCoordinator : IDisposable
     private readonly object _gate = new();
     private readonly Dictionary<string, TaskState> _tasks = new(StringComparer.Ordinal);
     private readonly ICodeRedRecoveryReceiptVerifier? _recoveryReceiptVerifier;
-    private readonly IHostTaskActionReceiptVerifier? _hostActionReceiptVerifier;
+    private readonly IHostTaskActionReceiptVerifier? _hostTaskActionReceiptVerifier;
     private readonly FsmApiWorkTaskLifecycle _lifecycle = new();
     private bool _disposed;
 
@@ -341,9 +341,8 @@ public sealed class WorkTaskCoordinator : IDisposable
 
             foreach (var item in snapshot.Events.Where(item => item.ActorKind == WorkTaskActorKind.Host))
             {
-                var receipt = item.HostActionReceipt;
-                var verifier = _hostTaskActionReceiptVerifier;
-                if (receipt is null || verifier is null ||
+                if (item.HostActionReceipt is not { } receipt ||
+                    _hostTaskActionReceiptVerifier is not { } verifier ||
                     !verifier.IsTrustedIssuer(receipt.Issuer) ||
                     !verifier.VerifySignature(receipt.Issuer, receipt.GetSigningPayload(), receipt.Signature))
                     throw new UnauthorizedAccessException(
