@@ -39,7 +39,14 @@ var dataDirectory = Path.GetFullPath(
 Directory.CreateDirectory(dataDirectory);
 
 var taskStore = new JsonlWorkTaskStore(Path.Combine(dataDirectory, "tasks.jsonl"));
-var persistentTasks = new PersistentWorkTaskCoordinator(taskStore);
+var hostActionTrustFile = Environment.GetEnvironmentVariable("EXECUTION_HOST_ACTION_TRUST_FILE");
+using var hostActionVerifier = string.IsNullOrWhiteSpace(hostActionTrustFile)
+    ? null
+    : EcdsaHostTaskActionReceiptVerifier.LoadFromFile(hostActionTrustFile);
+if (hostActionVerifier is null)
+    Console.Error.WriteLine("Host-action receipt verification is disabled: EXECUTION_HOST_ACTION_TRUST_FILE is not configured.");
+using var persistentTasks = new PersistentWorkTaskCoordinator(taskStore,
+    hostTaskActionReceiptVerifier: hostActionVerifier);
 var task = persistentTasks.Submit(new WorkTaskRequest(
     WorkTaskRequest.CurrentSchemaVersion,
     taskId,
