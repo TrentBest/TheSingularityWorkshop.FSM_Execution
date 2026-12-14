@@ -3,7 +3,7 @@
 
 # FSM_Execution Roadmap and Readiness
 
-**Verified runtime/task source:** `958fd7a04a82c6fd5132c8faaab9566d226a4fd4`. [Exact-head proof #49148762510](https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/actions/runs/49148762510) passed all 150 workflow tests, all project builds (zero warnings/errors), the separate-process FSM_API probe, repeatable Fox/Sheepdog execution, and evidence-artifact upload. The proof covers all-transition capability invalidation, side-effect-free stale-grant rejection, and the evidence-gated ReviewReady draft-PR-only capability. FSM_API is pinned to `7ddfd3d078d6546fe394020975c4a6bf6a5c80b3`. **Control Deck Pages source:** `508765283956752b48275d22a22eeaa8bd21c727`; [Pages validation #49148668461](https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/actions/runs/49148668461) passed fixed-stage/navigation/JavaScript validation, keyboard skip-link and capability/handoff assertions, exact provenance assembly, and CiAi repository/progress contracts. The artifact uploaded; deployment was skipped. [Sith Policy run #49148762493](https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/actions/runs/49148762493) failed because 24 branch refs remain (the canonical pair plus 22 additional refs); cleanup is owner-controlled. No public Pages route, release, or package publication is claimed.\n
+**Exact-head runtime and Pages proof:** current `development` source `81af661b29b088f8ae4fa752a634a5e8c72a85dd`. [Runtime proof #49192142644](https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/actions/runs/49192142644) passed workflow tests, project builds, the separate-process FSM_API probe, deterministic repeated Fox/Sheepdog execution, and evidence-artifact upload. FSM_API remains pinned to `7ddfd3d078d6546fe394020975c4a6bf6a5c80b3`. [Pages artifact validation #49192142861](https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/actions/runs/49192142861) passed fixed-stage/navigation/JavaScript validation, exact-source provenance assembly, and CiAi repository/progress/AgentOnboarding contract checks; the artifact uploaded and the deploy job was skipped. The current site source documents the MicroBundleDomain consumer-scoped provider-preparation refinement without claiming FSM_COS preservation or runtime invocation. [Sith Policy #49192142466](https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/actions/runs/49192142466) failed: the live branch listing contains 24 refs (the required `development` + `master` plus 22 additional refs). Cleanup remains owner-controlled. No public Pages deployment, release, or package publication is claimed.
 | Area | Development status | Evidence / boundary |
 |---|---|---|
 | Sequential workflow runtime | Implemented | Definition, preflight validation, host handler registry, bounded JSON context, sequential outcomes, in-process coordinator |
@@ -18,7 +18,7 @@
 | CiAi dispatch intent/reconciliation | Implemented as contracts and local ledgers | Persist-before-dispatch intent, exact run marker and independent run observation; live GitHub adapter not proven |
 | CiAi artifact callback | Contract plus partial local receipt/mapping support | Authenticated HTTPS receiver, immutable artifact pull, full producer delivery/receipt vertical still outstanding |
 | HeadlessAi turn bridge | Implemented and tested with adapter contract | Lease/provenance checks and durable indeterminate-call suppression; real provider invocation unverified |
-| Pages workbench | Current dual-lifecycle source and two interactive labs validated | [Pages run #49148668461](https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/actions/runs/49148668461) passed navigation/JavaScript for both simulators, keyboard skip-link, capability-fence and ReviewReady handoff-only validation, exact provenance, and CiAi repository/progress validation; artifact uploaded, deploy skipped |
+| Pages workbench | Current dual-lifecycle source and two interactive labs validated | [Pages run #49192142861](https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/actions/runs/49192142861) passed navigation/fixed-stage/JavaScript validation, exact-source provenance, and CiAi repository/progress/AgentOnboarding checks; artifact uploaded, deploy skipped. Current Runtime Handoff copy also records consumer-scoped provider preparation without claiming runtime dispatch. |
 | Source-derived UML | Partial/manual | Selected diagrams exist; new FSM_API lifecycle companion/view added; full type coverage and stale-view detection remain |
 | Cross-host integration | Partial | Host contracts exist; full AnyApp/WebPage/ServerApp integration proof remains |
 
@@ -32,7 +32,7 @@
 - [ ] Owner performs the approved branch cleanup after the exact deletion list is reviewed.
 - [ ] Re-run Sith Policy and verify only `development` and `master` remain.
 
-## Branch inventory — 2026-12-13
+## Branch inventory — 2026-12-14
 
 The live branch API returned **24 refs**: the required `development` and `master` pair plus **22 additional refs**. The exact list and current open-PR relationship are recorded below. This is an owner-review inventory, not a deletion instruction.
 
@@ -61,7 +61,7 @@ The live branch API returned **24 refs**: the required `development` and `master
 | `pages/execution-control-deck-handoff` | PR #60 head; Control Deck handoff/status rail, lifecycle lab, validator improvements, and PR-preview concurrency are represented in development; PR remains open for owner disposition and final tip audit |
 | `feature/fsm-execution-core-identity-and-theory` | PR #43 head |
 
-The Sith Policy evaluation for this inspected source revision, [run #49142653096](https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/actions/runs/49142653096), reports `NON-COMPLIANT`: exactly `master` and `development` are required. No branch was renamed, deleted, or merged, and no PR was closed. Before any manual cleanup, inspect each tip's last activity, divergence from development, donor commits, tests/docs, and open-PR dependencies. In particular, do not retire a stacked base while dependent PRs #56, #54, #44, or #32 still rely on it.
+The latest Sith Policy evaluation on the current development source, [run #49192142466](https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/actions/runs/49192142466), reports `NON-COMPLIANT`: exactly `master` and `development` are required. No branch was renamed, deleted, or merged, and no PR was closed. Before any manual cleanup, inspect each tip's last activity, divergence from development, donor commits, tests/docs, and open-PR dependencies. In particular, do not retire a stacked base while dependent PRs #56, #54, #44, or #32 still rely on it.
 
 ### M1 — Explicit workflow execution
 - [x] Versioned data-only workflow definition and full preflight validation.
@@ -100,6 +100,7 @@ The Sith Policy evaluation for this inspected source revision, [run #49142653096
 - [x] Align domain and architecture documents to workflow/task/evidence implementation.
 - [x] Document production FSM_API workflow lifecycle, ownership, guarded edges, cleanup, and exact CI evidence.
 - [x] Document FSM_API governed-task lifecycle, journal replay, same-state lease-reclaim event, and host-trusted CODE RED receipt verification.
+- [x] Record the latest MicroBundleDomain consumer-scoped provider-preparation contracts in the Pages experience; FSM_COS preservation and runtime work-unit scheduling remain open upstream gates.
 - [ ] Refresh the contract inspection ledger against exact current source revisions.\n- [x] Run exact-head CI for all-transition capability fencing, side-effect-free stale-grant rejection, and ReviewReady draft-PR-only authority — [150/150 tests passed](https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/actions/runs/49148762510).
 - [ ] Generate source-derived type inventory and UML with stable symbol/source-span provenance.
 - [ ] Add stale-document and stale-diagram validation to CI.
@@ -112,7 +113,7 @@ The Sith Policy evaluation for this inspected source revision, [run #49142653096
 - [x] Pages artifact contains exact source/workflow/run provenance.
 - [x] CiAi repository/progress declarations are validated during the Pages build.
 - [x] StoryBuilder canonical roster and destination register include Execution Control Deck; StoryBuilder .NET/Pages validation passed on the roster update.
-- [x] Updated dual-lifecycle Control Deck with workflow-run and governed-task simulators passed exact-head validation in [run #49148668461](https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/actions/runs/49148668461); deployment was skipped.
+- [x] Updated dual-lifecycle Control Deck with workflow-run and governed-task simulators, current consumer-scoped provider-boundary explanation, exact provenance, and CiAi contracts passed exact-head validation in [run #49192142861](https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/actions/runs/49192142861); deployment was skipped.
 - [ ] Validate visitor journey in a real browser, including keyboard, reduced-motion, responsive, and accessible navigation.
 - [ ] Coordinate canonical roster entry and Workshop entry/exit handoff with StoryBuilder.
 - [ ] Obtain explicit deployment authorization and inspect the live destination after successful deployment.
