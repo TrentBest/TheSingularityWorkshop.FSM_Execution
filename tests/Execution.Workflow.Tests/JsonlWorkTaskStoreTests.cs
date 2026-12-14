@@ -333,6 +333,56 @@ public sealed class JsonlWorkTaskStoreTests
     }
 
     [Fact]
+    public void PersistentCoordinatorPersistsAndRestoresEvidenceBlockedTaskWithoutLease()
+    {
+        var path = Path.Combine(Path.GetTempPath(), $"execution-blocked-{Guid.NewGuid():N}.jsonl");
+        var attemptsPath = Path.Combine(Path.GetTempPath(), $"execution-blocked-attempts-{Guid.NewGuid():N}.jsonl");
+        try
+        {
+            var attemptJournal = new JsonlWorkTaskRepairAttemptJournal(attemptsPath);
+            using (var coordinator = new PersistentWorkTaskCoordinator(
+                new JsonlWorkTaskStore(path), attemptJournal))
+            {
+                coordinator.Submit(Request());
+                var claimed = coordinator.Claim("task-1", "agent-a", TimeSpan.FromMinutes(10), Now);
+                var lease = claimed.Lease!.LeaseId;
+                coordinator.Transition("task-1", lease, WorkTaskStatus.Investigating, Now, "inspect");
+                coordinator.Transition("task-1", lease, WorkTaskStatus.Implementing, Now, "implement");
+                coordinator.Transition("task-1", lease, WorkTaskStatus.Validating, Now, "validate");
+
+                var attempt = new WorkTaskRepairAttempt(1, "task-1", "correlation-1",
+                    "TrentBest/TheSingularityWorkshop.Execution", "work/task-1",
+                    ".github/workflows/build.yml", Now, 1, new string('a', 40), 1002, 1,
+                    new string('f', 64), true, true, false, null,
+                    Now.AddMinutes(1), Now.AddMinutes(2));
+                var mismatchedExpectation = new WorkTaskRepairEvidenceExpectation("task-1", "correlation-1",
+                    "TrentBest/TheSingularityWorkshop.Execution", "work/task-1",
+                    ".github/workflows/build.yml", new string('b', 40), Now);
+                Assert.Equal(WorkTaskRepairAttemptAppendOutcome.Appended, attemptJournal.Append(attempt));
+
+                var blocked = coordinator.ApplyRepairDecision("task-1", lease, attempt,
+                    mismatchedExpectation, TimeSpan.FromMinutes(30), Now.AddMinutes(3));
+
+                Assert.Equal(WorkTaskStatus.Blocked, blocked.Status);
+                Assert.Null(blocked.Lease);
+                Assert.Equal("repair.evidence-provenance-mismatch", blocked.Events[^1].Reason.Split(':')[0]);
+            }
+
+            using var restored = new PersistentWorkTaskCoordinator(new JsonlWorkTaskStore(path),
+                new JsonlWorkTaskRepairAttemptJournal(attemptsPath));
+            var recovered = restored.GetSnapshot("task-1");
+            Assert.Equal(WorkTaskStatus.Blocked, recovered.Status);
+            Assert.Null(recovered.Lease);
+            Assert.Equal("repair.evidence-provenance-mismatch", recovered.Events[^1].Reason.Split(':')[0]);
+        }
+        finally
+        {
+            if (File.Exists(path)) File.Delete(path);
+            if (File.Exists(attemptsPath)) File.Delete(attemptsPath);
+        }
+    }
+
+    [Fact]
     public void PersistentCoordinatorFailsClosedAfterJournalWriteFailure()
     {
         var path = Path.Combine(Path.GetTempPath(), $"execution-{Guid.NewGuid():N}.jsonl");
