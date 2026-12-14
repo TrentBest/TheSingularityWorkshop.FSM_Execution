@@ -101,7 +101,7 @@ The latest Sith Policy evaluation on the current development source, [run #49192
 - [x] Document production FSM_API workflow lifecycle, ownership, guarded edges, cleanup, and exact CI evidence.
 - [x] Document FSM_API governed-task lifecycle, journal replay, same-state lease-reclaim event, and host-trusted CODE RED receipt verification.
 - [x] Record the latest MicroBundleDomain consumer-scoped provider-preparation contracts in the Pages experience; FSM_COS preservation and runtime work-unit scheduling remain open upstream gates.
-- [ ] Refresh the contract inspection ledger against exact current source revisions.\n- [x] Run exact-head CI for all-transition capability fencing, side-effect-free stale-grant rejection, and ReviewReady draft-PR-only authority — [150/150 tests passed](https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/actions/runs/49148762510).
+- [ ] Refresh the contract inspection ledger against exact current source revisions.- [x] Run exact-head CI for all-transition capability fencing, side-effect-free stale-grant rejection, and ReviewReady draft-PR-only authority — [150/150 tests passed](https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/actions/runs/49148762510).
 - [ ] Generate source-derived type inventory and UML with stable symbol/source-span provenance.
 - [ ] Add stale-document and stale-diagram validation to CI.
 - [ ] Ensure every significant public type has a companion contract and test link.
