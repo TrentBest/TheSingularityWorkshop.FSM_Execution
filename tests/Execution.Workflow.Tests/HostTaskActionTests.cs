@@ -40,14 +40,14 @@ public sealed class HostTaskActionTests
         Assert.Throws<UnauthorizedAccessException>(() =>
             coordinator.ResolveBlockedTask("task-host", Receipt(blocked, HostTaskAction.Stop),
                 Now.AddMinutes(1), "unauthorized"));
-        Assert.Equal(before, coordinator.GetSnapshot("task-host"));
+        AssertUnchanged(before, coordinator.GetSnapshot("task-host"));
 
         using var trusted = new WorkTaskCoordinator(hostTaskActionReceiptVerifier: new TrustedVerifier());
         trusted.Restore(blocked);
         var wrongTask = Receipt(blocked, HostTaskAction.Stop) with { TaskId = "other-task" };
         Assert.Throws<UnauthorizedAccessException>(() =>
             trusted.ResolveBlockedTask("task-host", wrongTask, Now.AddMinutes(1), "wrong task"));
-        Assert.Equal(before, trusted.GetSnapshot("task-host"));
+        AssertUnchanged(before, trusted.GetSnapshot("task-host"));
     }
 
     [Fact]
@@ -138,6 +138,14 @@ public sealed class HostTaskActionTests
             if (Directory.Exists(path)) Directory.Delete(path);
             else if (File.Exists(path)) File.Delete(path);
         }
+    }
+
+    private static void AssertUnchanged(WorkTaskSnapshot expected, WorkTaskSnapshot actual)
+    {
+        Assert.Equal(expected.Status, actual.Status);
+        Assert.Equal(expected.Lease, actual.Lease);
+        Assert.Equal(expected.Attempt, actual.Attempt);
+        Assert.Equal(expected.Events, actual.Events);
     }
 
     private static void SeedJournal(string path, WorkTaskSnapshot blocked)
