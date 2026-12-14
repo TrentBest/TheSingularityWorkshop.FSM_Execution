@@ -164,22 +164,25 @@ public sealed class PersistentWorkTaskCoordinator : IDisposable
             var decisionEvents = snapshot.Events.Where(item =>
                 item.CiRunId.HasValue || item.CiRunAttempt.HasValue || item.EvidencePayloadSha256 is not null).ToArray();
 
+            var reconciledAttemptNumbers = new HashSet<int>();
+            var previousDecisionAttemptNumber = 0;
             foreach (var decisionEvent in decisionEvents)
             {
-                var matches = taskAttempts.Count(attempt =>
+                var matchingAttempts = taskAttempts.Where(attempt =>
                     attempt.CiRunId == decisionEvent.CiRunId &&
                     attempt.CiRunAttempt == decisionEvent.CiRunAttempt &&
                     string.Equals(attempt.EvidencePayloadSha256, decisionEvent.EvidencePayloadSha256,
-                        StringComparison.OrdinalIgnoreCase));
-                if (matches != 1)
+                        StringComparison.OrdinalIgnoreCase)).ToArray();
+                if (matchingAttempts.Length != 1 ||
+                    !reconciledAttemptNumbers.Add(matchingAttempts[0].AttemptNumber) ||
+                    matchingAttempts[0].AttemptNumber <= previousDecisionAttemptNumber)
                     throw new InvalidDataException(
-                        $"Task '{snapshot.Request.TaskId}' contains a CI decision without exactly one matching durable attempt record.");
+                        $"Task '{snapshot.Request.TaskId}' contains a duplicated, missing, or out-of-order CI decision record.");
+                previousDecisionAttemptNumber = matchingAttempts[0].AttemptNumber;
             }
 
-            var unmatched = taskAttempts.Where(attempt => !decisionEvents.Any(item =>
-                attempt.CiRunId == item.CiRunId && attempt.CiRunAttempt == item.CiRunAttempt &&
-                string.Equals(attempt.EvidencePayloadSha256, item.EvidencePayloadSha256,
-                    StringComparison.OrdinalIgnoreCase))).ToArray();
+            var unmatched = taskAttempts.Where(attempt =>
+                !reconciledAttemptNumbers.Contains(attempt.AttemptNumber)).ToArray();
             var recoverableOrphan = unmatched.Length == 1 &&
                 ReferenceEquals(unmatched[0], taskAttempts.LastOrDefault()) &&
                 unmatched[0].AttemptNumber == snapshot.Attempt &&
