@@ -1,7 +1,7 @@
 # FSM_API Governed-Task Lifecycle — Type Neighborhood
 
 **Source:** `src/Execution.Workflow/FsmApiWorkTaskLifecycle.cs`, `WorkTaskCoordinator.cs`, `JsonlWorkTaskStore.cs`, and `PersistentWorkTaskCoordinator.cs` on `development`.  
-**Verification:** exact-head [runtime proof #787](https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/actions/runs/49230028110) on source revision `f1740fff238d62d840c4b220fadbf106eb680a1a`.  
+**Verification:** exact-head [runtime proof #792](https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/actions/runs/49231274763) on source revision `33ab6b89681aadcfeef8838538d77dc179f29fe3`.  
 **Status:** source-grounded implementation view; not generated output.
 
 ## Ownership neighborhood
@@ -18,7 +18,7 @@ flowchart TB
   Api[FSM_API definition + processing group]
   RecoveryReceipt[Signed CODE RED recovery receipt]
   HostActionReceipt[Signed HostTaskActionReceipt]
-  HostActionVerifier[IHostTaskActionReceiptVerifier]
+  HostActionVerifier[EcdsaHostTaskActionReceiptVerifier<br/>implements IHostTaskActionReceiptVerifier]
   Attempts[Repair-attempt journal + decision policy]
   Host -->|issues after human approval| HostActionReceipt
   HostActionReceipt -->|task + repository + correlation + sequence + action| Coordinator
@@ -37,7 +37,7 @@ flowchart TB
   Host -->|configures recovery + host-action verifiers| Persistent
 ```
 
-Execution owns the meaning and authorization around task changes. FSM_API owns the finite-state mechanics and the current operational state. The host owns human authentication and the verifier implementation. The local journal owns durable event history, not a second live status authority.
+Execution owns the meaning and authorization around task changes. FSM_API owns the finite-state mechanics and the current operational state. The host owns human authentication and the verifier implementation. The local journal owns durable event history, not a second live status authority. The HeadlessAi console can optionally load issuer-pinned ECDSA public keys from `EXECUTION_HOST_ACTION_TRUST_FILE`; absent trust configuration leaves host resolution disabled. Private signing keys remain external to Execution.
 
 ## State lifecycle
 
