@@ -142,4 +142,14 @@ Readiness is evidence-weighted, not document-weighted. A source file without tes
 
 ## Branch cleanup checkpoint — 2026-12-15
 
-Four superseded lifecycle PRs were closed after confirming their behavior is present in the current `development` implementation: #29, #32, #34, and #58. The corresponding branches are ready for owner deletion: `feature/foundry-fsm-api-runtime-integration`, `feature/foundry-codered-fsm-api-lifecycle`, `feature/foundry-capability-lifecycle-fence`, and `fix/capability-lifecycle-sequence-fence`. They remain present until explicitly deleted. The live inventory is 23 branches; the target remains exactly `development` and `master`.
+Seven superseded PRs were closed after confirming their content is already represented in the current `development` implementation or current Pages/docs: #29, #32, #34, #46, #48, #58, and #60. The corresponding branches are ready for owner deletion:
+
+- `feature/foundry-fsm-api-runtime-integration`
+- `feature/foundry-codered-fsm-api-lifecycle`
+- `feature/foundry-capability-lifecycle-fence`
+- `fix/capability-lifecycle-sequence-fence`
+- `chore/retire-fsm-foundry-name`
+- `feature/execution-hub-pages-workbench`
+- `pages/execution-control-deck-handoff`
+
+They remain present until explicitly deleted. The live inventory is 23 branches; the target remains exactly `development` and `master`. The Execution Theory document and its twelve-chapter learning path were salvaged from the old identity/theory branch; its implementation snapshot is older than the current source and is not a merge candidate.
