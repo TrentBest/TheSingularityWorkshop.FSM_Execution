@@ -21,6 +21,7 @@
 | Pages workbench | Current dual-lifecycle source and two interactive labs validated | [Pages validation #91](https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/actions/runs/49471512014) passed navigation/fixed-stage/JavaScript validation, exact-source provenance, and CiAi repository/progress/AgentOnboarding checks; artifact uploaded, deploy skipped. Current Runtime Handoff copy also records consumer-scoped provider preparation without claiming runtime dispatch. |
 | Source-derived UML | Partial/manual | Selected diagrams exist; new FSM_API lifecycle companion/view added; full type coverage and stale-view detection remain |
 | Cross-host integration | Partial | Host contracts exist; full AnyApp/WebPage/ServerApp integration proof remains |
+| Hermit creative-production lifecycle | Integration not yet demonstrated | [FSM_Execution #62](https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/issues/62) tracks a source-backed audit of Hermit/AnyApp creator contracts against the existing workflow/task lifecycle; no Execution-backed Hermit run is claimed |
 
 ## Milestones
 
@@ -129,6 +130,14 @@ The [Sith Policy workflow](https://github.com/TrentBest/TheSingularityWorkshop.F
 - [ ] Reconcile open draft PRs and integration dependencies; do not merge stacked PRs out of order.
 - [ ] Run package/API/consumer verification against the intended development candidate.
 - [ ] Obtain explicit owner approval before NuGet publication, release, Pages deployment, or merge to the published branch.
+
+## Hermit creative-production lifecycle integration
+
+Hermit now has a neighboring creator workflow that can produce structured drafts and SURPS campaign proposals, preserve model/tool provenance, and exercise exact-revision review, rights assertion, host authorization, private CreatorNetwork publication, and independent local-node read-back. AnyApp owns the first trusted local creative host and its authenticated HeadlessAi generation route. Those capabilities do **not** establish that a Hermit creative-production run is submitted to or governed by FSM_Execution.
+
+[FSM_Execution issue #62](https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/issues/62) is the integration register. Its first deliverable is a source-backed mapping of Hermit's creator workflow and production journal, AnyApp's host composition, and the existing `IWorkflowExecutionCoordinator` / governed-task contracts. Prefer existing interfaces; add no parallel publisher or content DTO unless the audit proves a real gap. Execution remains responsible for host-neutral lifecycle, bounded authority, cancellation, audit, and evidence—not creative authorship, provider credentials, StoryBuilder canon, rights decisions, or publication.
+
+The current status is therefore: **Hermit content authoring and private CreatorNetwork handoff are demonstrated in deterministic local integration tests; live-provider creation and Execution-governed creative lifecycle integration are not yet demonstrated.** Keep those proof levels separate in documentation and Pages.
 
 ## Active integration candidates
 
