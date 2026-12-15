@@ -32,6 +32,7 @@
 - [Contract inspection ledger](docs/CONTRACT_INSPECTION.md) — source-backed findings and unresolved decisions.
 - [Pages experience contract](docs/PAGES_EXPERIENCE.md) — Control Deck visitor journey, evidence grammar, accessibility, StoryBuilder ownership, and publication gate.
 - [Roadmap and readiness](docs/ROADMAP.md) — exact verification and next gates.
+- [Hermit creative-production lifecycle integration](https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/issues/62) — source-backed integration audit; keeps Hermit's authoring/publication workflow distinct from Execution's lifecycle and authority boundary.
 - [UML policy and inventory](docs/UML/README.md) — diagrams, source provenance, and coverage.
 
 ## Coverage ledger
@@ -49,6 +50,7 @@
 | CI execution | Latest exact-head proof on `fb528ce6700180105d905cfa852c1d62235ec8a1` passed workflow tests, project builds, separate-process FSM_API probe, deterministic repeated Fox/Sheepdog execution, and evidence-artifact upload | [runtime proof #852](https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/actions/runs/49472089819); [Sith Policy workflow](https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/actions/workflows/sith-policy.yml) remains non-compliant; live census: 19 refs, 9 open PRs, 8 deletion candidates |
 | Pages artifact | Exact-current-source Control Deck artifact validated; deployment remains skipped | [Pages validation #91](https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/actions/runs/49471512014) passed fixed-stage/navigation/JavaScript validation, exact-source provenance, and CiAi repository/progress/AgentOnboarding checks; artifact uploaded, deploy skipped; browser acceptance/publication remain separate |
 | Source-derived UML | Manual views and companion docs now cover both FSM_API lifecycle adapters | [UML inventory](docs/UML/README.md); automated generation/stale-view checks remain |
+| Hermit creative-production lifecycle | Not yet integrated with FSM_Execution | [Issue #62](https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/issues/62); audit existing workflow/task contracts before proposing new interfaces |
 | Release/publication | Not in scope | Requires explicit owner approval |
 
 ## Update rule
