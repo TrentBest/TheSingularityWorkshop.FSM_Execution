@@ -12,6 +12,8 @@
 - [Agent onboarding](AGENTS.md) — repository-specific contribution, safety, branch, release, and documentation rules.
 - [Gallery](Gallery.md) — demonstrations and recipes.
 - [Domain and ownership](docs/DOMAIN.md) — workflow/task lifecycle split, FSM_API state authority, neighbor ownership, safety invariants, and status vocabulary.
+- [Execution theory](docs/EXECUTION_MODEL_THEORY.md) — model-neutral execution model, definitions, engines, schedulers, executors, hosts, instances, traces, authority, effects, and recovery.
+- [Execution theory learning path](docs/THEORY/README.md) — twelve chapters with implementation boundaries and evidence-led progression.
 - [Architecture](docs/ARCHITECTURE.md) — FSM_API-backed workflow-run and governed-task state, Execution-owned work semantics, and host boundaries.
 - [Workflow semantics](docs/WORKFLOW_SEMANTICS.md) — version-1 execution model, FSM_API transition authority, bounded context, and limitations.
 - [FSM_API lifecycle adapter companion](src/Execution.Workflow/FsmApiWorkflowLifecycle.md) — adapter contract, ownership, processing-group semantics, cleanup, and tests.
@@ -32,7 +34,7 @@
 
 | Area | Current status | Evidence / next action |
 |---|---|---|
-| Domain ownership | Documented against the current source baseline | [Domain](docs/DOMAIN.md); keep implementation, adapter, and roadmap claims distinct |
+| Domain ownership | Model-neutral theory and twelve-chapter learning path now accompany the source-grounded domain document | [Execution Theory](docs/EXECUTION_MODEL_THEORY.md), [learning path](docs/THEORY/README.md), and [Domain](docs/DOMAIN.md); keep implementation, adapter, and roadmap claims distinct |
 | Sequential workflow definition | Implemented, validated, and tested | [Definition](src/Execution.Workflow/WorkflowDefinition.cs), [validator](src/Execution.Workflow/WorkflowValidator.cs), [runner](src/Execution.Workflow/WorkflowRunner.cs) |
 | FSM_API production workflow lifecycle | Implemented and tested; exact-head proof passed | [Adapter](src/Execution.Workflow/FsmApiWorkflowLifecycle.cs), [tests](tests/Execution.Workflow.Tests/FsmApiWorkflowLifecycleTests.cs), [exact-head proof #49148762510](https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/actions/runs/49148762510) |
 | FSM_API task lifecycle | Implemented and tested | [Adapter](src/Execution.Workflow/FsmApiWorkTaskLifecycle.cs), [companion](src/Execution.Workflow/FsmApiWorkTaskLifecycle.md), [tests](tests/Execution.Workflow.Tests/WorkTaskCoordinatorTests.cs), and [exact-head proof #49148316351](https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/actions/runs/49148316351) |
