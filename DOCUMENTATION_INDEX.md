@@ -15,6 +15,7 @@
 - [Execution theory](docs/EXECUTION_MODEL_THEORY.md) — model-neutral execution model, definitions, engines, schedulers, executors, hosts, instances, traces, authority, effects, and recovery.
 - [Execution theory learning path](docs/THEORY/README.md) — twelve chapters with implementation boundaries and evidence-led progression.
 - [Architecture](docs/ARCHITECTURE.md) — FSM_API-backed workflow-run and governed-task state, Execution-owned work semantics, and host boundaries.
+- [Composed runtime handoff](docs/COMPOSED_RUNTIME_HANDOFF.md) — typed `RuntimeAssembly` composition boundary, upstream prerequisites, explicit non-goals, and execution safety acceptance gates.
 - [Workflow semantics](docs/WORKFLOW_SEMANTICS.md) — version-1 execution model, FSM_API transition authority, bounded context, and limitations.
 - [FSM_API lifecycle adapter companion](src/Execution.Workflow/FsmApiWorkflowLifecycle.md) — adapter contract, ownership, processing-group semantics, cleanup, and tests.
 - [FSM_API workflow lifecycle UML](docs/UML/FsmApiWorkflowLifecycleUML.md) — type neighborhood, guarded edges, and transition sequence.
