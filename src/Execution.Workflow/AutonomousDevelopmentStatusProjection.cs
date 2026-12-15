@@ -81,7 +81,7 @@ public sealed record AutonomousDevelopmentStatusProjection(
                     item.Previous is not (WorkTaskStatus.CodeRed or WorkTaskStatus.ReviewReady or WorkTaskStatus.HandedOff or WorkTaskStatus.Stopped or WorkTaskStatus.Failed)) &&
                  !WorkTaskCoordinator.IsAllowedTransition(item.Previous, item.Current) &&
                  !WorkTaskCoordinator.IsValidApprovedRecoveryEvent(item) &&
-                 !hostActionEvent)
+                 !hostActionEvent))
                 throw new ArgumentException("Task event history is discontinuous or invalid.", nameof(snapshot));
 
             if (item.Current == WorkTaskStatus.Validating)
