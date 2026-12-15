@@ -18,7 +18,7 @@
 | CiAi dispatch intent/reconciliation | Implemented as contracts and local ledgers | Persist-before-dispatch intent, exact run marker and independent run observation; live GitHub adapter not proven |
 | CiAi artifact callback | Contract plus partial local receipt/mapping support | Authenticated HTTPS receiver, immutable artifact pull, full producer delivery/receipt vertical still outstanding |
 | HeadlessAi turn bridge | Implemented and tested with adapter contract | Lease/provenance checks and durable indeterminate-call suppression; real provider invocation unverified |
-| Pages workbench | Current dual-lifecycle source and two interactive labs validated | [Pages run #49192142861](https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/actions/runs/49192142861) passed navigation/fixed-stage/JavaScript validation, exact-source provenance, and CiAi repository/progress/AgentOnboarding checks; artifact uploaded, deploy skipped. Current Runtime Handoff copy also records consumer-scoped provider preparation without claiming runtime dispatch. |
+| Pages workbench | Current dual-lifecycle source and two interactive labs validated | [Pages validation #84](https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/actions/runs/49228645567) passed navigation/fixed-stage/JavaScript validation, exact-source provenance, and CiAi repository/progress/AgentOnboarding checks; artifact uploaded, deploy skipped. Current Runtime Handoff copy also records consumer-scoped provider preparation without claiming runtime dispatch. |
 | Source-derived UML | Partial/manual | Selected diagrams exist; new FSM_API lifecycle companion/view added; full type coverage and stale-view detection remain |
 | Cross-host integration | Partial | Host contracts exist; full AnyApp/WebPage/ServerApp integration proof remains |
 
@@ -61,7 +61,7 @@ The live branch API returned **24 refs**: the required `development` and `master
 | `pages/execution-control-deck-handoff` | PR #60 head; Control Deck handoff/status rail, lifecycle lab, validator improvements, and PR-preview concurrency are represented in development; PR remains open for owner disposition and final tip audit |
 | `feature/fsm-execution-core-identity-and-theory` | PR #43 head |
 
-The latest Sith Policy evaluation on the current development source, [run #49192142466](https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/actions/runs/49192142466), reports `NON-COMPLIANT`: exactly `master` and `development` are required. No branch was renamed, deleted, or merged, and no PR was closed. Before any manual cleanup, inspect each tip's last activity, divergence from development, donor commits, tests/docs, and open-PR dependencies. In particular, do not retire a stacked base while dependent PRs #56, #54, #44, or #32 still rely on it.
+The latest Sith Policy evaluation, [run #49390495296](https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/actions/runs/49390495296), reports `NON-COMPLIANT`: 24 refs remain (the required `master` and `development` plus 22 additional refs). No branch was renamed, deleted, or merged, and no PR was closed. No branch was renamed, deleted, or merged, and no PR was closed. Before any manual cleanup, inspect each tip's last activity, divergence from development, donor commits, tests/docs, and open-PR dependencies. In particular, do not retire a stacked base while dependent PRs #56, #54, #44, or #32 still rely on it.
 
 ### M1 — Explicit workflow execution
 - [x] Versioned data-only workflow definition and full preflight validation.
@@ -113,7 +113,7 @@ The latest Sith Policy evaluation on the current development source, [run #49192
 - [x] Pages artifact contains exact source/workflow/run provenance.
 - [x] CiAi repository/progress declarations are validated during the Pages build.
 - [x] StoryBuilder canonical roster and destination register include Execution Control Deck; StoryBuilder .NET/Pages validation passed on the roster update.
-- [x] Updated dual-lifecycle Control Deck with workflow-run and governed-task simulators, current consumer-scoped provider-boundary explanation, exact provenance, and CiAi contracts passed exact-head validation in [run #49192142861](https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/actions/runs/49192142861); deployment was skipped.
+- [x] Updated dual-lifecycle Control Deck with workflow-run and governed-task simulators, current consumer-scoped provider-boundary explanation, exact provenance, and CiAi contracts passed exact-head validation in [run #84](https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/actions/runs/49228645567); deployment was skipped.
 - [ ] Validate visitor journey in a real browser, including keyboard, reduced-motion, responsive, and accessible navigation.
 - [ ] Coordinate canonical roster entry and Workshop entry/exit handoff with StoryBuilder.
 - [ ] Obtain explicit deployment authorization and inspect the live destination after successful deployment.
