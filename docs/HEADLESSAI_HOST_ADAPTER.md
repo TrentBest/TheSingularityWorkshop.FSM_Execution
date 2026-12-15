@@ -34,9 +34,10 @@ Set these variables in the host process environment; never put the API key in co
 
 - `OPENAI_API_KEY` — provider secret, resolved at request time by the host header provider.
 - `OPENAI_MODEL` — the model identifier enabled for the host's provider account.
-- `FOUNDRY_AGENT_PROMPT` — bounded task context to send to the provider.
-- `FOUNDRY_AGENT_INSTRUCTIONS` — optional host instruction override.
-- `FOUNDRY_DATA_DIR` — optional durable journal directory; defaults to `.execution-host-data` under the current directory.
+- `EXECUTION_AGENT_PROMPT` — bounded task context to send to the provider. The legacy `FOUNDRY_AGENT_PROMPT` remains a fallback.
+- `EXECUTION_AGENT_INSTRUCTIONS` — optional host instruction override; legacy `FOUNDRY_AGENT_INSTRUCTIONS` remains a fallback.
+- `EXECUTION_DATA_DIR` — optional durable journal directory; legacy `FOUNDRY_DATA_DIR` remains a fallback. If neither is set, an existing `.foundry-host-data` directory is reused for migration continuity; otherwise the default is `.execution-host-data`.
+- `EXECUTION_HOST_ACTION_TRUST_FILE` — optional issuer-to-PEM public-key trust file for signed host task-action receipts. If absent, host-action receipt verification is disabled and fails closed. The file contains public keys only; human authentication and private-key signing remain external host responsibilities.
 
 From the Execution repository root, with the pinned HeadlessAi checkout at `headlessai/`, run:
 
