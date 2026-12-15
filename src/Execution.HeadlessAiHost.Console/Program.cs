@@ -11,12 +11,12 @@ if (args.Length != 8)
 
 var apiKey = Environment.GetEnvironmentVariable("OPENAI_API_KEY");
 var model = Environment.GetEnvironmentVariable("OPENAI_MODEL");
-var prompt = Environment.GetEnvironmentVariable("FOUNDRY_AGENT_PROMPT");
+var prompt = GetEnvironmentValue("EXECUTION_AGENT_PROMPT", "FOUNDRY_AGENT_PROMPT");
 if (string.IsNullOrWhiteSpace(apiKey) || string.IsNullOrWhiteSpace(model) ||
     string.IsNullOrWhiteSpace(prompt))
 {
     Console.Error.WriteLine(
-        "Set OPENAI_API_KEY, OPENAI_MODEL, and FOUNDRY_AGENT_PROMPT in the host environment. Secrets are read only at request time and are never printed.");
+        "Set OPENAI_API_KEY, OPENAI_MODEL, and EXECUTION_AGENT_PROMPT (or legacy FOUNDRY_AGENT_PROMPT) in the host environment. Secrets are read only at request time and are never printed.");
     return 2;
 }
 
@@ -33,9 +33,12 @@ var correlationId = args[1];
 var issueUrl = $"https://github.com/{repository}/issues/{issueNumber}";
 var branch = args[6];
 var allowedPath = args[7];
+var legacyDataDirectory = Path.Combine(Environment.CurrentDirectory, ".foundry-host-data");
+var defaultDataDirectory = Directory.Exists(legacyDataDirectory)
+    ? legacyDataDirectory
+    : Path.Combine(Environment.CurrentDirectory, ".execution-host-data");
 var dataDirectory = Path.GetFullPath(
-    Environment.GetEnvironmentVariable("FOUNDRY_DATA_DIR") ??
-    Path.Combine(Environment.CurrentDirectory, ".execution-host-data"));
+    GetEnvironmentValue("EXECUTION_DATA_DIR", "FOUNDRY_DATA_DIR") ?? defaultDataDirectory);
 Directory.CreateDirectory(dataDirectory);
 
 var taskStore = new JsonlWorkTaskStore(Path.Combine(dataDirectory, "tasks.jsonl"));
@@ -82,7 +85,7 @@ var client = new HeadlessAiAgentTurnClient(executor);
 var journal = new JsonlHeadlessAiTurnJournal(Path.Combine(dataDirectory, "headlessai-turns.jsonl"));
 var coordinator = new ExecutionHeadlessAiTurnCoordinator(persistentTasks, client, journal);
 
-var instructions = Environment.GetEnvironmentVariable("FOUNDRY_AGENT_INSTRUCTIONS") ??
+var instructions = GetEnvironmentValue("EXECUTION_AGENT_INSTRUCTIONS", "FOUNDRY_AGENT_INSTRUCTIONS") ??
     "Analyze the supplied task context. Return a diagnosis and a bounded, non-executable patch intent. " +
     "Do not claim that files were inspected or changed unless that evidence is explicitly present.";
 var result = await coordinator.InvokeAsync(
@@ -100,6 +103,9 @@ Console.WriteLine(JsonSerializer.Serialize(result, new JsonSerializerOptions(Jso
     WriteIndented = true
 }));
 return 0;
+
+static string? GetEnvironmentValue(string primaryName, string legacyName) =>
+    Environment.GetEnvironmentVariable(primaryName) ?? Environment.GetEnvironmentVariable(legacyName);
 
 internal sealed class EnvironmentApiKeyHeaderProvider : IHeadlessAiRequestHeaderProvider
 {
