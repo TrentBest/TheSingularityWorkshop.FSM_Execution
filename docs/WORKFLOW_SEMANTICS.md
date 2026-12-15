@@ -3,7 +3,7 @@
 
 # Workflow Semantics — Version 1
 
-**Status:** implementation-backed theory for the current Execution runtime. The sequential runner, bounded context, timeout/cancellation behavior, and FSM_API-backed production workflow/task lifecycles passed exact-head [Execution CI run #851](https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/actions/runs/49471754862) on source `c382208a610a7aa78a385ac54807fc64678998c7`; the run completed workflow tests, all project builds, the separate-process FSM_API probe, deterministic Fox/Sheepdog execution twice, and evidence-artifact upload. FSM_API source remains pinned to `7ddfd3d078d6546fe394020975c4a6bf6a5c80b3`. This does not describe persisted workflow manifests, distributed execution, or a general automation engine.
+**Status:** implementation-backed theory for the current Execution runtime. The sequential runner, bounded context, timeout/cancellation behavior, and FSM_API-backed production workflow/task lifecycles passed exact-head [Execution CI run #851](https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/actions/runs/49472089819) on source `fb528ce6700180105d905cfa852c1d62235ec8a1`; the run completed workflow tests, all project builds, the separate-process FSM_API probe, deterministic Fox/Sheepdog execution twice, and evidence-artifact upload. FSM_API source remains pinned to `7ddfd3d078d6546fe394020975c4a6bf6a5c80b3`. This does not describe persisted workflow manifests, distributed execution, or a general automation engine.
 
 ## The execution model
 
