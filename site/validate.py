@@ -93,5 +93,5 @@ assert "49143540848" not in page and "6ea3b7636271f875ca938701b056db1f65df6c44" 
 assert "exact head SHA" in page and "evidence artifacts" in page, "Runtime proof must explain per-run provenance"
 
 assert "Latest exact-head proof #839" in page, "The Control Deck must expose its latest exact-head runtime proof"
-assert "0e75c5df62e23978f6b4079ce8e6ab18daaccbd1" in page, "The exact proof source SHA must be visible"
+assert "62f8e581a3a838de24bc6f41420ca6f7b62cf25e" in page, "The exact proof source SHA must be visible"
 assert "A real FSM_API handle owns each production workflow run and governed task state." in page, "The arrival must explain both FSM_API-backed lifecycles"
