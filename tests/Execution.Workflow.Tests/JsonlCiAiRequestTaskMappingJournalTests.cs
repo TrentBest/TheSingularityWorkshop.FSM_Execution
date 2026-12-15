@@ -108,6 +108,51 @@ public sealed class JsonlCiAiRequestTaskMappingJournalTests
     }
 
     [Fact]
+    public void BoundDispatchCanBeCancelledDurablyAndCannotBeRebound()
+    {
+        var path = Path.Combine(Path.GetTempPath(), $"execution-request-map-cancel-{Guid.NewGuid():N}.jsonl");
+        try
+        {
+            var journal = new JsonlCiAiRequestTaskMappingJournal(path);
+            journal.CreateDispatchIntent(Mapping());
+            journal.BindRun("request-1", Binding(), Created.AddMinutes(1));
+
+            Assert.Equal(CiAiRequestMappingAppendOutcome.Appended, journal.Cancel("request-1"));
+            Assert.Equal(CiAiRequestMappingAppendOutcome.Duplicate, journal.Cancel("request-1"));
+            Assert.Throws<InvalidOperationException>(() =>
+                journal.GetActionable("request-1", Created.AddMinutes(2)));
+            Assert.Throws<InvalidOperationException>(() =>
+                journal.BindRun("request-1", Binding(), Created.AddMinutes(2)));
+
+            var reopened = new JsonlCiAiRequestTaskMappingJournal(path);
+            Assert.True(reopened.Get("request-1").Cancelled);
+            Assert.Equal(Binding(), reopened.Get("request-1").RunBinding);
+            Assert.Throws<InvalidOperationException>(() =>
+                reopened.GetActionable("request-1", Created.AddMinutes(2)));
+        }
+        finally { if (File.Exists(path)) File.Delete(path); }
+    }
+
+    [Fact]
+    public void UnboundDispatchCanBeCancelledBeforeAnyRunIsBound()
+    {
+        var path = Path.Combine(Path.GetTempPath(), $"execution-request-map-cancel-{Guid.NewGuid():N}.jsonl");
+        try
+        {
+            var journal = new JsonlCiAiRequestTaskMappingJournal(path);
+            journal.CreateDispatchIntent(Mapping());
+            Assert.Equal(CiAiRequestMappingAppendOutcome.Appended, journal.Cancel("request-1"));
+            Assert.Throws<InvalidOperationException>(() =>
+                journal.BindRun("request-1", Binding(), Created.AddMinutes(1)));
+
+            var reopened = new JsonlCiAiRequestTaskMappingJournal(path);
+            Assert.True(reopened.Get("request-1").Cancelled);
+            Assert.Null(reopened.Get("request-1").RunBinding);
+        }
+        finally { if (File.Exists(path)) File.Delete(path); }
+    }
+
+    [Fact]
     public void JournalRejectsTornFinalRecord()
     {
         var path = Path.Combine(Path.GetTempPath(), $"execution-request-map-torn-{Guid.NewGuid():N}.jsonl");

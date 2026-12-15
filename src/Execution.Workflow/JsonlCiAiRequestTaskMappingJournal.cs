@@ -177,6 +177,24 @@ public sealed class JsonlCiAiRequestTaskMappingJournal
         }
     }
 
+    /// <summary>
+    /// Permanently cancels a dispatch request, including one already bound to an exact run.
+    /// Cancellation is append-only and cannot be reversed or rebound.
+    /// </summary>
+    public CiAiRequestMappingAppendOutcome Cancel(string requestId)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(requestId);
+        lock (_gate)
+        {
+            if (!_latest.TryGetValue(requestId, out var current))
+                throw new KeyNotFoundException($"Unknown CI request '{requestId}'.");
+            if (current.Cancelled)
+                return CiAiRequestMappingAppendOutcome.Duplicate;
+            Append(current with { Cancelled = true });
+            return CiAiRequestMappingAppendOutcome.Appended;
+        }
+    }
+
     public CiAiRequestTaskMappingSnapshot Get(string requestId)
     {
         lock (_gate)
@@ -237,10 +255,10 @@ public sealed class JsonlCiAiRequestTaskMappingJournal
                     snapshot.RunBinding.ValidateAgainst(snapshot.Mapping);
                 if (_latest.TryGetValue(snapshot.Mapping.RequestId, out var previous))
                 {
-                    if (previous.Cancelled || previous.RunBinding is not null ||
-                        snapshot.Mapping != previous.Mapping ||
-                        (snapshot.RunBinding is null && !snapshot.Cancelled) ||
-                        (snapshot.RunBinding is not null && snapshot.Cancelled))
+                    if (previous.Cancelled || snapshot.Mapping != previous.Mapping ||
+                        (previous.RunBinding is null && snapshot.RunBinding is null && !snapshot.Cancelled) ||
+                        (previous.RunBinding is not null && snapshot.RunBinding != previous.RunBinding) ||
+                        (previous.RunBinding is not null && snapshot.RunBinding is null))
                         throw new InvalidDataException("Request mapping history is conflicting or discontinuous.");
                 }
                 else if (snapshot.RunBinding is not null || snapshot.Cancelled)
