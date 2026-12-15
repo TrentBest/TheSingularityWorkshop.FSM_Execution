@@ -3,7 +3,7 @@
 
 # FSM_Execution Roadmap and Readiness
 
-> **Latest exact-head runtime proof:** source `9621a25f1d74d80e6d92072869e8a8f0d084e816`; [runtime proof #849](https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/actions/runs/49470825908) passed workflow tests, project builds, the separate-process FSM_API probe, deterministic Fox/Sheepdog execution twice, and evidence-artifact upload. This is the latest verified source/docs head at this checkpoint; earlier proof #793 remains historical evidence for its own source SHA. FSM_API remains pinned to `7ddfd3d078d6546fe394020975c4a6bf6a5c80b3`. **Pages artifact:** source `08350a39df52d3c234e81658e9a5283ef78915ca`; [Pages validation #90](https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/actions/runs/49470351138) passed site and CiAi contract validation; artifact `16846838254` uploaded and deployment was skipped. This is not a public deployment. The 2026-12-15 live branch census found 23 refs (only `development` and `master` are canonical). Nine superseded PRs have been closed; their nine branches plus one superseded orphan branch are ready for owner deletion. No branch has been deleted and no fresh Sith Policy rerun has yet confirmed compliance.
+> **Latest exact-head runtime proof:** source `9621a25f1d74d80e6d92072869e8a8f0d084e816`; [runtime proof #849](https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/actions/runs/49470825908) passed workflow tests, project builds, the separate-process FSM_API probe, deterministic Fox/Sheepdog execution twice, and evidence-artifact upload. This is the latest verified source/docs head at this checkpoint; earlier proof #793 remains historical evidence for its own source SHA. FSM_API remains pinned to `7ddfd3d078d6546fe394020975c4a6bf6a5c80b3`. **Pages artifact:** source `08350a39df52d3c234e81658e9a5283ef78915ca`; [Pages validation #90](https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/actions/runs/49470351138) passed site and CiAi contract validation; artifact `16846838254` uploaded and deployment was skipped. This is not a public deployment. The 2026-12-15 live branch census found 19 refs (only `development` and `master` are canonical). Eleven superseded PRs have been closed; eight branches remain ready for owner deletion. Four older lifecycle branches have disappeared from the live inventory. No branch was deleted by this agent.
 | Area | Development status | Evidence / boundary |
 |---|---|---|
 | Sequential workflow runtime | Implemented | Definition, preflight validation, host handler registry, bounded JSON context, sequential outcomes, in-process coordinator |
@@ -34,7 +34,7 @@
 
 ## Branch inventory — 2026-12-15
 
-The live branch API returned **23 refs**: the required `development` and `master` pair plus **21 additional refs**. There are **11 open PRs** and **10 branches ready for owner deletion**. This is an owner-review inventory; no branch has been deleted.
+The live branch API returned **19 refs**: the required `development` and `master` pair plus **17 additional refs**. There are **9 open PRs** and **8 branches ready for owner deletion**. This is an owner-review inventory; no branch has been deleted.
 
 ### Active work lanes
 
@@ -65,7 +65,7 @@ The live branch API returned **23 refs**: the required `development` and `master
 
 Four earlier lifecycle branches have now disappeared from the live branch list: `feature/foundry-fsm-api-runtime-integration`, `feature/foundry-codered-fsm-api-lifecycle`, `feature/foundry-capability-lifecycle-fence`, and `fix/capability-lifecycle-sequence-fence`. I did not delete them.
 
-The latest Sith Policy evaluation, [run #1680](https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/actions/runs/49470825929), is pending. The current branch API count is 19, not the required two. Preserve the remaining stacked dependencies: PR #56 on #50, PR #44 on #40, and PR #54 on #53. Reconcile or close each dependent PR before retiring its base.
+The [Sith Policy workflow](https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/actions/workflows/sith-policy.yml) remains non-compliant while the current branch API count is 19, not the required two. Preserve the remaining stacked dependencies: PR #56 on #50, PR #44 on #40, and PR #54 on #53. Reconcile or close each dependent PR before retiring its base.
 ### M1 — Explicit workflow execution
 - [x] Versioned data-only workflow definition and full preflight validation.
 - [x] Host-owned handler registry and sequential runner.
