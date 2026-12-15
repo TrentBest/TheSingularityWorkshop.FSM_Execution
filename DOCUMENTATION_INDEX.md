@@ -17,6 +17,7 @@
 - [Architecture](docs/ARCHITECTURE.md) — FSM_API-backed workflow-run and governed-task state, Execution-owned work semantics, and host boundaries.
 - [Composed runtime handoff](docs/COMPOSED_RUNTIME_HANDOFF.md) — typed `RuntimeAssembly` composition boundary, upstream prerequisites, explicit non-goals, and execution safety acceptance gates.
 - [Workflow semantics](docs/WORKFLOW_SEMANTICS.md) — version-1 execution model, FSM_API transition authority, bounded context, and limitations.
+- [Host-facing workflow contract](src/Execution.Workflow/IWorkflowExecutionCoordinator.cs) — narrow submit/start/cancel/snapshot/disposal interface for Hub and headless hosts.
 - [FSM_API lifecycle adapter companion](src/Execution.Workflow/FsmApiWorkflowLifecycle.md) — adapter contract, ownership, processing-group semantics, cleanup, and tests.
 - [FSM_API workflow lifecycle UML](docs/UML/FsmApiWorkflowLifecycleUML.md) — type neighborhood, guarded edges, and transition sequence.
 - [FSM_API governed-task lifecycle companion](src/Execution.Workflow/FsmApiWorkTaskLifecycle.md) — per-task state authority, transition guards, durable replay, and signed recovery.

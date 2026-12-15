@@ -34,3 +34,8 @@ See the [WorkflowExecutionCoordinator neighborhood](../../docs/UML/WorkflowExecu
 
 <!-- THE SINGULARITY WORKSHOP FOOTER -->
 <p align="center"><img src="https://raw.githubusercontent.com/TrentBest/FSM_API/master/Documentation/Branding/TheSingularityWorkshop.png" alt="The Singularity Workshop avatar" width="200" /></p>
+
+
+## Host-facing contract
+
+Hosts should depend on [`IWorkflowExecutionCoordinator`](IWorkflowExecutionCoordinator.cs), implemented by `WorkflowExecutionCoordinator`. The interface exposes the already-tested submit, start (including optional cooperative timeout), cancel, snapshot, and asynchronous disposal operations. It is intentionally a command/query seam only: it does not add transport, persistence, scheduling, retries, authorization, or a second lifecycle state machine. FSM_API remains authoritative for workflow-run state.

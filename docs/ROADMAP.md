@@ -74,6 +74,7 @@ The latest Sith Policy evaluation, [run #1666](https://github.com/TrentBest/TheS
 - [x] Bounded per-run JSON input/output context.
 - [x] Structured outcomes, safe diagnostics, cancellation, optional cooperative timeout.
 - [x] Retained in-process accept/start/query/cancel/dispose lifecycle.
+- [x] Host-facing `IWorkflowExecutionCoordinator` contract exposes the existing lifecycle without adding transport, persistence, scheduling, or authorization.
 - [x] FSM_API is authoritative for production workflow-run state; no duplicate mutable status graph in Execution.
 - [x] Pin FSM_API development source in CI and verify the exact candidate through the complete proof workflow.
 - [ ] Decide whether a reusable host lifecycle service is needed beyond the current in-process adapter.
