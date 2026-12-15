@@ -3,7 +3,7 @@
 
 # FSM_Execution Roadmap and Readiness
 
-> **Latest exact-head runtime proof:** source `62f8e581a3a838de24bc6f41420ca6f7b62cf25e`; [runtime proof #839](https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/actions/runs/49468713590) passed workflow tests, project builds, the separate-process FSM_API probe, deterministic Fox/Sheepdog execution twice, and evidence-artifact upload. This is the latest verified source/docs head at this checkpoint; earlier proof #793 remains historical evidence for its own source SHA. FSM_API remains pinned to `7ddfd3d078d6546fe394020975c4a6bf6a5c80b3`. **Pages artifact:** source `239b2063e826b86aee572d35f3266eeec93f5531`; [Pages validation #88](https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/actions/runs/49467616913) passed site and CiAi contract validation; artifact `16844844961` uploaded and deployment was skipped. This is not a public deployment. The 2026-12-15 live branch census found 23 refs (only `development` and `master` are canonical). Nine superseded PRs have been closed; their nine branches plus one superseded orphan branch are ready for owner deletion. No branch has been deleted and no fresh Sith Policy rerun has yet confirmed compliance.
+> **Latest exact-head runtime proof:** source `9621a25f1d74d80e6d92072869e8a8f0d084e816`; [runtime proof #849](https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/actions/runs/49470825908) passed workflow tests, project builds, the separate-process FSM_API probe, deterministic Fox/Sheepdog execution twice, and evidence-artifact upload. This is the latest verified source/docs head at this checkpoint; earlier proof #793 remains historical evidence for its own source SHA. FSM_API remains pinned to `7ddfd3d078d6546fe394020975c4a6bf6a5c80b3`. **Pages artifact:** source `08350a39df52d3c234e81658e9a5283ef78915ca`; [Pages validation #90](https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/actions/runs/49470351138) passed site and CiAi contract validation; artifact `16846838254` uploaded and deployment was skipped. This is not a public deployment. The 2026-12-15 live branch census found 23 refs (only `development` and `master` are canonical). Nine superseded PRs have been closed; their nine branches plus one superseded orphan branch are ready for owner deletion. No branch has been deleted and no fresh Sith Policy rerun has yet confirmed compliance.
 | Area | Development status | Evidence / boundary |
 |---|---|---|
 | Sequential workflow runtime | Implemented | Definition, preflight validation, host handler registry, bounded JSON context, sequential outcomes, in-process coordinator |
@@ -18,7 +18,7 @@
 | CiAi dispatch intent/reconciliation | Implemented as contracts and local ledgers | Persist-before-dispatch intent, exact run marker and independent run observation; live GitHub adapter not proven |
 | CiAi artifact callback | Contract plus partial local receipt/mapping support | Authenticated HTTPS receiver, immutable artifact pull, full producer delivery/receipt vertical still outstanding |
 | HeadlessAi turn bridge | Implemented and tested with adapter contract | Lease/provenance checks and durable indeterminate-call suppression; real provider invocation unverified |
-| Pages workbench | Current dual-lifecycle source and two interactive labs validated | [Pages validation #88](https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/actions/runs/49467616913) passed navigation/fixed-stage/JavaScript validation, exact-source provenance, and CiAi repository/progress/AgentOnboarding checks; artifact uploaded, deploy skipped. Current Runtime Handoff copy also records consumer-scoped provider preparation without claiming runtime dispatch. |
+| Pages workbench | Current dual-lifecycle source and two interactive labs validated | [Pages validation #90](https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/actions/runs/49470351138) passed navigation/fixed-stage/JavaScript validation, exact-source provenance, and CiAi repository/progress/AgentOnboarding checks; artifact uploaded, deploy skipped. Current Runtime Handoff copy also records consumer-scoped provider preparation without claiming runtime dispatch. |
 | Source-derived UML | Partial/manual | Selected diagrams exist; new FSM_API lifecycle companion/view added; full type coverage and stale-view detection remain |
 | Cross-host integration | Partial | Host contracts exist; full AnyApp/WebPage/ServerApp integration proof remains |
 
@@ -42,7 +42,6 @@ The live branch API returned **23 refs**: the required `development` and `master
 |---|---|
 | `adp/github-app-host-credentials` | PR #56; stacked on PR #50 |
 | `feature/adp-human-approval-queue-dev` | PR #50; base for PR #56 |
-| `feature/autonomous-development-status-projection` | PR #31 |
 | `feature/ciai-capability-gate-reevaluation` | PR #55 |
 | `feature/dependency-admission-dormancy` | PR #44; stacked on PR #40 |
 | `feature/execution-agent-onboarding-admission` | PR #53; base of PR #54 |
@@ -50,7 +49,6 @@ The live branch API returned **23 refs**: the required `development` and `master
 | `feature/foundry-agent-onboarding-host-integration` | PR #40; base of PR #44 |
 | `feature/foundry-ciai-report-consumer` | PR #15 |
 | `feature/foundry-host-repository-operation-gate` | PR #26 |
-| `feature/foundry-hub-execution-contract` | PR #19 |
 
 ### Ready for owner deletion
 
@@ -58,16 +56,16 @@ The live branch API returned **23 refs**: the required `development` and `master
 |---|---|
 | `chore/retire-fsm-foundry-name` | PR #46 closed; current docs already use FSM_Execution identity |
 | `docs/runtime-assembly-execution-boundary` | PR #59 closed; handoff document salvaged into development |
-| `feature/adp-human-approval-queue` | No open PR; older approval-queue snapshot superseded by PR #50 branch; unique theory docs salvaged |
+| `feature/adp-human-approval-queue` | No open PR; older approval-queue snapshot superseded by PR #50 branch; theory docs and identity guard salvaged |
+| `feature/autonomous-development-status-projection` | PR #31 closed; read-only projection and host-action support incorporated |
 | `feature/execution-hub-pages-workbench` | PR #48 closed; superseded by current Control Deck |
-| `feature/foundry-capability-lifecycle-fence` | PR #34 closed; behavior already present in current Execution namespace |
-| `feature/foundry-codered-fsm-api-lifecycle` | PR #32 closed; FSM_API-backed task lifecycle already present |
-| `feature/foundry-fsm-api-runtime-integration` | PR #29 closed; FSM_API-backed workflow lifecycle already present |
+| `feature/foundry-hub-execution-contract` | PR #19 closed; host-facing workflow interface incorporated |
 | `feature/fsm-execution-core-identity-and-theory` | PR #43 closed; theory docs salvaged; implementation snapshot older than development |
-| `fix/capability-lifecycle-sequence-fence` | PR #58 closed; stronger any-event capability fence already present |
 | `pages/execution-control-deck-handoff` | PR #60 closed; Runtime Handoff station already present in current Pages |
 
-The latest Sith Policy evaluation, [run #1666](https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/actions/runs/49468713604), failed because the repository still has 23 branch refs instead of exactly `development` and `master`. Before any branch is removed, preserve the stacked dependencies: PR #56 on #50, PR #44 on #40, and PR #54 on #53. Reconcile or close each dependent PR before retiring its base.
+Four earlier lifecycle branches have now disappeared from the live branch list: `feature/foundry-fsm-api-runtime-integration`, `feature/foundry-codered-fsm-api-lifecycle`, `feature/foundry-capability-lifecycle-fence`, and `fix/capability-lifecycle-sequence-fence`. I did not delete them.
+
+The latest Sith Policy evaluation, [run #1680](https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/actions/runs/49470825929), is pending. The current branch API count is 19, not the required two. Preserve the remaining stacked dependencies: PR #56 on #50, PR #44 on #40, and PR #54 on #53. Reconcile or close each dependent PR before retiring its base.
 ### M1 — Explicit workflow execution
 - [x] Versioned data-only workflow definition and full preflight validation.
 - [x] Host-owned handler registry and sequential runner.
@@ -88,6 +86,7 @@ The latest Sith Policy evaluation, [run #1666](https://github.com/TrentBest/TheS
 - [x] Exact-provenance repair policy with contiguous attempt history and bounded attempts/time.
 - [x] Move task transition mechanics to FSM_API; preserve signed-receipt recovery, exact journal replay, and event-wire compatibility.
 - [ ] Complete repository-operation adapter and one-shot human approval composition.
+- [x] Versioned read-only autonomous-development status projection validates task event history, lease state, CI/evidence provenance, approval receipts, and signed host-action events without exposing action capabilities.
 - [ ] Demonstrate crash/restart and indeterminate external-operation reconciliation in a single vertical proof.
 
 ### M3 — CiAi evidence and HeadlessAi execution
@@ -119,7 +118,7 @@ The latest Sith Policy evaluation, [run #1666](https://github.com/TrentBest/TheS
 - [x] Pages artifact contains exact source/workflow/run provenance.
 - [x] CiAi repository/progress declarations are validated during the Pages build.
 - [x] StoryBuilder canonical roster and destination register include Execution Control Deck; StoryBuilder .NET/Pages validation passed on the roster update.
-- [x] Updated dual-lifecycle Control Deck with workflow-run and governed-task simulators, current consumer-scoped provider-boundary explanation, exact provenance, and CiAi contracts passed exact-head validation in [run #84](https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/actions/runs/49467616913); deployment was skipped.
+- [x] Updated dual-lifecycle Control Deck with workflow-run and governed-task simulators, current consumer-scoped provider-boundary explanation, exact provenance, and CiAi contracts passed exact-head validation in [run #84](https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/actions/runs/49470351138); deployment was skipped.
 - [ ] Validate visitor journey in a real browser, including keyboard, reduced-motion, responsive, and accessible navigation.
 - [ ] Coordinate canonical roster entry and Workshop entry/exit handoff with StoryBuilder.
 - [ ] Obtain explicit deployment authorization and inspect the live destination after successful deployment.
@@ -148,4 +147,4 @@ Readiness is evidence-weighted, not document-weighted. A source file without tes
 
 ## Branch cleanup checkpoint — 2026-12-15
 
-Ten branch refs are ready for owner deletion; see the exact branch-by-branch disposition in the inventory above. Nine associated PRs were closed as superseded (#29, #32, #34, #43, #46, #48, #58, #59, #60), and the orphan `feature/adp-human-approval-queue` was found to be an older snapshot superseded by PR #50. The remaining eleven noncanonical refs each have an open PR. Keep the stacked dependency pairs intact until their dependent PRs are reconciled: #56/#50, #44/#40, and #54/#53. Target state remains exactly `development` and `master`.
+Eight branch refs are ready for owner deletion; see the exact branch-by-branch disposition in the inventory above. Eleven associated PRs were closed as superseded, and four lifecycle branches have disappeared from the live inventory. The remaining nine noncanonical refs each have an open PR. Keep the stacked dependency pairs intact until their dependent PRs are reconciled: #56/#50, #44/#40, and #54/#53. Target state remains exactly `development` and `master`.

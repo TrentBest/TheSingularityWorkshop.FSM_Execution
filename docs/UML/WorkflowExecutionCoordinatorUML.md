@@ -3,7 +3,7 @@
 
 # WorkflowExecutionCoordinator — UML Neighborhood
 
-**Status:** source-grounded view of the current `development` implementation. The coordinator now supports `StartAsync(Guid, TimeSpan?)`; finite timeouts request cooperative cancellation and produce a distinct `TimedOut` outcome. Workflow and governed-task lifecycle state are FSM_API-backed in the current production coordinators. Exact-head runtime proof passed in [Execution CI run #839](https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/actions/runs/49468713590) on `62f8e581a3a838de24bc6f41420ca6f7b62cf25e`.
+**Status:** source-grounded view of the current `development` implementation. The coordinator now supports `StartAsync(Guid, TimeSpan?)`; finite timeouts request cooperative cancellation and produce a distinct `TimedOut` outcome. Workflow and governed-task lifecycle state are FSM_API-backed in the current production coordinators. Exact-head runtime proof passed in [Execution CI run #849](https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/actions/runs/49470825908) on `9621a25f1d74d80e6d92072869e8a8f0d084e816`.
 
 ## Neighborhood
 
