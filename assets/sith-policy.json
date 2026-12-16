@@ -24,11 +24,12 @@
     "feature/foundry-hub-execution-contract",
     "feature/fsm-execution-core-identity-and-theory",
     "master",
-    "pages/execution-control-deck-handoff"
+    "pages/execution-control-deck-handoff",
+    "work/refresh-execution-proof-provenance"
   ],
-  "branch_count": 19,
+  "branch_count": 20,
   "status": "NON-COMPLIANT",
-  "evaluated_at": "2026-12-15T05:21:53Z",
-  "workflow_run": "https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/actions/runs/49469151609",
-  "triggering_commit": "57d91af6fa362fe7b13077f081fa007311d33885"
+  "evaluated_at": "2026-12-16T00:23:33Z",
+  "workflow_run": "https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/actions/runs/49682895383",
+  "triggering_commit": "cc1257076fb0a917b3e24ba5f69f89a6d09b30ca"
 }
