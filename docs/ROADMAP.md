@@ -35,7 +35,7 @@
 
 ## Branch inventory — 2026-12-15
 
-The live branch API returned **20 refs**: the required `development` and `master` pair plus **18 additional refs**. There are **9 open PRs** and **8 branches ready for owner deletion**. This is an owner-review inventory; no branch has been deleted.
+The live branch API returned **20 refs**: the required `development` and `master` pair plus **18 additional refs**. There are **10 open PRs**. Additional branches require owner review before retirement; no branch has been deleted.
 
 ### Active work lanes
 
