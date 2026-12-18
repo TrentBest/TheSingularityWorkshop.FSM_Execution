@@ -3,7 +3,7 @@
 
 # FSM_Execution Roadmap and Readiness
 
-> **Latest exact-head runtime proof:** source `fb528ce6700180105d905cfa852c1d62235ec8a1`; [runtime proof #852](https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/actions/runs/49472089819) passed workflow tests, project builds, the separate-process FSM_API probe, deterministic Fox/Sheepdog execution twice, and evidence-artifact upload. This is the latest verified source/docs head at this checkpoint; earlier proof #793 remains historical evidence for its own source SHA. FSM_API remains pinned to `7ddfd3d078d6546fe394020975c4a6bf6a5c80b3`. **Pages artifact:** source `40c7207f037e63cdab78ccb13736b1dcd3344a58`; [Pages validation #91](https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/actions/runs/49471512014) passed site and CiAi contract validation; artifact `16848355204` uploaded and deployment was skipped. This is not a public deployment. The 2026-12-15 live branch census found 19 refs (only `development` and `master` are canonical). Eleven PRs have been closed after incorporation or supersession; eight branches remain ready for owner deletion. Four older lifecycle branches have disappeared from the live inventory. No branch was deleted by this agent.
+> **Latest verified development runtime proof:** source `1ce0f902fa1179c0d07160d89a77b915edf714e4`; [runtime proof #49477060826](https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/actions/runs/49477060826) passed workflow tests, project builds, the separate-process FSM_API probe, deterministic Fox/Sheepdog execution twice, and evidence-artifact upload. **Latest previously verified PR #63 candidate:** source `e56889efe43d337662e512f95dccf6a9eb5e5932` passed [Pages validation #108](https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/actions/runs/49970733009) and [runtime proof #871](https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/actions/runs/49970732732). [Sith Policy #1733](https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/actions/runs/49970724804) failed because the live inventory remains 20 refs: the canonical pair plus 18 additional refs. Pages artifact validation/upload is not a public deployment; the deploy job did not run. The current follow-up candidate `4a5619e135fc488784e851bb7d72a5fbf34e6046` refreshes the visitor-facing V1 evidence contract; fresh exact-head validation is pending. No branch deletion, release, or publication occurred.
 | Area | Development status | Evidence / boundary |
 |---|---|---|
 | Sequential workflow runtime | Implemented | Definition, preflight validation, host handler registry, bounded JSON context, sequential outcomes, in-process coordinator |
@@ -35,7 +35,7 @@
 
 ## Branch inventory — 2026-12-15
 
-The live branch API returned **19 refs**: the required `development` and `master` pair plus **17 additional refs**. There are **9 open PRs** and **8 branches ready for owner deletion**. This is an owner-review inventory; no branch has been deleted.
+The live branch API returned **20 refs**: the required `development` and `master` pair plus **18 additional refs**. There are **10 open PRs**. Additional branches require owner review before retirement; no branch has been deleted.
 
 ### Active work lanes
 
@@ -154,6 +154,6 @@ Readiness is evidence-weighted, not document-weighted. A source file without tes
 <p align="center"><img src="https://raw.githubusercontent.com/TrentBest/FSM_API/master/Documentation/Branding/TheSingularityWorkshop.png" alt="The Singularity Workshop avatar" width="200" /></p>
 
 
-## Branch cleanup checkpoint — 2026-12-15
+## Branch census checkpoint — 2026-12-16
 
-Eight branch refs are ready for owner deletion; see the exact branch-by-branch disposition in the inventory above. Eleven associated PRs were closed after incorporation or supersession, and four lifecycle branches have disappeared from the live inventory. The remaining nine noncanonical refs each have an open PR. Keep the stacked dependency pairs intact until their dependent PRs are reconciled: #56/#50, #44/#40, and #54/#53. Target state remains exactly `development` and `master`.
+The live branch API returned **20 refs**: the required `development` and `master` pair plus **18 additional refs**. There are **10 open pull requests**. These are inventory facts, not deletion recommendations: every noncanonical ref requires owner review before retirement, including branches that may carry useful work or dependencies. No branch was deleted by this agent. Preserve dependency order while reconciling stacked PRs; target topology remains exactly `development` and `master`.

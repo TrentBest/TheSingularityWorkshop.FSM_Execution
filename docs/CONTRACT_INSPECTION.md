@@ -3,9 +3,9 @@
 
 # Execution Contract Inspection Ledger
 
-**Inspection date:** 2026-12-15  
-**Branch:** `development`  
-**Purpose:** Preserve the original contract-discovery notes while tracking the implemented Execution runtime and the remaining cross-repository integration gaps. Historical rows below describe the initial 2026-10-23 inspection and must not be read as the current implementation inventory.
+**Inspection date:** 2026-12-17  
+**Inspected branch:** `development`  
+**Purpose:** Preserve the original contract-discovery notes while tracking the implemented Execution runtime and remaining cross-repository integration gaps. Historical rows below describe the initial 2026-10-23 inspection and must not be read as the current implementation inventory.
 
 
 ## Current implementation and integration boundary (2026-12-15)
@@ -14,7 +14,7 @@ The original discovery ledger above is retained as historical context. The imple
 
 The composed MicroBundle path is still a separate, unimplemented integration. MicroBundleDomain #20 is discovery of ontology/layers/provider capabilities and arbitration; #19 remains the scheduling-intent contract; FSM_COS #48 must preserve declarations through `RuntimeAssembly`; FSM_Execution #23 defines the typed RuntimeAssembly handoff; FSM_Execution #2 then owns composed-work scheduling and orchestration. The current provider-preparation refinement is composition-time preparation, not runtime work-unit dispatch. `RuntimeAssembly` and its publish-time dependency/load plan are not an executable queue or scheduler. Do not build an adapter until the upstream contracts and provenance are demonstrably carried through composition.
 
-The latest exact-head runtime proof is [#793](https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/actions/runs/49232010708) on `897e18128e131b20b9bab5f7158ea58cdc37bffe`; workflow tests, project builds, separate-process FSM_API probe, deterministic Fox/Sheepdog repeatability, and evidence-artifact upload passed. The current Pages artifact validation is [#84](https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/actions/runs/49228645567), built from site source `dff9b046c717c40d09c64f751bb99aca8ed7ce90`; deploy was skipped. The latest Sith Policy run [#49390495296](https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/actions/runs/49390495296) reports 24 refs and `NON-COMPLIANT`. No public Pages deployment, release, or package publication is claimed.
+The latest verified development runtime proof is [run #49477060826](https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/actions/runs/49477060826) on `1ce0f902fa1179c0d07160d89a77b915edf714e4`; workflow tests, project builds, the separate-process FSM_API probe, deterministic Fox/Sheepdog repeatability, and evidence-artifact upload passed. The PR #63 documentation candidate `0540782232d10032356e0d4a8d34bab937714e16` passed exact-head [Pages validation #107](https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/actions/runs/49966607158) and [runtime proof #870](https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/actions/runs/49966606613). [Sith Policy #1732](https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/actions/runs/49966603432) failed because the live branch topology is not the canonical `development`/`master` pair; this remains an owner-governance gate. Pages validation uploaded an artifact only; deployment was not performed. No branch was deleted, and no public deployment, release, or package publication is claimed.
 
 ## Findings from source and project files
 
@@ -43,9 +43,9 @@ The latest exact-head runtime proof is [#793](https://github.com/TrentBest/TheSi
 - The public package version and the default-branch source are separate evidence; validate the exact package API in the consuming prototype.
 - FSM_API documentation contains different descriptions of process-rate values in different places. The prototype should use an explicitly selected stepping path and tests, rather than rely on a comment alone.
 - GitHub Actions is a host/orchestrator boundary; Execution's workflow outcome must be mapped deliberately to process exit status and artifacts.
-- The statement above is historical (2026-10-23), not current status. The current development tree contains the sequential `WorkflowDefinition`/`WorkflowRunner` runtime, FSM_API-backed workflow-run and governed-task lifecycles, durable local JSONL task replay (including lease-free evidence-blocked holds), lease/capability fencing, exact-provenance CI repair decisions, CODE RED receipt verification, and a lease-gated HeadlessAi bridge. Their guarantees and limitations are documented in `README.md`, `docs/DOMAIN.md`, `docs/WORKFLOW_SEMANTICS.md`, `docs/WORK_TASK_LIFECYCLE.md`, and the companion lifecycle documents. Exact-head runtime proof is [#793](https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/actions/runs/49232010708) on `897e18128e131b20b9bab5f7158ea58cdc37bffe`.
+- The statement above is historical (2026-10-23), not current status. The current development tree contains the sequential `WorkflowDefinition`/`WorkflowRunner` runtime, FSM_API-backed workflow-run and governed-task lifecycles, durable local JSONL task replay (including lease-free evidence-blocked holds), lease/capability fencing, exact-provenance CI repair decisions, CODE RED receipt verification, and a lease-gated HeadlessAi bridge. Their guarantees and limitations are documented in `README.md`, `docs/DOMAIN.md`, `docs/WORKFLOW_SEMANTICS.md`, `docs/WORK_TASK_LIFECYCLE.md`, and the companion lifecycle documents. Exact-head runtime proof is [run #49477060826](https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/actions/runs/49477060826) on `1ce0f902fa1179c0d07160d89a77b915edf714e4`.
 
-## Decisions still open
+## Historical discovery questions (2026-10-23; superseded by the implementation inventory above)
 
 1. What is the smallest useful workflow contract, and how is it represented without confusing it with the FSM_COS RuntimeManifest?
 2. Does the first proof need only an in-process typed contract, or a persisted manifest from day one?
@@ -56,9 +56,9 @@ The latest exact-head runtime proof is [#793](https://github.com/TrentBest/TheSi
 7. Which source-rendering strategy creates readable excerpt images without making an optional article feature a required dependency?
 8. Which external publishing destination, if any, should be supported? No provider is selected.
 
-## Next evidence-producing action
+## Current next evidence-producing action
 
-Build a small isolated prototype against the actual FSM_API package and tests. Compare a typed in-process workflow definition with a persisted-manifest path before committing to a public schema. Verify state stepping, context invalidation, failure capture, registry cleanup, repeat runs, and terminal-result mapping. Keep FSM_COS out of the prototype unless a test demonstrates a real composition requirement.
+The initial FSM_API workflow prototype has been superseded by the implemented and tested sequential workflow runtime, FSM_API-backed workflow/task lifecycles, and durable local task replay. The next integration proof is not another parallel workflow prototype: it is the selective CiAi V1 evidence-consumer path tracked in issue #52. That work must pin the producer contract, compare the complete required-check identity/observation set with host-registered expectations, independently re-evaluate workflow trust from retrieved bytes, and directly test the acceptance service through the FSM_API-backed task transition—including retry/conflict and crash/restart boundaries. The isolated PR #50 implementation is not yet a safe port base; preserve its useful design while reconciling against current `development`.
 
 ---
 
