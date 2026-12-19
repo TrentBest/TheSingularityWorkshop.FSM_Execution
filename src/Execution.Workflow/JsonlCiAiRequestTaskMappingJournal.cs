@@ -163,6 +163,8 @@ public sealed class JsonlCiAiRequestTaskMappingJournal
                 throw new KeyNotFoundException($"Unknown CI request '{requestId}'.");
             if (current.Cancelled || now == default || now > current.Mapping.ExpiresAt || now < current.Mapping.CreatedAt)
                 throw new InvalidOperationException("Dispatch intent is cancelled, expired, or outside its validity window.");
+            if (binding.BoundAt > now)
+                throw new InvalidOperationException("A run binding cannot be accepted before its independently observed timestamp.");
             binding.ValidateAgainst(current.Mapping);
             if (current.RunBinding is not null)
                 return current.RunBinding == binding
