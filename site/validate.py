@@ -50,8 +50,9 @@ assert "documented Execution–CiAi contract, not a live integration" in page
 assert "No live dispatch" in page
 assert "A composed assembly is not an executable-work contract." in page
 assert "typed work adapter pending" in page
-assert "ciai.workflow-evidence" in page
-assert "ciai.workflow-evidence.v2" not in page
+assert "ciai.workflow-evidence.v1" in page
+assert "contractVersion: 1" in page
+assert "ciai.test-results.v1" in page
 assert "data-execution-approval-host=\"enabled\"" in page
 assert "No approval API is contacted." in page
 assert 'document.documentElement.dataset.executionApprovalHost==="enabled"' in page
