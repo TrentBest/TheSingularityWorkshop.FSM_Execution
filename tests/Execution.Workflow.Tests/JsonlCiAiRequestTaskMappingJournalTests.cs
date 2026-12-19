@@ -108,6 +108,27 @@ public sealed class JsonlCiAiRequestTaskMappingJournalTests
     }
 
     [Fact]
+    public void JournalRejectsFutureDatedRunBindingEvenWhenCalledDirectly()
+    {
+        var path = Path.Combine(Path.GetTempPath(), $"execution-request-map-future-{Guid.NewGuid():N}.jsonl");
+        try
+        {
+            var journal = new JsonlCiAiRequestTaskMappingJournal(path);
+            journal.CreateDispatchIntent(Mapping());
+
+            Assert.Throws<InvalidOperationException>(() =>
+                journal.BindRun("request-1",
+                    Binding() with { BoundAt = Created.AddMinutes(3) },
+                    Created.AddMinutes(2)));
+
+            Assert.Null(journal.Get("request-1").RunBinding);
+            Assert.Throws<InvalidOperationException>(() =>
+                journal.GetActionable("request-1", Created.AddMinutes(2)));
+        }
+        finally { if (File.Exists(path)) File.Delete(path); }
+    }
+
+    [Fact]
     public void JournalRejectsTornFinalRecord()
     {
         var path = Path.Combine(Path.GetTempPath(), $"execution-request-map-torn-{Guid.NewGuid():N}.jsonl");
