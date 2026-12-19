@@ -44,7 +44,7 @@ The fixed-stage workbench is an interactive technical instrument, not a conventi
 - CiAi exact-run contracts and local ledgers do not prove a live authenticated callback, artifact pull, or dispatch.
 - HeadlessAi adapter builds/tests do not prove a real provider call.
 - The approval UI is inert/disconnected on public static Pages. Its refresh control is disabled and no approval API request is made unless a trusted host explicitly opts in with `data-execution-approval-host="enabled"` and supplies its authenticated same-origin session.
-- The intended canonical pre-release workflow evidence identity is `ciai.workflow-evidence`; producer consolidation is still in progress under CiAi issue #128 / PR #123. `ciai.test-results.v1` remains a separate diagnostic-only contract. Do not label the intended canonical packet as `ciai.workflow-evidence.v2` or claim the unnumbered producer is already the merged development baseline.
+- CiAi `development` defines the current workflow-evidence contract as `contractVersion: 1` plus `schema: ciai.workflow-evidence.v1`; its separate diagnostic report remains `ciai.test-results.v1`. The producer contract is source-backed, but the consumer is not yet integrated into FSM_Execution `development`. Required-check identities and observations must be compared with the host-registered set, and workflow trust must be re-evaluated from independently retrieved bytes; serialized trust flags are never authoritative.
 - Repository status and provenance must come from the build artifact's exact source/run metadata, not hard-coded marketing claims.
 
 ### Current upstream capability refinement (2026-12-10)
