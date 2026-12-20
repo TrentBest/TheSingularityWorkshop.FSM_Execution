@@ -6,6 +6,12 @@
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
   </PropertyGroup>
   <ItemGroup>
-    <ProjectReference Include="../../fsm-api/FSM_API/FSM_API.csproj" />
+    <!-- CI nests the FSM_API checkout under fsm-api; local Workshop source trees keep it as a sibling repository. -->
+    <ProjectReference
+      Include="../../fsm-api/FSM_API/FSM_API.csproj"
+      Condition="Exists('../../fsm-api/FSM_API/FSM_API.csproj')" />
+    <ProjectReference
+      Include="../../../FSM_API/FSM_API/FSM_API.csproj"
+      Condition="!Exists('../../fsm-api/FSM_API/FSM_API.csproj') and Exists('../../../FSM_API/FSM_API/FSM_API.csproj')" />
   </ItemGroup>
 </Project>
