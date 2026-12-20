@@ -89,7 +89,7 @@ public sealed class JsonlCiAiRequestTaskMappingJournalTests
             Assert.Equal(original, journal.Get("request-1").RunBinding);
             var reopened = new JsonlCiAiRequestTaskMappingJournal(path);
             Assert.Equal(original, reopened.Get("request-1").RunBinding);
-            Assert.Single(File.ReadAllLines(path));
+            Assert.Equal(2, File.ReadAllLines(path).Length);
         }
         finally { if (File.Exists(path)) File.Delete(path); }
     }
