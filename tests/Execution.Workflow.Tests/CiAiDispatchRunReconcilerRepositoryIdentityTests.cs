@@ -27,8 +27,16 @@ public sealed class CiAiDispatchRunReconcilerRepositoryIdentityTests
                 12345, 1, mapping.Repository, mapping.WorkflowPath, mapping.TrustedWorkflowRef,
                 mapping.TrustedWorkflowSha, mapping.CandidateRef, mapping.CandidateSha,
                 "workflow_dispatch", created.AddMinutes(1));
-            var marker = new CiAiDispatchRunMarker(
-                mapping.RequestId, mapping.OperationId, mapping.IdempotencyKey, 12345, 1);
+            var marker = CiAiDispatchRunMarker.Parse(System.Text.Encoding.UTF8.GetBytes(
+                System.Text.Json.JsonSerializer.Serialize(new
+                {
+                    contract = CiAiDispatchRunMarker.Contract,
+                    requestId = mapping.RequestId,
+                    operationId = mapping.OperationId,
+                    idempotencyKey = mapping.IdempotencyKey,
+                    runId = 12345,
+                    runAttempt = 1
+                })));
             var variant = binding with
             {
                 Repository = "trentbest/thesingularityworkshop.execution",
