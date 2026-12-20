@@ -62,6 +62,38 @@ public sealed class JsonlCiAiRequestTaskMappingJournalTests
         finally { if (File.Exists(path)) File.Delete(path); }
     }
 
+    [Fact]
+    public void RepeatedExactRunObservationWithLaterTimestampAndIdentityCasingIsDuplicate()
+    {
+        var path = Path.Combine(Path.GetTempPath(), $"execution-request-map-repeat-{Guid.NewGuid():N}.jsonl");
+        try
+        {
+            var journal = new JsonlCiAiRequestTaskMappingJournal(path);
+            journal.CreateDispatchIntent(Mapping());
+            var original = Binding();
+            Assert.Equal(CiAiRequestMappingAppendOutcome.Appended,
+                journal.BindRun("request-1", original, Created.AddMinutes(1)));
+
+            var repeated = original with
+            {
+                Repository = "trentbest/thesingularityworkshop.execution",
+                WorkflowSha = original.WorkflowSha.ToUpperInvariant(),
+                CandidateSha = original.CandidateSha.ToUpperInvariant(),
+                BoundAt = Created.AddMinutes(2)
+            };
+            Assert.Equal(CiAiRequestMappingAppendOutcome.Duplicate,
+                journal.BindRun("request-1", repeated, Created.AddMinutes(3)));
+
+            // A later observation is a duplicate, not a conflicting run; the original
+            // durable binding remains authoritative and is not rewritten.
+            Assert.Equal(original, journal.Get("request-1").RunBinding);
+            var reopened = new JsonlCiAiRequestTaskMappingJournal(path);
+            Assert.Equal(original, reopened.Get("request-1").RunBinding);
+            Assert.Single(File.ReadAllLines(path));
+        }
+        finally { if (File.Exists(path)) File.Delete(path); }
+    }
+
     [Theory]
     [InlineData("refs/heads/development")]
     [InlineData("refs/heads/master")]
