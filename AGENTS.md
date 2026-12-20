@@ -14,7 +14,7 @@ The permanent branch model is exactly:
 
 Do not create or retain feature, work, adp, or other permanent branches. Work against `development`; keep dependencies pointed at their `development` source until release sequencing is explicitly authorized. The owner performs branch deletion and any canonical-branch replacement. Never delete or rewrite a branch on the owner's behalf. Before recommending retirement, compare its commits and file changes with `development`, inspect source/tests/docs/CI, preserve unique useful work, and report the exact disposition.
 
-A green CI run is not merge or release authorization. Do not merge, tag, deploy Pages, publish a NuGet package, or replace `master` unless the owner explicitly authorizes that exact action. Pages workflows build and validate by default; publication must remain behind an explicit manual approval gate. Keep package-publishing jobs gated or skipped by default.
+A green CI run is not merge, tag, NuGet release, or canonical-branch authorization. The owner has explicitly authorized automatic GitHub Pages publication for qualifying pushes to `development` in this repository: the Pages build and CiAi contract checks must pass before the pinned deploy workflow runs. Pull requests remain build/validation only; they never publish. Do not deploy from another branch or repository, change the publication destination, or weaken the validation gates without fresh owner authorization. Keep package-publishing jobs gated or skipped by default.
 
 ## Execution owns execution lifecycle
 
