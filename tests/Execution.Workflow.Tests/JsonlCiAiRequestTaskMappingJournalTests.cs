@@ -45,6 +45,25 @@ public sealed class JsonlCiAiRequestTaskMappingJournalTests
     }
 
     [Fact]
+    public void CallbackCannotBecomeActionableBeforeObservedRunBindingTime()
+    {
+        var path = Path.Combine(Path.GetTempPath(), $"execution-request-map-observed-at-{Guid.NewGuid():N}.jsonl");
+        try
+        {
+            var journal = new JsonlCiAiRequestTaskMappingJournal(path);
+            journal.CreateDispatchIntent(Mapping());
+            journal.BindRun("request-1", Binding(), Created.AddMinutes(1));
+
+            // The request is durably bound, but the caller's clock has not reached
+            // the independently observed run timestamp yet.
+            Assert.Throws<InvalidOperationException>(() =>
+                journal.GetActionable("request-1", Created.AddSeconds(30)));
+            Assert.Equal(12345, journal.GetActionable("request-1", Created.AddMinutes(1)).RunBinding!.RunId);
+        }
+        finally { if (File.Exists(path)) File.Delete(path); }
+    }
+
+    [Fact]
     public void ExactBindingIsIdempotentButDifferentBindingCannotReplaceIt()
     {
         var path = Path.Combine(Path.GetTempPath(), $"execution-request-map-{Guid.NewGuid():N}.jsonl");
