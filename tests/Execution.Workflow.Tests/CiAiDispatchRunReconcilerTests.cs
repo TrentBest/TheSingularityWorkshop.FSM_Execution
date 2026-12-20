@@ -130,6 +130,59 @@ public sealed class CiAiDispatchRunReconcilerTests
     }
 
     [Fact]
+    public void RepeatedObservationOfSameRunWithDifferentObservationTimesIsNotAmbiguous()
+    {
+        var path = Path.Combine(Path.GetTempPath(), $"execution-reconcile-repeat-{Guid.NewGuid():N}.jsonl");
+        try
+        {
+            var journal = new JsonlCiAiRequestTaskMappingJournal(path);
+            journal.CreateDispatchIntent(Mapping());
+            var firstObserved = Binding() with { BoundAt = Created.AddMinutes(1) };
+            var observedAgain = firstObserved with { BoundAt = Created.AddMinutes(1.5) };
+
+            var result = CiAiDispatchRunReconciler.Reconcile(
+                journal, "request-1",
+                new[]
+                {
+                    new CiAiDispatchRunObservation(firstObserved, Marker()),
+                    new CiAiDispatchRunObservation(observedAgain, Marker())
+                },
+                Created.AddMinutes(2));
+
+            Assert.Equal(CiAiDispatchReconciliationOutcome.Bound, result.Outcome);
+            Assert.Equal(firstObserved.BoundAt, result.Binding!.BoundAt);
+            Assert.Equal(firstObserved, journal.Get("request-1").RunBinding);
+        }
+        finally { if (File.Exists(path)) File.Delete(path); }
+    }
+
+    [Fact]
+    public void SameRunWithConflictingProvenanceRemainsAmbiguous()
+    {
+        var path = Path.Combine(Path.GetTempPath(), $"execution-reconcile-conflict-{Guid.NewGuid():N}.jsonl");
+        try
+        {
+            var journal = new JsonlCiAiRequestTaskMappingJournal(path);
+            journal.CreateDispatchIntent(Mapping());
+            var original = Binding();
+            var conflicting = original with { WorkflowSha = new string('c', 40) };
+
+            var result = CiAiDispatchRunReconciler.Reconcile(
+                journal, "request-1",
+                new[]
+                {
+                    new CiAiDispatchRunObservation(original, Marker()),
+                    new CiAiDispatchRunObservation(conflicting, Marker())
+                },
+                Created.AddMinutes(2));
+
+            Assert.Equal(CiAiDispatchReconciliationOutcome.Ambiguous, result.Outcome);
+            Assert.Null(journal.Get("request-1").RunBinding);
+        }
+        finally { if (File.Exists(path)) File.Delete(path); }
+    }
+
+    [Fact]
     public void ExactReconciliationRetryIsIdempotent()
     {
         var path = Path.Combine(Path.GetTempPath(), $"execution-reconcile-{Guid.NewGuid():N}.jsonl");
