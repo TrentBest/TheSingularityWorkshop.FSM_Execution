@@ -3,7 +3,7 @@
 
 # FSM_Execution Roadmap and Readiness
 
-> **Latest exact-head runtime proof:** source `fb528ce6700180105d905cfa852c1d62235ec8a1`; [runtime proof #852](https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/actions/runs/49472089819) passed workflow tests, project builds, the separate-process FSM_API probe, deterministic Fox/Sheepdog execution twice, and evidence-artifact upload. This is the latest verified source/docs head at this checkpoint; earlier proof #793 remains historical evidence for its own source SHA. FSM_API remains pinned to `7ddfd3d078d6546fe394020975c4a6bf6a5c80b3`. **Pages artifact:** source `40c7207f037e63cdab78ccb13736b1dcd3344a58`; [Pages validation #91](https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/actions/runs/49471512014) passed site and CiAi contract validation; artifact `16848355204` uploaded and deployment was skipped. This is not a public deployment. The 2026-12-15 live branch census found 19 refs (only `development` and `master` are canonical). Eleven PRs have been closed after incorporation or supersession; eight branches remain ready for owner deletion. Four older lifecycle branches have disappeared from the live inventory. No branch was deleted by this agent.
+> **Latest completed runtime proof:** source `0065f4dcebefc61479cd38569ea9542bc13b17a3`; [runtime proof #888](https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/actions/runs/50571260570) passed workflow tests, all project builds, the separate-process FSM_API probe, repeated Fox/Sheepdog execution, and evidence-artifact publication. This is a local/runtime proof, not live provider dispatch or canonical CiAi V1 packet acceptance. **Pages publication:** [run #117](https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/actions/runs/50571220430) passed exact-source workbench validation and pinned CiAi repository/progress contract checks, then successfully deployed the artifact built from `f96b0d094d251de822413fda8f028b49e320c07a` to [the public Execution Workbench](https://trentbest.github.io/TheSingularityWorkshop.FSM_Execution/). The current `development` head is two README-only commits ahead of that deployed site source; no site asset changed after the deployed source. FSM_API remains pinned in the runtime workflow. The latest Sith Policy evaluation [#1757](https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/actions/runs/50571260604) found 20 refs: canonical `development` + `master` and 18 additional refs. No branch was deleted; retirement remains owner-controlled.
 | Area | Development status | Evidence / boundary |
 |---|---|---|
 | Sequential workflow runtime | Implemented | Definition, preflight validation, host handler registry, bounded JSON context, sequential outcomes, in-process coordinator |
@@ -16,9 +16,10 @@
 | CODE RED recovery | Implemented as local trust boundary | Signed host-issued receipt bound to incident and task-event sequence; human authentication/receipt issuance remain host-owned |
 | FSM_API task lifecycle | Implemented and tested | `FsmApiWorkTaskLifecycle` owns operational task state; JSONL event replay reconstructs handles; signed CODE RED receipts are re-verified against current host trust |
 | CiAi dispatch intent/reconciliation | Implemented as contracts and local ledgers | Persist-before-dispatch intent, exact run marker and independent run observation; live GitHub adapter not proven |
+| CiAi V1 packet consumer dependency boundary | Waiting on producer-side contract packaging/design | [CiAi issue #139](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/issues/139) requests a reproducible pinned consumer boundary for `contractVersion: 1` / `ciai.workflow-evidence.v1`; Execution will not copy the parser or guess a project reference |
 | CiAi artifact callback | Contract plus partial local receipt/mapping support | Authenticated HTTPS receiver, immutable artifact pull, full producer delivery/receipt vertical still outstanding |
 | HeadlessAi turn bridge | Implemented and tested with adapter contract | Lease/provenance checks and durable indeterminate-call suppression; real provider invocation unverified |
-| Pages workbench | Current dual-lifecycle source and two interactive labs validated | [Pages validation #91](https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/actions/runs/49471512014) passed navigation/fixed-stage/JavaScript validation, exact-source provenance, and CiAi repository/progress/AgentOnboarding checks; artifact uploaded, deploy skipped. Current Runtime Handoff copy also records consumer-scoped provider preparation without claiming runtime dispatch. |
+| Pages workbench | Automatically published from qualifying `development` pushes after both gates pass | [Pages run #117](https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/actions/runs/50571220430) passed workbench validation and pinned CiAi repository/progress contracts, then deployed the exact-source artifact from `f96b0d0`; [public Workbench](https://trentbest.github.io/TheSingularityWorkshop.FSM_Execution/). Browser acceptance and deeper keyboard/reduced-motion/responsive review remain outstanding. |
 | Source-derived UML | Partial/manual | Selected diagrams exist; new FSM_API lifecycle companion/view added; full type coverage and stale-view detection remain |
 | Cross-host integration | Partial | Host contracts exist; full AnyApp/WebPage/ServerApp integration proof remains |
 | Hermit creative-production lifecycle | Integration not yet demonstrated | [FSM_Execution #62](https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/issues/62) tracks a source-backed audit of Hermit/AnyApp creator contracts against the existing workflow/task lifecycle; no Execution-backed Hermit run is claimed |
@@ -33,9 +34,9 @@
 - [ ] Owner performs the approved branch cleanup after the exact deletion list is reviewed.
 - [ ] Re-run Sith Policy and verify only `development` and `master` remain.
 
-## Branch inventory — 2026-12-15
+## Branch inventory — 2026-12-19
 
-The live branch API returned **19 refs**: the required `development` and `master` pair plus **17 additional refs**. There are **9 open PRs** and **8 branches ready for owner deletion**. This is an owner-review inventory; no branch has been deleted.
+The exact-head Sith Policy evaluation [#1757](https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/actions/runs/50571260604) checked out `development` at `0065f4dcebefc61479cd38569ea9542bc13b17a3` and enumerated **20 refs**: the required `development` and `master` pair plus **18 additional refs**. The 18 are nine existing active PR/dependency lanes, the new PR #63 provenance-refresh branch, and eight no-open-PR cleanup candidates listed below. This is an owner-review inventory, not authorization to delete; no branch has been deleted.
 
 ### Active work lanes
 
@@ -50,6 +51,7 @@ The live branch API returned **19 refs**: the required `development` and `master
 | `feature/foundry-agent-onboarding-host-integration` | PR #40; base of PR #44 |
 | `feature/foundry-ciai-report-consumer` | PR #15 |
 | `feature/foundry-host-repository-operation-gate` | PR #26 |
+| `work/refresh-execution-proof-provenance` | PR #63; draft documentation/provenance candidate, not merged |
 
 ### Ready for owner deletion
 
@@ -66,7 +68,7 @@ The live branch API returned **19 refs**: the required `development` and `master
 
 Four earlier lifecycle branches have now disappeared from the live branch list: `feature/foundry-fsm-api-runtime-integration`, `feature/foundry-codered-fsm-api-lifecycle`, `feature/foundry-capability-lifecycle-fence`, and `fix/capability-lifecycle-sequence-fence`. I did not delete them.
 
-The [Sith Policy workflow](https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/actions/workflows/sith-policy.yml) remains non-compliant while the current branch API count is 19, not the required two. Preserve the remaining stacked dependencies: PR #56 on #50, PR #44 on #40, and PR #54 on #53. Reconcile or close each dependent PR before retiring its base.
+The [Sith Policy workflow](https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/actions/workflows/sith-policy.yml) remains non-compliant: run [#1757](https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/actions/runs/50571260604) found 20 refs, not the required two. Preserve the stacked dependencies: PR #56 on #50, PR #44 on #40, and PR #54 on #53. PR #63 is also an open draft candidate. Reconcile or close each dependent PR before the owner retires its base; no deletion has been performed.
 ### M1 — Explicit workflow execution
 - [x] Versioned data-only workflow definition and full preflight validation.
 - [x] Host-owned handler registry and sequential runner.
@@ -122,14 +124,15 @@ The [Sith Policy workflow](https://github.com/TrentBest/TheSingularityWorkshop.F
 - [x] Updated dual-lifecycle Control Deck with workflow-run and governed-task simulators, current consumer-scoped provider-boundary explanation, exact provenance, and CiAi contracts passed exact-head validation in [run #84](https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/actions/runs/49471512014); deployment was skipped.
 - [ ] Validate visitor journey in a real browser, including keyboard, reduced-motion, responsive, and accessible navigation.
 - [ ] Coordinate canonical roster entry and Workshop entry/exit handoff with StoryBuilder.
-- [ ] Obtain explicit deployment authorization and inspect the live destination after successful deployment.
+- [x] Obtain explicit owner authorization for automatic publication from qualifying `development` pushes; first gated deployment succeeded in Pages run #117.
+- [ ] Inspect the live destination in a real browser, including keyboard, reduced-motion, responsive, and accessible navigation.
 
 ### M6 — Release and publication readiness
 - [ ] Complete required domain, host, consumer, security, and documentation gates.
 - [ ] Pass Sith Policy with only the canonical branch pair.
 - [ ] Reconcile open draft PRs and integration dependencies; do not merge stacked PRs out of order.
 - [ ] Run package/API/consumer verification against the intended development candidate.
-- [ ] Obtain explicit owner approval before NuGet publication, release, Pages deployment, or merge to the published branch.
+- [ ] Obtain explicit owner approval before NuGet publication, release, or merge to the published branch. Pages publication is separately authorized only for qualifying `development` pushes after its validation gates pass.
 
 ## Hermit creative-production lifecycle integration
 
@@ -154,6 +157,6 @@ Readiness is evidence-weighted, not document-weighted. A source file without tes
 <p align="center"><img src="https://raw.githubusercontent.com/TrentBest/FSM_API/master/Documentation/Branding/TheSingularityWorkshop.png" alt="The Singularity Workshop avatar" width="200" /></p>
 
 
-## Branch cleanup checkpoint — 2026-12-15
+## Branch cleanup checkpoint — 2026-12-19
 
-Eight branch refs are ready for owner deletion; see the exact branch-by-branch disposition in the inventory above. Eleven associated PRs were closed after incorporation or supersession, and four lifecycle branches have disappeared from the live inventory. The remaining nine noncanonical refs each have an open PR. Keep the stacked dependency pairs intact until their dependent PRs are reconciled: #56/#50, #44/#40, and #54/#53. Target state remains exactly `development` and `master`.
+The latest Sith Policy run confirms 20 refs total: the canonical `development` / `master` pair plus 18 extras. The active PR branches are tracked above, including PR #63; eight additional refs remain no-open-PR cleanup candidates. Their disposition must be reconciled against all donor commits and dependent PRs before the owner deletes anything. Keep stacked dependencies intact until dependents are reconciled: #56/#50, #44/#40, and #54/#53. Target state remains exactly `development` and `master`; no branch was deleted by this agent.
