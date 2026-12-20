@@ -78,7 +78,15 @@ public static class CiAiDispatchRunReconciler
         var unique = matches
             .GroupBy(binding => (binding.Repository.ToUpperInvariant(), binding.RunId, binding.RunAttempt))
             .Select(group => group
-                .GroupBy(binding => binding with { BoundAt = default })
+                .GroupBy(binding => binding with
+                {
+                    BoundAt = default,
+                    // GitHub repository identity and full commit SHAs are case-insensitive.
+                    // Normalize those fields before comparing repeated observations.
+                    Repository = binding.Repository.ToUpperInvariant(),
+                    WorkflowSha = binding.WorkflowSha.ToUpperInvariant(),
+                    CandidateSha = binding.CandidateSha.ToUpperInvariant()
+                })
                 .Select(variant => variant.OrderBy(binding => binding.BoundAt).First())
                 .ToArray())
             .ToArray();
