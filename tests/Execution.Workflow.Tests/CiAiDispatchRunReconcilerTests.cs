@@ -157,27 +157,27 @@ public sealed class CiAiDispatchRunReconcilerTests
     }
 
     [Fact]
-    public void SameRunWithConflictingProvenanceRemainsAmbiguous()
+    public void MismatchedProvenanceForSameRunIsIgnoredBesideExactObservation()
     {
         var path = Path.Combine(Path.GetTempPath(), $"execution-reconcile-conflict-{Guid.NewGuid():N}.jsonl");
         try
         {
             var journal = new JsonlCiAiRequestTaskMappingJournal(path);
             journal.CreateDispatchIntent(Mapping());
-            var original = Binding();
-            var conflicting = original with { WorkflowSha = new string('c', 40) };
+            var exact = Binding();
+            var mismatched = exact with { WorkflowSha = new string('c', 40) };
 
             var result = CiAiDispatchRunReconciler.Reconcile(
                 journal, "request-1",
                 new[]
                 {
-                    new CiAiDispatchRunObservation(original, Marker()),
-                    new CiAiDispatchRunObservation(conflicting, Marker())
+                    new CiAiDispatchRunObservation(exact, Marker()),
+                    new CiAiDispatchRunObservation(mismatched, Marker())
                 },
                 Created.AddMinutes(2));
 
-            Assert.Equal(CiAiDispatchReconciliationOutcome.Ambiguous, result.Outcome);
-            Assert.Null(journal.Get("request-1").RunBinding);
+            Assert.Equal(CiAiDispatchReconciliationOutcome.Bound, result.Outcome);
+            Assert.Equal(exact, journal.Get("request-1").RunBinding);
         }
         finally { if (File.Exists(path)) File.Delete(path); }
     }
