@@ -192,8 +192,9 @@ public sealed class JsonlCiAiRequestTaskMappingJournal
     {
         var snapshot = Get(requestId);
         if (snapshot.Cancelled || snapshot.RunBinding is null ||
-            now == default || now < snapshot.Mapping.CreatedAt || now > snapshot.Mapping.ExpiresAt)
-            throw new InvalidOperationException("CI request is not bound to an active exact run.");
+            now == default || now < snapshot.Mapping.CreatedAt || now > snapshot.Mapping.ExpiresAt ||
+            snapshot.RunBinding.BoundAt > now)
+            throw new InvalidOperationException("CI request is not bound to an active exact run at the supplied observation time.");
         return snapshot;
     }
 
