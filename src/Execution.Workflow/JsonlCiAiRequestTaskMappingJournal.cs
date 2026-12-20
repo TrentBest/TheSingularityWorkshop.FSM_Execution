@@ -167,7 +167,7 @@ public sealed class JsonlCiAiRequestTaskMappingJournal
                 throw new InvalidOperationException("A run binding cannot be accepted before its independently observed timestamp.");
             binding.ValidateAgainst(current.Mapping);
             if (current.RunBinding is not null)
-                return current.RunBinding == binding
+                return SameRunIdentityAndProvenance(current.RunBinding, binding)
                     ? CiAiRequestMappingAppendOutcome.Duplicate
                     : CiAiRequestMappingAppendOutcome.Conflict;
             if (_latest.Values.Any(item => item.RunBinding is { } other &&
@@ -202,6 +202,19 @@ public sealed class JsonlCiAiRequestTaskMappingJournal
         lock (_gate)
             return Array.AsReadOnly(_latest.Values.OrderBy(item => item.Mapping.RequestId, StringComparer.Ordinal).ToArray());
     }
+
+    private static bool SameRunIdentityAndProvenance(
+        CiAiDispatchRunBinding left,
+        CiAiDispatchRunBinding right) =>
+        left.RunId == right.RunId &&
+        left.RunAttempt == right.RunAttempt &&
+        string.Equals(left.Repository, right.Repository, StringComparison.OrdinalIgnoreCase) &&
+        left.WorkflowPath == right.WorkflowPath &&
+        left.WorkflowRef == right.WorkflowRef &&
+        string.Equals(left.WorkflowSha, right.WorkflowSha, StringComparison.OrdinalIgnoreCase) &&
+        left.CandidateRef == right.CandidateRef &&
+        string.Equals(left.CandidateSha, right.CandidateSha, StringComparison.OrdinalIgnoreCase) &&
+        left.Event == right.Event;
 
     private void Append(CiAiRequestTaskMappingSnapshot snapshot)
     {
