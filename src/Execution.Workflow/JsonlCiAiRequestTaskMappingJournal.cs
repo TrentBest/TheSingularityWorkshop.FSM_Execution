@@ -251,7 +251,8 @@ public sealed class JsonlCiAiRequestTaskMappingJournal
                     (item.Mapping.OperationId == snapshot.Mapping.OperationId ||
                      item.Mapping.IdempotencyKey == snapshot.Mapping.IdempotencyKey ||
                      (snapshot.RunBinding is not null && item.RunBinding is { } run &&
-                      run.Repository == snapshot.RunBinding.Repository && run.RunId == snapshot.RunBinding.RunId &&
+                      string.Equals(run.Repository, snapshot.RunBinding.Repository, StringComparison.OrdinalIgnoreCase) &&
+                      run.RunId == snapshot.RunBinding.RunId &&
                       run.RunAttempt == snapshot.RunBinding.RunAttempt))))
                     throw new InvalidDataException("Request mapping identity or CI run was reused.");
                 _latest[snapshot.Mapping.RequestId] = snapshot;
