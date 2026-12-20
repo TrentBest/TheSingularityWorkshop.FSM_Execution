@@ -129,6 +129,46 @@ public sealed class JsonlCiAiRequestTaskMappingJournalTests
     }
 
     [Fact]
+    public void ReplayRejectsRunReuseAcrossRepositoryCasingVariants()
+    {
+        var firstPath = Path.Combine(Path.GetTempPath(), $"execution-request-map-first-{Guid.NewGuid():N}.jsonl");
+        var secondPath = Path.Combine(Path.GetTempPath(), $"execution-request-map-second-{Guid.NewGuid():N}.jsonl");
+        var combinedPath = Path.Combine(Path.GetTempPath(), $"execution-request-map-combined-{Guid.NewGuid():N}.jsonl");
+        try
+        {
+            var first = new JsonlCiAiRequestTaskMappingJournal(firstPath);
+            first.CreateDispatchIntent(Mapping());
+            first.BindRun("request-1", Binding(), Created.AddMinutes(1));
+
+            var secondMapping = Mapping("request-2") with
+            {
+                OperationId = "operation-2",
+                IdempotencyKey = "idempotency-2",
+                Repository = "trentbest/TheSingularityWorkshop.Execution"
+            };
+            var secondBinding = Binding() with
+            {
+                Repository = secondMapping.Repository,
+                BoundAt = Created.AddMinutes(1)
+            };
+            var second = new JsonlCiAiRequestTaskMappingJournal(secondPath);
+            second.CreateDispatchIntent(secondMapping);
+            second.BindRun("request-2", secondBinding, Created.AddMinutes(1));
+
+            File.WriteAllText(combinedPath,
+                File.ReadAllText(firstPath) + File.ReadAllText(secondPath));
+
+            Assert.Throws<InvalidDataException>(() =>
+                new JsonlCiAiRequestTaskMappingJournal(combinedPath));
+        }
+        finally
+        {
+            foreach (var path in new[] { firstPath, secondPath, combinedPath })
+                if (File.Exists(path)) File.Delete(path);
+        }
+    }
+
+    [Fact]
     public void JournalRejectsTornFinalRecord()
     {
         var path = Path.Combine(Path.GetTempPath(), $"execution-request-map-torn-{Guid.NewGuid():N}.jsonl");
