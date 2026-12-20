@@ -72,9 +72,15 @@ public static class CiAiDispatchRunReconciler
             matches.Add(observation.Binding);
         }
 
+        // BoundAt is the host's local observation time, not part of GitHub run identity.
+        // Coalesce repeated observations only when every run/provenance field agrees;
+        // preserve the earliest valid observation timestamp deterministically.
         var unique = matches
             .GroupBy(binding => (binding.Repository.ToUpperInvariant(), binding.RunId, binding.RunAttempt))
-            .Select(group => group.Distinct().ToArray())
+            .Select(group => group
+                .GroupBy(binding => binding with { BoundAt = default })
+                .Select(variant => variant.OrderBy(binding => binding.BoundAt).First())
+                .ToArray())
             .ToArray();
 
         if (unique.Length == 0)
