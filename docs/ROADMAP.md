@@ -95,7 +95,7 @@ The [Sith Policy workflow](https://github.com/TrentBest/TheSingularityWorkshop.F
 ### M3 — CiAi evidence and HeadlessAi execution
 - [x] Persist dispatch intent before the network boundary.
 - [x] Bind trusted workflow identity and candidate identity separately.
-- [x] Parse and reconcile exact-run request markers against independent run/attempt observations.
+- [x] Parse and reconcile exact-run request markers against independent run/attempt observations; repeated observations coalesce only when immutable provenance agrees, retaining the earliest valid local observation time, while same-run provenance conflicts remain ambiguous.
 - [x] Lease-gated HeadlessAi invocation and durable at-most-once/indeterminate-call journal.
 - [x] Source-pinned HeadlessAi host adapter and manual console composition root build.
 - [ ] Complete authenticated artifact-ready ingress and immutable artifact retrieval.
