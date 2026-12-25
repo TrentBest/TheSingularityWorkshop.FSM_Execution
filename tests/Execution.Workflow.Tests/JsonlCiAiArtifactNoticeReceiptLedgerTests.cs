@@ -126,6 +126,33 @@ public sealed class JsonlCiAiArtifactNoticeReceiptLedgerTests
     }
 
     [Fact]
+    public void RejectsDuplicateReceiptEnvelopePropertiesDuringReplay()
+    {
+        var path = Path.Combine(Path.GetTempPath(), $"execution-ciai-receipts-{Guid.NewGuid():N}.jsonl");
+        try
+        {
+            var ledger = new JsonlCiAiArtifactNoticeReceiptLedger(path);
+            ledger.Accept(Notice(), DateTimeOffset.UtcNow);
+
+            var line = File.ReadAllText(path).TrimEnd('\r', '\n');
+            // The web serializer is case-insensitive, so casing aliases must not
+            // be allowed to overwrite one another during durable receipt replay.
+            var duplicate = line.Replace(
+                "\"schemaVersion\":1,",
+                "\"schemaVersion\":1,\"SchemaVersion\":1,",
+                StringComparison.Ordinal);
+            Assert.NotEqual(line, duplicate);
+            File.WriteAllText(path, duplicate + Environment.NewLine);
+
+            Assert.Throws<InvalidDataException>(() => new JsonlCiAiArtifactNoticeReceiptLedger(path));
+        }
+        finally
+        {
+            if (File.Exists(path)) File.Delete(path);
+        }
+    }
+
+    [Fact]
     public void StrictUtf8FactoryPreservesExactBodyDigestAndRejectsInvalidByteSequences()
     {
         var path = Path.Combine(Path.GetTempPath(), $"execution-ciai-receipts-{Guid.NewGuid():N}.jsonl");
