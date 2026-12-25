@@ -235,7 +235,9 @@ public sealed class JsonlCiAiArtifactNoticeReceiptLedger
             CiAiArtifactNoticeReceipt receipt;
             try
             {
-                receipt = JsonSerializer.Deserialize<CiAiArtifactNoticeReceipt>(line, JsonOptions)
+                using var document = JsonDocument.Parse(line);
+                RejectDuplicateProperties(document.RootElement, lineNumber);
+                receipt = document.RootElement.Deserialize<CiAiArtifactNoticeReceipt>(JsonOptions)
                     ?? throw new InvalidDataException($"CiAi ingress receipt record {lineNumber} is null.");
                 ValidateReceipt(receipt);
             }
@@ -251,6 +253,32 @@ public sealed class JsonlCiAiArtifactNoticeReceiptLedger
                 throw new InvalidDataException($"CiAi ingress receipt history contains a duplicate identity at line {lineNumber}.");
             _bySenderAndKey.Add(key, receipt);
             _bySenderAndNotice.Add(noticeKey, receipt);
+        }
+    }
+
+    private static void RejectDuplicateProperties(JsonElement element, int lineNumber)
+    {
+        switch (element.ValueKind)
+        {
+            case JsonValueKind.Object:
+            {
+                // JsonSerializerDefaults.Web is case-insensitive. Reject aliases such
+                // as "schemaVersion" + "SchemaVersion" before deserialization can
+                // silently let the later property overwrite the earlier one.
+                var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                foreach (var property in element.EnumerateObject())
+                {
+                    if (!names.Add(property.Name))
+                        throw new InvalidDataException(
+                            $"CiAi ingress receipt record {lineNumber} contains duplicate JSON property '{property.Name}'.");
+                    RejectDuplicateProperties(property.Value, lineNumber);
+                }
+                break;
+            }
+            case JsonValueKind.Array:
+                foreach (var item in element.EnumerateArray())
+                    RejectDuplicateProperties(item, lineNumber);
+                break;
         }
     }
 
