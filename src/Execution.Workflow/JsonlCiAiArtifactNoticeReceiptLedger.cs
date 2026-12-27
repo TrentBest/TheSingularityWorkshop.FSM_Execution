@@ -223,11 +223,23 @@ public sealed class JsonlCiAiArtifactNoticeReceiptLedger
             stream.Position = 0;
         }
 
-        using var reader = new StreamReader(stream, Encoding.UTF8, detectEncodingFromByteOrderMarks: true);
-        string? line;
+        using var reader = new StreamReader(stream, new UTF8Encoding(false, true), detectEncodingFromByteOrderMarks: false);
         var lineNumber = 0;
-        while ((line = reader.ReadLine()) is not null)
+        while (true)
         {
+            string? line;
+            try
+            {
+                line = reader.ReadLine();
+            }
+            catch (DecoderFallbackException exception)
+            {
+                throw new InvalidDataException(
+                    $"CiAi ingress receipt ledger contains invalid UTF-8 at line {lineNumber + 1}.", exception);
+            }
+
+            if (line is null)
+                break;
             lineNumber++;
             if (string.IsNullOrWhiteSpace(line))
                 throw new InvalidDataException($"CiAi ingress receipt ledger contains an empty record at line {lineNumber}.");
@@ -237,6 +249,7 @@ public sealed class JsonlCiAiArtifactNoticeReceiptLedger
             {
                 using var document = JsonDocument.Parse(line);
                 RejectDuplicateProperties(document.RootElement, lineNumber);
+                ValidateEnvelopeProperties(document.RootElement, lineNumber);
                 receipt = document.RootElement.Deserialize<CiAiArtifactNoticeReceipt>(JsonOptions)
                     ?? throw new InvalidDataException($"CiAi ingress receipt record {lineNumber} is null.");
                 ValidateReceipt(receipt);
@@ -280,6 +293,24 @@ public sealed class JsonlCiAiArtifactNoticeReceiptLedger
                     RejectDuplicateProperties(item, lineNumber);
                 break;
         }
+    }
+
+    private static void ValidateEnvelopeProperties(JsonElement root, int lineNumber)
+    {
+        string[] expected =
+        [
+            "schemaVersion", "receiptId", "senderIdentity", "noticeId",
+            "idempotencyKey", "payloadSha256", "payloadUtf8", "acceptedAt"
+        ];
+
+        if (root.ValueKind != JsonValueKind.Object)
+            throw new InvalidDataException($"CiAi ingress receipt record {lineNumber} must be a JSON object.");
+
+        var actual = root.EnumerateObject().Select(property => property.Name).ToArray();
+        if (actual.Length != expected.Length ||
+            actual.Any(name => !expected.Contains(name, StringComparer.OrdinalIgnoreCase)))
+            throw new InvalidDataException(
+                $"CiAi ingress receipt record {lineNumber} does not match the exact v1 envelope property set.");
     }
 
     private void WriteLine(CiAiArtifactNoticeReceipt receipt)
