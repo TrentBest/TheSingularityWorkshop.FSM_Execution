@@ -153,6 +153,52 @@ public sealed class JsonlCiAiArtifactNoticeReceiptLedgerTests
     }
 
     [Fact]
+    public void RejectsUnknownReceiptEnvelopePropertiesDuringReplay()
+    {
+        var path = Path.Combine(Path.GetTempPath(), $"execution-ciai-receipts-{Guid.NewGuid():N}.jsonl");
+        try
+        {
+            var ledger = new JsonlCiAiArtifactNoticeReceiptLedger(path);
+            ledger.Accept(Notice(), DateTimeOffset.UtcNow);
+
+            var line = File.ReadAllText(path).TrimEnd('\\r', '\\n');
+            var withUnknownProperty = line.Replace(
+                "\\"schemaVersion\\":1,",
+                "\\"schemaVersion\\":1,\\"unexpected\\":true,",
+                StringComparison.Ordinal);
+            Assert.NotEqual(line, withUnknownProperty);
+            File.WriteAllText(path, withUnknownProperty + Environment.NewLine);
+
+            Assert.Throws<InvalidDataException>(() => new JsonlCiAiArtifactNoticeReceiptLedger(path));
+        }
+        finally
+        {
+            if (File.Exists(path)) File.Delete(path);
+        }
+    }
+
+    [Fact]
+    public void RejectsMalformedUtf8DuringJournalReplay()
+    {
+        var path = Path.Combine(Path.GetTempPath(), $"execution-ciai-receipts-{Guid.NewGuid():N}.jsonl");
+        try
+        {
+            var ledger = new JsonlCiAiArtifactNoticeReceiptLedger(path);
+            ledger.Accept(Notice(), DateTimeOffset.UtcNow);
+
+            var bytes = File.ReadAllBytes(path);
+            bytes[0] = 0xFF;
+            File.WriteAllBytes(path, bytes);
+
+            Assert.Throws<InvalidDataException>(() => new JsonlCiAiArtifactNoticeReceiptLedger(path));
+        }
+        finally
+        {
+            if (File.Exists(path)) File.Delete(path);
+        }
+    }
+
+    [Fact]
     public void StrictUtf8FactoryPreservesExactBodyDigestAndRejectsInvalidByteSequences()
     {
         var path = Path.Combine(Path.GetTempPath(), $"execution-ciai-receipts-{Guid.NewGuid():N}.jsonl");
