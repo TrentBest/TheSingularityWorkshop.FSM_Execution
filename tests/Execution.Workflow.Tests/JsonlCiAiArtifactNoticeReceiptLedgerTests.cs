@@ -163,8 +163,8 @@ public sealed class JsonlCiAiArtifactNoticeReceiptLedgerTests
 
             var line = File.ReadAllText(path).TrimEnd('\\r', '\\n');
             var withUnknownProperty = line.Replace(
-                "\\"schemaVersion\\":1,",
-                "\\"schemaVersion\\":1,\\"unexpected\\":true,",
+                "\"schemaVersion\":1,",
+                "\"schemaVersion\":1,\"unexpected\":true,",
                 StringComparison.Ordinal);
             Assert.NotEqual(line, withUnknownProperty);
             File.WriteAllText(path, withUnknownProperty + Environment.NewLine);
