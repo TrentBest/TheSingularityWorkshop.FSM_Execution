@@ -87,8 +87,7 @@ public sealed class ExecutionCiAiWorkflowEvidenceAcceptanceService
         var task = _tasks.GetSnapshot(mapping.TaskId);
         if (task.Request.TaskId != mapping.TaskId ||
             task.Request.CorrelationId != mapping.CorrelationId ||
-            !string.Equals(task.Request.Repository, mapping.Repository, StringComparison.OrdinalIgnoreCase) ||
-            !string.Equals(task.Request.BaseSha, mapping.BaseSha, StringComparison.OrdinalIgnoreCase))
+            !string.Equals(task.Request.Repository, mapping.Repository, StringComparison.OrdinalIgnoreCase))
             throw new InvalidOperationException("The persistent task does not match the exact CiAi dispatch identity.");
         if (task.Events.Count == 0)
             throw new InvalidOperationException("The persistent task has no durable start event.");
