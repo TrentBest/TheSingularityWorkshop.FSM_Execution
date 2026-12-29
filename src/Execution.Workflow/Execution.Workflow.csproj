@@ -6,6 +6,13 @@
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
   </PropertyGroup>
   <ItemGroup>
+    <!-- CI pins CiAi into ci-ai; local Workshop source trees keep it as a sibling repository. -->
+    <ProjectReference
+      Include="../../ci-ai/src/TheSingularityWorkshop.CiAi/TheSingularityWorkshop.CiAi.csproj"
+      Condition="Exists('../../ci-ai/src/TheSingularityWorkshop.CiAi/TheSingularityWorkshop.CiAi.csproj')" />
+    <ProjectReference
+      Include="../../../TheSingularityWorkshop.CiAi/src/TheSingularityWorkshop.CiAi/TheSingularityWorkshop.CiAi.csproj"
+      Condition="!Exists('../../ci-ai/src/TheSingularityWorkshop.CiAi/TheSingularityWorkshop.CiAi.csproj') and Exists('../../../TheSingularityWorkshop.CiAi/src/TheSingularityWorkshop.CiAi/TheSingularityWorkshop.CiAi.csproj')" />
     <!-- CI nests the FSM_API checkout under fsm-api; local Workshop source trees keep it as a sibling repository. -->
     <ProjectReference
       Include="../../fsm-api/FSM_API/FSM_API.csproj"
