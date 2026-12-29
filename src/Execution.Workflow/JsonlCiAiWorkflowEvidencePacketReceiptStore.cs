@@ -126,6 +126,8 @@ public sealed class JsonlCiAiWorkflowEvidencePacketReceiptStore
         ArgumentNullException.ThrowIfNull(attempt);
         ArgumentNullException.ThrowIfNull(expectedRequiredChecks);
         var mapping = dispatch.Mapping.Validate();
+        if (dispatch.Cancelled)
+            throw new InvalidOperationException("Cancelled dispatches cannot reload workflow-evidence packets.");
         var binding = dispatch.RunBinding ?? throw new InvalidOperationException(
             "The dispatch intent is not bound to an exact provider run.");
         binding.ValidateAgainst(mapping);
@@ -294,8 +296,10 @@ public sealed class JsonlCiAiWorkflowEvidencePacketReceiptStore
             var key = (receipt.RequestId, receipt.TaskAttemptNumber);
             if (_receipts.ContainsKey(key) ||
                 _receipts.Values.Any(item =>
-                    string.Equals(item.Repository, receipt.Repository, StringComparison.OrdinalIgnoreCase) &&
-                    item.RunId == receipt.RunId && item.RunAttempt == receipt.RunAttempt))
+                    item.OperationId == receipt.OperationId ||
+                    item.IdempotencyKey == receipt.IdempotencyKey ||
+                    (string.Equals(item.Repository, receipt.Repository, StringComparison.OrdinalIgnoreCase) &&
+                     item.RunId == receipt.RunId && item.RunAttempt == receipt.RunAttempt)))
                 throw new InvalidDataException("Workflow-evidence receipt journal contains duplicate request-attempt or provider-run identity.");
             _receipts.Add(key, receipt);
         }
