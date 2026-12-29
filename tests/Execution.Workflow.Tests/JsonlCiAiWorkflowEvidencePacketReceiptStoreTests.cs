@@ -94,7 +94,7 @@ public sealed class JsonlCiAiWorkflowEvidencePacketReceiptStoreTests
     }
 
     [Fact]
-    public void ReloadUsesTheCanonicalProducerParserRatherThanTrustingStagedJson()
+    public void ReloadRequiresAHostIssuedTrustDecision()
     {
         var path = Path.Combine(Path.GetTempPath(), $"execution-ciai-packet-{Guid.NewGuid():N}.jsonl");
         try
@@ -102,11 +102,11 @@ public sealed class JsonlCiAiWorkflowEvidencePacketReceiptStoreTests
             var context = Context();
             var store = new JsonlCiAiWorkflowEvidencePacketReceiptStore(path);
             store.Stage(context.Dispatch, context.Attempt,
-                Encoding.UTF8.GetBytes("""{"contractVersion":1,"schema":"ciai.workflow-evidence.v0"}"""),
+                Encoding.UTF8.GetBytes("""{"contractVersion":1,"schema":"ciai.workflow-evidence.v1"}"""),
                 Created.AddMinutes(8));
 
-            Assert.Throws<InvalidDataException>(() => store.LoadValidated(
-                context.Dispatch, context.Attempt, workflowDefinitionTrusted: false,
+            Assert.Throws<ArgumentNullException>(() => store.LoadValidated(
+                context.Dispatch, context.Attempt, trustDecision: null!,
                 expectedRequiredChecks: Array.Empty<TheSingularityWorkshop.CiAi.CiWorkflowRequiredCheckBinding>()));
         }
         finally { if (File.Exists(path)) File.Delete(path); }
