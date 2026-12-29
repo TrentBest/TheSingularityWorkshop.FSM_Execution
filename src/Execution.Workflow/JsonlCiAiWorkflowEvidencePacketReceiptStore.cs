@@ -119,11 +119,12 @@ public sealed class JsonlCiAiWorkflowEvidencePacketReceiptStore
     public CiWorkflowEvidencePacket LoadValidated(
         CiAiRequestTaskMappingSnapshot dispatch,
         WorkTaskRepairAttempt attempt,
-        bool workflowDefinitionTrusted,
+        CiWorkflowDefinitionTrustDecision trustDecision,
         IEnumerable<CiWorkflowRequiredCheckBinding> expectedRequiredChecks)
     {
         ArgumentNullException.ThrowIfNull(dispatch);
         ArgumentNullException.ThrowIfNull(attempt);
+        ArgumentNullException.ThrowIfNull(trustDecision);
         ArgumentNullException.ThrowIfNull(expectedRequiredChecks);
         var mapping = dispatch.Mapping.Validate();
         if (dispatch.Cancelled)
@@ -151,7 +152,7 @@ public sealed class JsonlCiAiWorkflowEvidencePacketReceiptStore
         var json = StrictUtf8.GetString(bytes);
         var packet = CiWorkflowEvidencePacket.FromJson(
             json, mapping.Repository, binding.RunId, binding.RunAttempt,
-            receipt.PacketSha256, workflowDefinitionTrusted, expectedRequiredChecks);
+            receipt.PacketSha256, trustDecision, expectedRequiredChecks: expectedRequiredChecks);
 
         if (!string.Equals(packet.WorkflowPath, mapping.WorkflowPath, StringComparison.Ordinal) ||
             !string.Equals(packet.Provenance.WorkflowSha, mapping.TrustedWorkflowSha, StringComparison.OrdinalIgnoreCase) ||
