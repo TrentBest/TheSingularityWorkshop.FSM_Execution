@@ -57,11 +57,12 @@ public sealed class ExecutionCiAiWorkflowEvidenceAcceptanceService
     public CiAiWorkflowEvidenceAcceptanceResult Accept(
         CiAiRequestTaskMappingSnapshot dispatch,
         ReadOnlyMemory<byte> packetBytes,
-        bool workflowDefinitionTrusted,
+        CiWorkflowDefinitionTrustDecision trustDecision,
         IEnumerable<CiWorkflowRequiredCheckBinding> expectedRequiredChecks,
         DateTimeOffset now)
     {
         ArgumentNullException.ThrowIfNull(dispatch);
+        ArgumentNullException.ThrowIfNull(trustDecision);
         ArgumentNullException.ThrowIfNull(expectedRequiredChecks);
         if (now == default)
             throw new ArgumentException("A current host observation time is required.", nameof(now));
@@ -81,7 +82,7 @@ public sealed class ExecutionCiAiWorkflowEvidenceAcceptanceService
         var digest = Convert.ToHexString(SHA256.HashData(bytes)).ToLowerInvariant();
         var packet = CiWorkflowEvidencePacket.FromJson(
             StrictUtf8.GetString(bytes), mapping.Repository, binding.RunId, binding.RunAttempt,
-            digest, workflowDefinitionTrusted, checks);
+            digest, trustDecision, expectedRequiredChecks: checks);
         ValidatePacketAgainstDispatch(packet, mapping, binding);
 
         var task = _tasks.GetSnapshot(mapping.TaskId);
@@ -119,7 +120,7 @@ public sealed class ExecutionCiAiWorkflowEvidenceAcceptanceService
         var receiptOutcome = _receipts.Stage(dispatch, attempt, bytes, now);
         if (receiptOutcome is CiAiWorkflowEvidencePacketReceiptAppendOutcome.Conflict)
             throw new InvalidDataException("A different packet is already staged for this dispatch attempt or provider run.");
-        _ = _receipts.LoadValidated(dispatch, attempt, workflowDefinitionTrusted, checks);
+        _ = _receipts.LoadValidated(dispatch, attempt, trustDecision, checks);
 
         var attemptOutcome = _attempts.Append(attempt);
         if (attemptOutcome is not (WorkTaskRepairAttemptAppendOutcome.Appended or WorkTaskRepairAttemptAppendOutcome.Duplicate))
