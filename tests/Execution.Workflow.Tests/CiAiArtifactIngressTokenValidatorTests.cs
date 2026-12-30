@@ -85,7 +85,7 @@ public sealed class CiAiArtifactIngressTokenValidatorTests
     }
 
     [Theory]
-    [InlineData(-1, 0, 300)]
+    [InlineData(1, 1, 300)]
     [InlineData(0, 301, 600)]
     [InlineData(0, 0, 301)]
     [InlineData(0, 0, 0)]
