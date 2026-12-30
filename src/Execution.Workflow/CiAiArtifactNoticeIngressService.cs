@@ -25,7 +25,7 @@ public sealed class CiAiArtifactNoticeIngressService
     {
         ArgumentNullException.ThrowIfNull(tokenValidator);
         ArgumentNullException.ThrowIfNull(receiptLedger);
-        if (!TheSingularityWorkshop.CiAi.RepositoryIdentity.IsValid(expectedProviderRepository))
+        if (!IsCanonicalRepository(expectedProviderRepository))
             throw new ArgumentException("A canonical registered CiAi provider repository is required.", nameof(expectedProviderRepository));
 
         _tokenValidator = tokenValidator;
@@ -90,6 +90,16 @@ public sealed class CiAiArtifactNoticeIngressService
             notice.Manifest.IdempotencyKey,
             exactRequestBody);
         return _receiptLedger.Accept(normalized, now);
+    }
+
+    private static bool IsCanonicalRepository(string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value) || value.Length > 200)
+            return false;
+        var parts = value.Split('/');
+        return parts.Length == 2 && parts.All(part =>
+            part.Length is > 0 and <= 100 && part is not "." and not ".." &&
+            part.All(character => char.IsAsciiLetterOrDigit(character) || character is '-' or '_' or '.'));
     }
 
     private static void RejectDuplicateProperties(JsonElement element)
