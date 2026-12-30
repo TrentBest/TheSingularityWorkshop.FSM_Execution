@@ -129,4 +129,112 @@ public sealed class JsonlCiAiWorkflowEvidencePacketReceiptStoreTests
         }
         finally { if (File.Exists(path)) File.Delete(path); }
     }
+    [Fact]
+    public void ReloadReevaluatesCurrentWorkflowTrustDecisionAndRequiredCheckRegistration()
+    {
+        var path = Path.Combine(Path.GetTempPath(), $"execution-ciai-packet-{Guid.NewGuid():N}.jsonl");
+        try
+        {
+            var context = Context();
+            var fixture = CreateCanonicalPacket(context);
+            var store = new JsonlCiAiWorkflowEvidencePacketReceiptStore(path);
+            Assert.Equal(CiAiWorkflowEvidencePacketReceiptAppendOutcome.Appended,
+                store.Stage(context.Dispatch, context.Attempt, fixture.PacketBytes, Created.AddMinutes(8)));
+
+            var accepted = store.LoadValidated(
+                context.Dispatch, context.Attempt, fixture.TrustedDecision, fixture.RequiredChecks);
+            Assert.True(accepted.WorkflowDefinitionTrusted);
+            Assert.True(accepted.IsSuccessful);
+
+            var changedTrustDecision = fixture.Policy.Evaluate(
+                fixture.Provenance, fixture.WorkflowBytes,
+                Encoding.UTF8.GetBytes("name: changed approved workflow"));
+            Assert.False(changedTrustDecision.IsTrusted);
+            var rejectedByCurrentTrust = store.LoadValidated(
+                context.Dispatch, context.Attempt, changedTrustDecision, fixture.RequiredChecks);
+            Assert.False(rejectedByCurrentTrust.WorkflowDefinitionTrusted);
+            Assert.False(rejectedByCurrentTrust.IsSuccessful);
+
+            var changedRequiredChecks = new[]
+            {
+                new TheSingularityWorkshop.CiAi.CiWorkflowRequiredCheckBinding("security", "security")
+            };
+            Assert.Throws<InvalidDataException>(() => store.LoadValidated(
+                context.Dispatch, context.Attempt, fixture.TrustedDecision, changedRequiredChecks));
+        }
+        finally { if (File.Exists(path)) File.Delete(path); }
+    }
+
+    private static (byte[] PacketBytes,
+        TheSingularityWorkshop.CiAi.CiWorkflowProvenanceRecord Provenance,
+        TheSingularityWorkshop.CiAi.CiWorkflowDefinitionTrustPolicy Policy,
+        TheSingularityWorkshop.CiAi.CiWorkflowDefinitionTrustDecision TrustedDecision,
+        TheSingularityWorkshop.CiAi.CiWorkflowRequiredCheckBinding[] RequiredChecks,
+        byte[] WorkflowBytes) CreateCanonicalPacket(
+            (CiAiRequestTaskMappingSnapshot Dispatch, WorkTaskRepairAttempt Attempt) context)
+    {
+        var mapping = context.Dispatch.Mapping;
+        var binding = context.Dispatch.RunBinding!;
+        var provenanceJson = $$"""
+        {
+          "schema": "{{TheSingularityWorkshop.CiAi.CiWorkflowProvenanceRecord.CurrentSchema}}",
+          "repository": "{{mapping.Repository}}",
+          "runId": {{binding.RunId}},
+          "runAttempt": {{binding.RunAttempt}},
+          "workflow": {
+            "ref": "{{mapping.Repository}}/{{mapping.WorkflowPath}}@{{binding.WorkflowRef}}",
+            "sha": "{{binding.WorkflowSha}}"
+          },
+          "event": {
+            "name": "push",
+            "ref": "{{binding.CandidateRef}}",
+            "sha": "{{binding.CandidateSha}}",
+            "pullRequest": null
+          },
+          "checkout": {
+            "ref": "{{binding.CandidateRef}}",
+            "sha": "{{binding.CandidateSha}}"
+          }
+        }
+        """;
+        var provenanceBytes = Encoding.UTF8.GetBytes(provenanceJson);
+        var provenance = TheSingularityWorkshop.CiAi.CiWorkflowProvenanceRecord.ParseAndValidate(
+            provenanceBytes, mapping.Repository, binding.RunId, binding.RunAttempt,
+            Convert.ToHexString(SHA256.HashData(provenanceBytes)));
+
+        var job = new TheSingularityWorkshop.CiAi.CiWorkflowJobObservation(
+            9001, binding.RunId, binding.RunAttempt, "build", "completed", "success",
+            new Uri($"https://github.com/{mapping.Repository}/actions/runs/{binding.RunId}/job/9001"),
+            Array.AsReadOnly(new[]
+            {
+                new TheSingularityWorkshop.CiAi.CiWorkflowStepObservation(
+                    1, "Build", "completed", "success", "2026-10-31T00:06:00Z")
+            }))
+        {
+            StartedAt = Created.AddMinutes(5),
+            CompletedAt = Created.AddMinutes(6)
+        };
+        var observedRun = new TheSingularityWorkshop.CiAi.CiWorkflowRunEvidenceObservation(
+            mapping.Repository, mapping.WorkflowPath, binding.RunId, binding.RunAttempt,
+            binding.CandidateSha, binding.CandidateRef, "push", "Build",
+            TheSingularityWorkshop.CiAi.CiRunStatus.Completed,
+            TheSingularityWorkshop.CiAi.CiRunConclusion.Success,
+            new Uri($"https://github.com/{mapping.Repository}/actions/runs/{binding.RunId}"),
+            Created.AddMinutes(7), Array.AsReadOnly(new[] { job }), true, true);
+
+        var requiredChecks = new[]
+        {
+            new TheSingularityWorkshop.CiAi.CiWorkflowRequiredCheckBinding("build", "build")
+        };
+        var workflowBytes = Encoding.UTF8.GetBytes("name: Build\non: push\n");
+        var policy = new TheSingularityWorkshop.CiAi.CiWorkflowDefinitionTrustPolicy(
+            mapping.Repository, mapping.WorkflowPath, binding.WorkflowRef, binding.WorkflowSha);
+        var trustDecision = policy.Evaluate(provenance, workflowBytes, workflowBytes);
+        var packet = TheSingularityWorkshop.CiAi.CiWorkflowEvidencePacket
+            .FromValidatedProvenance(observedRun, provenance, trustDecision)
+            .WithRequiredChecks(requiredChecks);
+        return (Encoding.UTF8.GetBytes(packet.ToJson(indented: false)),
+            provenance, policy, trustDecision, requiredChecks, workflowBytes);
+    }
+
 }
