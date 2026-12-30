@@ -186,9 +186,9 @@ public sealed class JsonlCiAiWorkflowEvidencePacketReceiptStoreTests
             "sha": "{{binding.WorkflowSha}}"
           },
           "event": {
-            "name": "push",
-            "ref": "{{binding.CandidateRef}}",
-            "sha": "{{binding.CandidateSha}}",
+            "name": "workflow_dispatch",
+            "ref": "{{binding.WorkflowRef}}",
+            "sha": "{{binding.WorkflowSha}}",
             "pullRequest": null
           },
           "checkout": {
@@ -208,7 +208,9 @@ public sealed class JsonlCiAiWorkflowEvidencePacketReceiptStoreTests
             Array.AsReadOnly(new[]
             {
                 new TheSingularityWorkshop.CiAi.CiWorkflowStepObservation(
-                    1, "Build", "completed", "success", "2026-10-31T00:06:00Z")
+                    1, "Resolve candidate", "completed", "success", "2026-10-31T00:05:30Z"),
+                new TheSingularityWorkshop.CiAi.CiWorkflowStepObservation(
+                    2, "Verify candidate", "completed", "success", "2026-10-31T00:05:45Z")
             }))
         {
             StartedAt = Created.AddMinutes(5),
@@ -216,11 +218,14 @@ public sealed class JsonlCiAiWorkflowEvidencePacketReceiptStoreTests
         };
         var observedRun = new TheSingularityWorkshop.CiAi.CiWorkflowRunEvidenceObservation(
             mapping.Repository, mapping.WorkflowPath, binding.RunId, binding.RunAttempt,
-            binding.CandidateSha, binding.CandidateRef, "push", "Build",
+            binding.WorkflowRef, binding.WorkflowSha, "workflow_dispatch", "Build",
             TheSingularityWorkshop.CiAi.CiRunStatus.Completed,
             TheSingularityWorkshop.CiAi.CiRunConclusion.Success,
             new Uri($"https://github.com/{mapping.Repository}/actions/runs/{binding.RunId}"),
-            Created.AddMinutes(7), Array.AsReadOnly(new[] { job }), true, true);
+            Created.AddMinutes(7), Array.AsReadOnly(new[] { job }), true, true,
+            candidateCheckoutEvidence: new TheSingularityWorkshop.CiAi.CiWorkflowCandidateCheckoutEvidence(
+                binding.CandidateRef, binding.CandidateSha, "build",
+                "Resolve candidate", "Verify candidate"));
 
         var requiredChecks = new[]
         {
@@ -231,7 +236,10 @@ public sealed class JsonlCiAiWorkflowEvidencePacketReceiptStoreTests
             mapping.Repository, mapping.WorkflowPath, binding.WorkflowRef, binding.WorkflowSha);
         var trustDecision = policy.Evaluate(provenance, workflowBytes, workflowBytes);
         var packet = TheSingularityWorkshop.CiAi.CiWorkflowEvidencePacket
-            .FromValidatedProvenance(observedRun, provenance, trustDecision)
+            .FromValidatedProvenance(observedRun, provenance, trustDecision,
+                candidateCheckoutEvidence: new TheSingularityWorkshop.CiAi.CiWorkflowCandidateCheckoutEvidence(
+                    binding.CandidateRef, binding.CandidateSha, "build",
+                    "Resolve candidate", "Verify candidate"))
             .WithRequiredChecks(requiredChecks);
         return (Encoding.UTF8.GetBytes(packet.ToJson(indented: false)),
             provenance, policy, trustDecision, requiredChecks, workflowBytes);
