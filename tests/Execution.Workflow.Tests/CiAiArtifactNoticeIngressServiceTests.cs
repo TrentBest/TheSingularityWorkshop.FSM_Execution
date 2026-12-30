@@ -80,7 +80,7 @@ public sealed class CiAiArtifactNoticeIngressServiceTests
                 service.Accept(Token(rsa), TargetRepository, new byte[] { 0xC3, 0x28 }, Now));
             Assert.Throws<ArgumentException>(() =>
                 service.Accept(Token(rsa), TargetRepository, new byte[64 * 1024 + 1], Now));
-            Assert.Throws<ArgumentException>(() =>
+            Assert.Throws<ArgumentOutOfRangeException>(() =>
                 service.Accept(Token(rsa), TargetRepository,
                     Encoding.UTF8.GetBytes(NoticeJson(expiresAt: Now)), Now));
             Assert.Empty(new JsonlCiAiArtifactNoticeReceiptLedger(path).GetAll());
