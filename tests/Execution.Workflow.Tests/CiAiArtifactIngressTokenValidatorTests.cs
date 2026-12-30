@@ -49,7 +49,9 @@ public sealed class CiAiArtifactIngressTokenValidatorTests
         using var other = RSA.Create(2048);
         using var validator = CreateValidator(rsa.ExportSubjectPublicKeyInfoPem());
         var valid = CreateToken(rsa, Now, Claims());
-        var tampered = valid[..^1] + (valid[^1] == 'A' ? "B" : "A");
+        var tokenParts = valid.Split('.');
+        tokenParts[2] = (tokenParts[2][0] == 'A' ? "B" : "A") + tokenParts[2][1..];
+        var tampered = string.Join('.', tokenParts);
         var unknownKey = CreateToken(rsa, Now, Claims(), "unknown-key");
 
         Assert.Throws<UnauthorizedAccessException>(() => validator.Validate(tampered, Repository, Now));
