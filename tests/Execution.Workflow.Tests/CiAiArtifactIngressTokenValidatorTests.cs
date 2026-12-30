@@ -81,7 +81,7 @@ public sealed class CiAiArtifactIngressTokenValidatorTests
         claims["repositories"] = new[] { "Other/Repository" };
 
         Assert.Throws<UnauthorizedAccessException>(() => validator.Validate(CreateToken(rsa, Now, claims), Repository, Now));
-        Assert.Throws<ArgumentException>(() => validator.Validate(CreateToken(rsa, Now, Claims()), "Other/Repository", Now));
+        Assert.Throws<UnauthorizedAccessException>(() => validator.Validate(CreateToken(rsa, Now, Claims()), "Other/Repository", Now));
     }
 
     [Theory]
