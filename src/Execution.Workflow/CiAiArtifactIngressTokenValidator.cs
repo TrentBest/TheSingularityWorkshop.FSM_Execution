@@ -55,8 +55,9 @@ public sealed class CiAiArtifactIngressTokenValidator : IDisposable
                 ValidateIdentity(keyId, nameof(rsaPublicKeysById), 128);
                 if (string.IsNullOrWhiteSpace(pem) || pem.Length > 16384)
                     throw new ArgumentException("RSA public-key PEM values must be bounded and non-empty.", nameof(rsaPublicKeysById));
-                if (!pem.Contains("-----BEGIN PUBLIC KEY-----", StringComparison.Ordinal) &&
-                    !pem.Contains("-----BEGIN RSA PUBLIC KEY-----", StringComparison.Ordinal))
+                if (pem.Contains("PRIVATE KEY", StringComparison.Ordinal) ||
+                    (!pem.Contains("-----BEGIN PUBLIC KEY-----", StringComparison.Ordinal) &&
+                    !pem.Contains("-----BEGIN RSA PUBLIC KEY-----", StringComparison.Ordinal)))
                     throw new ArgumentException("Ingress JWT trust configuration must contain public-key PEM only.", nameof(rsaPublicKeysById));
                 var key = RSA.Create();
                 try
@@ -117,6 +118,9 @@ public sealed class CiAiArtifactIngressTokenValidator : IDisposable
         using (payload)
         {
             var headerRoot = header.RootElement;
+            RejectDuplicateProperties(headerRoot);
+            var root = payload.RootElement;
+            RejectDuplicateProperties(root);
             if (headerRoot.ValueKind != JsonValueKind.Object ||
                 !headerRoot.TryGetProperty("alg", out var algorithm) ||
                 algorithm.ValueKind != JsonValueKind.String ||
@@ -144,7 +148,6 @@ public sealed class CiAiArtifactIngressTokenValidator : IDisposable
                 }
             }
 
-            var root = payload.RootElement;
             if (root.ValueKind != JsonValueKind.Object)
                 throw new UnauthorizedAccessException("The CiAi ingress token claims must be a JSON object.");
 
@@ -181,11 +184,35 @@ public sealed class CiAiArtifactIngressTokenValidator : IDisposable
                     throw new UnauthorizedAccessException("The CiAi ingress token repository allowlist is malformed.");
             }
 
-            if (!tokenRepositories.Contains(targetRepository) || !_allowedRepositories.Contains(targetRepository))
-                throw new UnauthorizedAccessException("The CiAi sender is not authorized for the target repository.");
+            if (tokenRepositories.Count == 0 ||
+                tokenRepositories.Any(repository => !_allowedRepositories.Contains(repository)) ||
+                !tokenRepositories.Contains(targetRepository) || !_allowedRepositories.Contains(targetRepository))
+                throw new UnauthorizedAccessException("The CiAi sender is not authorized for the target repository allowlist.");
 
             return new CiAiArtifactIngressTokenClaims(
                 issuer, subject, _receiverIdentity, tokenId, targetRepository, issuedAt, notBefore, expiresAt);
+        }
+    }
+
+    private static void RejectDuplicateProperties(JsonElement element)
+    {
+        switch (element.ValueKind)
+        {
+            case JsonValueKind.Object:
+            {
+                var names = new HashSet<string>(StringComparer.Ordinal);
+                foreach (var property in element.EnumerateObject())
+                {
+                    if (!names.Add(property.Name))
+                        throw new UnauthorizedAccessException("The CiAi ingress JWT must not contain duplicate JSON properties.");
+                    RejectDuplicateProperties(property.Value);
+                }
+                break;
+            }
+            case JsonValueKind.Array:
+                foreach (var item in element.EnumerateArray())
+                    RejectDuplicateProperties(item);
+                break;
         }
     }
 
