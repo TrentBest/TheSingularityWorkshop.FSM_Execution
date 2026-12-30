@@ -12,7 +12,7 @@ public sealed class JsonlCiAiWorkflowEvidencePacketReceiptStoreTests
 
     private static CiAiRequestTaskMapping Mapping() =>
         new(1, "request-1", "operation-1", "idempotency-1", "task-1", "correlation-1",
-            "TrentBest/TheSingularityWorkshop.Execution", "refs/heads/work/task-1",
+            "TrentBest/TheSingularityWorkshop.Execution", "refs/heads/feature/task-1",
             new string('a', 40), ".github/workflows/build.yml",
             "refs/heads/development", new string('b', 40), "build", "Resolve candidate",
             "Verify candidate", "ciai-production", "https://artifacts.example.test/",
@@ -27,7 +27,7 @@ public sealed class JsonlCiAiWorkflowEvidencePacketReceiptStoreTests
             mapping.TrustedWorkflowSha, mapping.CandidateRef, mapping.CandidateSha,
             "workflow_dispatch", Created.AddMinutes(5));
         var attempt = new WorkTaskRepairAttempt(
-            1, mapping.TaskId, mapping.CorrelationId, mapping.Repository, "work/task-1",
+            1, mapping.TaskId, mapping.CorrelationId, mapping.Repository, "feature/task-1",
             mapping.WorkflowPath, Created, 1, mapping.CandidateSha, binding.RunId,
             binding.RunAttempt, new string('c', 64), true, false, true,
             new string('d', 64), Created.AddMinutes(6), Created.AddMinutes(7));
