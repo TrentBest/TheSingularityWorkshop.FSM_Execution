@@ -55,6 +55,9 @@ public sealed class CiAiArtifactIngressTokenValidator : IDisposable
                 ValidateIdentity(keyId, nameof(rsaPublicKeysById), 128);
                 if (string.IsNullOrWhiteSpace(pem) || pem.Length > 16384)
                     throw new ArgumentException("RSA public-key PEM values must be bounded and non-empty.", nameof(rsaPublicKeysById));
+                if (!pem.Contains("-----BEGIN PUBLIC KEY-----", StringComparison.Ordinal) &&
+                    !pem.Contains("-----BEGIN RSA PUBLIC KEY-----", StringComparison.Ordinal))
+                    throw new ArgumentException("Ingress JWT trust configuration must contain public-key PEM only.", nameof(rsaPublicKeysById));
                 var key = RSA.Create();
                 try
                 {
@@ -128,9 +131,17 @@ public sealed class CiAiArtifactIngressTokenValidator : IDisposable
             lock (_gate)
             {
                 ObjectDisposedException.ThrowIf(_disposed, this);
-                if (!_keysById.TryGetValue(keyId, out var key) ||
-                    !key.VerifyData(signingInput, signature, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1))
-                    throw new UnauthorizedAccessException("The CiAi ingress token signature is invalid or untrusted.");
+                if (!_keysById.TryGetValue(keyId, out var key))
+                    throw new UnauthorizedAccessException("The CiAi ingress token signing key is not registered.");
+                try
+                {
+                    if (!key.VerifyData(signingInput, signature, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1))
+                        throw new UnauthorizedAccessException("The CiAi ingress token signature is invalid or untrusted.");
+                }
+                catch (CryptographicException exception)
+                {
+                    throw new UnauthorizedAccessException("The CiAi ingress token signature is malformed.", exception);
+                }
             }
 
             var root = payload.RootElement;
@@ -220,8 +231,10 @@ public sealed class CiAiArtifactIngressTokenValidator : IDisposable
     private static void ValidateRepository(string repository)
     {
         if (string.IsNullOrWhiteSpace(repository) || repository.Length > 256 ||
-            repository.Any(character => char.IsControl(character) || char.IsWhiteSpace(character)) ||
-            repository.Split('/') is not { Length: 2 } parts || parts.Any(string.IsNullOrWhiteSpace))
+            repository.Any(character => char.IsControl(character) || char.IsWhiteSpace(character)))
+            throw new ArgumentException("A repository must use bounded owner/name identity.", nameof(repository));
+        var parts = repository.Split('/');
+        if (parts.Length != 2 || parts.Any(string.IsNullOrWhiteSpace))
             throw new ArgumentException("A repository must use bounded owner/name identity.", nameof(repository));
     }
 
