@@ -101,22 +101,11 @@ public sealed class ExecutionCiAiWorkflowEvidenceAcceptanceService
             digest, packet.EvidenceComplete, packet.IsSuccessful, packet.HasActionableDiagnostics,
             packet.DiagnosticsFingerprint, packet.StartedAt, packet.ObservedAt).Validate();
 
-        var applied = task.Events.LastOrDefault(item =>
-            item.CiRunId == attempt.CiRunId &&
-            item.CiRunAttempt == attempt.CiRunAttempt &&
-            string.Equals(item.EvidencePayloadSha256, attempt.EvidencePayloadSha256,
-                StringComparison.OrdinalIgnoreCase));
-        if (applied is not null)
-            return new(CiAiWorkflowEvidenceAcceptanceOutcome.AlreadyApplied, task, attempt, packet,
-                CiAiWorkflowEvidencePacketReceiptAppendOutcome.Duplicate,
-                WorkTaskRepairAttemptAppendOutcome.Duplicate);
-
-        if (task.Status is not (WorkTaskStatus.Validating or WorkTaskStatus.CodeRed) ||
-            task.Lease is null || task.Attempt != attempt.AttemptNumber)
-            throw new InvalidOperationException("The task is not in the matching leased validation state for this evidence attempt.");
         if (now < attempt.ObservedAt)
             throw new InvalidOperationException("Host acceptance time precedes the provider evidence observation.");
 
+        // Every delivery, including one whose task decision is already durable, must prove
+        // that the exact packet receipt still exists and passes the current host trust/check policy.
         var receiptOutcome = _receipts.Stage(dispatch, attempt, bytes, now);
         if (receiptOutcome is CiAiWorkflowEvidencePacketReceiptAppendOutcome.Conflict)
             throw new InvalidDataException("A different packet is already staged for this dispatch attempt or provider run.");
@@ -125,6 +114,19 @@ public sealed class ExecutionCiAiWorkflowEvidenceAcceptanceService
         var attemptOutcome = _attempts.Append(attempt);
         if (attemptOutcome is not (WorkTaskRepairAttemptAppendOutcome.Appended or WorkTaskRepairAttemptAppendOutcome.Duplicate))
             throw new InvalidDataException($"Repair-attempt journal rejected the evidence attempt: {attemptOutcome}.");
+
+        var applied = task.Events.LastOrDefault(item =>
+            item.CiRunId == attempt.CiRunId &&
+            item.CiRunAttempt == attempt.CiRunAttempt &&
+            string.Equals(item.EvidencePayloadSha256, attempt.EvidencePayloadSha256,
+                StringComparison.OrdinalIgnoreCase));
+        if (applied is not null)
+            return new(CiAiWorkflowEvidenceAcceptanceOutcome.AlreadyApplied, task, attempt, packet,
+                receiptOutcome, attemptOutcome);
+
+        if (task.Status is not (WorkTaskStatus.Validating or WorkTaskStatus.CodeRed) ||
+            task.Lease is null || task.Attempt != attempt.AttemptNumber)
+            throw new InvalidOperationException("The task is not in the matching leased validation state for this evidence attempt.");
 
         var expectation = new WorkTaskRepairEvidenceExpectation(
             mapping.TaskId, mapping.CorrelationId, mapping.Repository, branch,
