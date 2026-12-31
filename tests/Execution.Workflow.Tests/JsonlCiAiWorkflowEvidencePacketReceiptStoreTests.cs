@@ -58,6 +58,24 @@ public sealed class JsonlCiAiWorkflowEvidencePacketReceiptStoreTests
     }
 
     [Fact]
+    public void ExactPacketReplayIsDuplicateEvenWhenHostRetryTimestampChanges()
+    {
+        var path = Path.Combine(Path.GetTempPath(), $"execution-ciai-packet-{Guid.NewGuid():N}.jsonl");
+        try
+        {
+            var context = Context();
+            var bytes = Encoding.UTF8.GetBytes("""{"packet":true}""");
+            var store = new JsonlCiAiWorkflowEvidencePacketReceiptStore(path);
+            Assert.Equal(CiAiWorkflowEvidencePacketReceiptAppendOutcome.Appended,
+                store.Stage(context.Dispatch, context.Attempt, bytes, Created.AddMinutes(8)));
+            Assert.Equal(CiAiWorkflowEvidencePacketReceiptAppendOutcome.Duplicate,
+                store.Stage(context.Dispatch, context.Attempt, bytes, Created.AddMinutes(9)));
+            Assert.Single(store.GetAll());
+        }
+        finally { if (File.Exists(path)) File.Delete(path); }
+    }
+
+    [Fact]
     public void ConflictingBytesCannotReplaceAnAlreadyStagedAttempt()
     {
         var path = Path.Combine(Path.GetTempPath(), $"execution-ciai-packet-{Guid.NewGuid():N}.jsonl");
