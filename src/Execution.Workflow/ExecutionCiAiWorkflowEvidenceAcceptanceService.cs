@@ -109,7 +109,10 @@ public sealed class ExecutionCiAiWorkflowEvidenceAcceptanceService
         var receiptOutcome = _receipts.Stage(dispatch, attempt, bytes, now);
         if (receiptOutcome is CiAiWorkflowEvidencePacketReceiptAppendOutcome.Conflict)
             throw new InvalidDataException("A different packet is already staged for this dispatch attempt or provider run.");
-        _ = _receipts.LoadValidated(dispatch, attempt, trustDecision, checks);
+        var validatedPacket = _receipts.LoadValidated(dispatch, attempt, trustDecision, checks);
+        if (!validatedPacket.WorkflowDefinitionTrusted)
+            throw new InvalidDataException(
+                "The staged workflow-evidence packet is not trusted under the current host workflow policy.");
 
         var attemptOutcome = _attempts.Append(attempt);
         if (attemptOutcome is not (WorkTaskRepairAttemptAppendOutcome.Appended or WorkTaskRepairAttemptAppendOutcome.Duplicate))
