@@ -96,7 +96,7 @@ public sealed class JsonlCiAiWorkflowEvidencePacketReceiptStore
         {
             var key = (receipt.RequestId, receipt.TaskAttemptNumber);
             if (_receipts.TryGetValue(key, out var existing))
-                return existing == receipt
+                return existing with { StoredAt = receipt.StoredAt } == receipt
                     ? CiAiWorkflowEvidencePacketReceiptAppendOutcome.Duplicate
                     : CiAiWorkflowEvidencePacketReceiptAppendOutcome.Conflict;
 
