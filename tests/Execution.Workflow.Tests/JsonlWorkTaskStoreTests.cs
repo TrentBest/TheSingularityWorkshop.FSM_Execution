@@ -221,6 +221,23 @@ public sealed class JsonlWorkTaskStoreTests
         }
     }
 
+    [Fact]
+    public void RejectsMalformedUtf8InsteadOfReplacingInvalidBytes()
+    {
+        var path = Path.Combine(Path.GetTempPath(), $"execution-invalid-utf8-{Guid.NewGuid():N}.jsonl");
+        try
+        {
+            File.WriteAllBytes(path, new byte[] { (byte)'{', 0xFF, (byte)'}', (byte)'\\n' });
+
+            var error = Assert.Throws<InvalidDataException>(() => new JsonlWorkTaskStore(path));
+            Assert.Contains("malformed UTF-8", error.Message, StringComparison.Ordinal);
+        }
+        finally
+        {
+            if (File.Exists(path)) File.Delete(path);
+        }
+    }
+
     private static void Restore(WorkTaskSnapshot snapshot)
     {
         using var coordinator = new WorkTaskCoordinator();
