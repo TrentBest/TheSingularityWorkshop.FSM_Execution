@@ -20,7 +20,8 @@ public sealed record CiAiArtifactTransportResponse(
     HttpStatusCode StatusCode,
     Uri ResponseUri,
     Uri? RedirectLocation,
-    Stream? Content) : IAsyncDisposable
+    Stream? Content,
+    string? MediaType = null) : IAsyncDisposable
 {
     public ValueTask DisposeAsync()
     {
@@ -152,7 +153,7 @@ public sealed class CiAiArtifactRetrievalService
         try
         {
             await using var output = new FileStream(
-                temporaryPath, FileMode.CreateNew, FileAccess.Write, FileShare.None,
+                temporaryPath, FileMode.CreateNew, FileAccess.Write, FileShare.Read | FileShare.Delete,
                 bufferSize: 81920, FileOptions.Asynchronous | FileOptions.SequentialScan | FileOptions.WriteThrough);
 
             var response = await SendFollowingValidatedRedirectsAsync(
@@ -229,7 +230,7 @@ public sealed class CiAiArtifactRetrievalService
             var response = await _transport.SendAsync(current, cancellationToken).ConfigureAwait(false);
             if (!RedirectStatuses.Contains(response.StatusCode))
             {
-                if (!Uri.Equals(response.ResponseUri, current))
+                if (!response.ResponseUri.Equals(current))
                 {
                     await response.DisposeAsync().ConfigureAwait(false);
                     throw new InvalidDataException("Transport response URI differs from the validated request URI.");
@@ -253,7 +254,7 @@ public sealed class CiAiArtifactRetrievalService
         if (!uri.IsAbsoluteUri || uri.Scheme != Uri.UriSchemeHttps || !uri.IsDefaultPort ||
             !string.IsNullOrEmpty(uri.UserInfo) || !string.IsNullOrEmpty(uri.Query) ||
             !string.IsNullOrEmpty(uri.Fragment) ||
-            !allowedOrigins.Contains(uri.GetLeftPart(UriPartial.Authority)))
+            !allowedOrigins.Any(origin => string.Equals(origin, uri.GetLeftPart(UriPartial.Authority), StringComparison.OrdinalIgnoreCase)))
             throw new UnauthorizedAccessException("Artifact URI is not an approved HTTPS origin for this request.");
     }
 
