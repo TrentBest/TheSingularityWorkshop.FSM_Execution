@@ -2,8 +2,9 @@ using System.Net;
 using System.Security.Cryptography;
 using TheSingularityWorkshop.CiAi;
 using TheSingularityWorkshop.Execution;
+using Xunit;
 
-namespace TheSingularityWorkshop.Execution.Tests;
+namespace Execution.Workflow.Tests;
 
 public sealed class CiAiArtifactRetrievalServiceTests
 {
