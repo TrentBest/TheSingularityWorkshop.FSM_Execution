@@ -100,7 +100,7 @@ The [Sith Policy workflow](https://github.com/TrentBest/TheSingularityWorkshop.F
 - [x] Source-pinned HeadlessAi host adapter and manual console composition root build.
 - [x] Pin and consume CiAi's producer-owned V1 evidence packet source; verify contract identity, schema rejection, and exact packet digest at the consumer boundary in CI.
 - [x] Add durable exact-byte packet acceptance/replay through the existing evidence/task lifecycle; canonical producer parsing, host-issued typed workflow-trust decision, and current required-check binding validation are required on reload/acceptance (proofs #954, #957, and #959).
-- [ ] Complete authenticated artifact-ready ingress and immutable artifact retrieval.
+- [ ] Complete immutable artifact retrieval after authenticated notice receipt: host-registered HTTPS origins; redirect-safe transport (no unvalidated automatic redirects); bounded streaming with a hard byte ceiling; exact manifest size and SHA-256 verification; expiry and provider/artifact identity binding; durable staging before evidence parsing. The notice receipt alone is not artifact-content proof.
 - [ ] Complete CiAi producer publication, authenticated notice delivery, and durable receipt correlation.
 - [ ] Provision provider credentials through the host secret boundary and verify one real provider invocation.
 - [ ] Prove red → authoritative exact evidence → bounded repair → green → human-reviewable draft-PR handoff with fault injection and restart recovery.
