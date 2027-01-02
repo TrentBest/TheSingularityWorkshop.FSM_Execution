@@ -96,8 +96,8 @@ public sealed class ExecutionCiAiWorkflowEvidenceAcceptanceServiceTests
           },
           "event": {
             "name": "workflow_dispatch",
-            "ref": "{{binding.CandidateRef}}",
-            "sha": "{{binding.CandidateSha}}",
+            "ref": "{{binding.WorkflowRef}}",
+            "sha": "{{binding.WorkflowSha}}",
             "pullRequest": null
           },
           "checkout": {
