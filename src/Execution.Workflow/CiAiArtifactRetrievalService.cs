@@ -163,9 +163,8 @@ public sealed class CiAiArtifactRetrievalService
                 if (response.StatusCode != HttpStatusCode.OK || response.Content is null)
                     throw new HttpRequestException($"Artifact provider returned unexpected status {(int)response.StatusCode}.");
                 var mediaType = response.MediaType;
-                if (!string.IsNullOrWhiteSpace(mediaType) &&
-                    !string.Equals(mediaType, "application/json", StringComparison.OrdinalIgnoreCase))
-                    throw new InvalidDataException("Artifact response media type does not match application/json.");
+                if (!string.Equals(mediaType, "application/json", StringComparison.OrdinalIgnoreCase))
+                    throw new InvalidDataException("Artifact response must explicitly declare application/json.");
 
                 using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
                 var buffer = new byte[81920];
@@ -228,15 +227,13 @@ public sealed class CiAiArtifactRetrievalService
         {
             ValidateRetrievalUri(current, allowedOrigins);
             var response = await _transport.SendAsync(current, cancellationToken).ConfigureAwait(false);
-            if (!RedirectStatuses.Contains(response.StatusCode))
+            if (!response.ResponseUri.Equals(current))
             {
-                if (!response.ResponseUri.Equals(current))
-                {
-                    await response.DisposeAsync().ConfigureAwait(false);
-                    throw new InvalidDataException("Transport response URI differs from the validated request URI.");
-                }
-                return response;
+                await response.DisposeAsync().ConfigureAwait(false);
+                throw new InvalidDataException("Transport response URI differs from the validated request URI.");
             }
+            if (!RedirectStatuses.Contains(response.StatusCode))
+                return response;
 
             var location = response.RedirectLocation;
             await response.DisposeAsync().ConfigureAwait(false);
