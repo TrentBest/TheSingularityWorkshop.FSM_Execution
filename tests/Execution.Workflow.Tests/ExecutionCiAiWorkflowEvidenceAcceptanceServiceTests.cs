@@ -47,6 +47,23 @@ public sealed class ExecutionCiAiWorkflowEvidenceAcceptanceServiceTests
             Assert.Equal(WorkTaskStatus.ReviewReady, accepted.Task.Status);
             var acceptedEvents = accepted.Task.Events.ToArray();
 
+            // Simulate a process restart by reopening every JSONL journal and rebuilding the
+            // FSM_API-backed coordinator before replaying the exact provider delivery.
+            var restartedReceipts = new JsonlCiAiWorkflowEvidencePacketReceiptStore(
+                Path.Combine(directory, "packets.jsonl"));
+            var restartedAttempts = new JsonlWorkTaskRepairAttemptJournal(
+                Path.Combine(directory, "attempts.jsonl"));
+            using var restartedTasks = new PersistentWorkTaskCoordinator(
+                new JsonlWorkTaskStore(Path.Combine(directory, "tasks.jsonl")), restartedAttempts);
+            var restartedService = new ExecutionCiAiWorkflowEvidenceAcceptanceService(
+                restartedReceipts, restartedAttempts, restartedTasks, TimeSpan.FromMinutes(30));
+            var recovered = restartedService.Accept(context.Dispatch, context.PacketBytes,
+                context.TrustedDecision, context.RequiredChecks, Created.AddMinutes(9));
+            Assert.Equal(CiAiWorkflowEvidenceAcceptanceOutcome.AlreadyApplied, recovered.Outcome);
+            Assert.Equal(acceptedEvents, recovered.Task.Events);
+            Assert.Single(restartedAttempts.GetAttempts(context.Dispatch.Mapping.TaskId));
+            Assert.Single(restartedReceipts.GetAll());
+
             // An exact delivery retry must revalidate the staged receipt and remain idempotent
             // after the FSM_API-backed task event is already durable.
             var replay = service.Accept(context.Dispatch, context.PacketBytes,
