@@ -13,7 +13,8 @@ permissions:
   contents: read
 
 concurrency:
-  group: execution-ci-proof-${{ github.workflow }}-${{ github.ref }}
+  # Keep each commit proof alive when Sith Policy refreshes its evidence commit.
+  group: execution-ci-proof-${{ github.workflow }}-${{ github.sha }}
   cancel-in-progress: true
 
 jobs:
