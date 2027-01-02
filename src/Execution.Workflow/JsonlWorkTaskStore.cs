@@ -94,37 +94,37 @@ public sealed class JsonlWorkTaskStore
         try
         {
             while ((line = reader.ReadLine()) is not null)
-            {
-            lineNumber++;
-            if (string.IsNullOrWhiteSpace(line))
-                throw new InvalidDataException($"Journal contains an empty record at line {lineNumber}.");
-            WorkTaskSnapshot snapshot;
-            try
-            {
-                snapshot = JsonSerializer.Deserialize<WorkTaskSnapshot>(line, JsonOptions)
-                    ?? throw new InvalidDataException($"Journal record {lineNumber} is null.");
-                ValidateSnapshot(snapshot);
-            }
-            catch (Exception exception) when (exception is JsonException or ArgumentException)
-            {
-                throw new InvalidDataException($"Journal record {lineNumber} is invalid.", exception);
-            }
-
-            var id = snapshot.Request.TaskId;
-            if (!_latest.TryGetValue(id, out var previous))
-            {
-                if (snapshot.Events.Count != 0 || snapshot.Status != WorkTaskStatus.Queued ||
-                    snapshot.Lease is not null || snapshot.Attempt != 0)
-                    throw new InvalidDataException($"Journal task '{id}' does not begin with a queued snapshot.");
-            }
-            else if (snapshot.Events.Count != previous.Events.Count + 1 ||
-                     !snapshot.Events.Take(previous.Events.Count).SequenceEqual(previous.Events) ||
-                     !SameRequest(snapshot.Request, previous.Request))
-            {
-                throw new InvalidDataException($"Journal history for task '{id}' is discontinuous.");
-            }
-            _latest[id] = Clone(snapshot);
-            }
+                {
+                lineNumber++;
+                if (string.IsNullOrWhiteSpace(line))
+                    throw new InvalidDataException($"Journal contains an empty record at line {lineNumber}.");
+                WorkTaskSnapshot snapshot;
+                try
+                {
+                    snapshot = JsonSerializer.Deserialize<WorkTaskSnapshot>(line, JsonOptions)
+                        ?? throw new InvalidDataException($"Journal record {lineNumber} is null.");
+                    ValidateSnapshot(snapshot);
+                }
+                catch (Exception exception) when (exception is JsonException or ArgumentException)
+                {
+                    throw new InvalidDataException($"Journal record {lineNumber} is invalid.", exception);
+                }
+    
+                var id = snapshot.Request.TaskId;
+                if (!_latest.TryGetValue(id, out var previous))
+                {
+                    if (snapshot.Events.Count != 0 || snapshot.Status != WorkTaskStatus.Queued ||
+                        snapshot.Lease is not null || snapshot.Attempt != 0)
+                        throw new InvalidDataException($"Journal task '{id}' does not begin with a queued snapshot.");
+                }
+                else if (snapshot.Events.Count != previous.Events.Count + 1 ||
+                         !snapshot.Events.Take(previous.Events.Count).SequenceEqual(previous.Events) ||
+                         !SameRequest(snapshot.Request, previous.Request))
+                {
+                    throw new InvalidDataException($"Journal history for task '{id}' is discontinuous.");
+                }
+                _latest[id] = Clone(snapshot);
+                }
         }
         catch (DecoderFallbackException exception)
         {
