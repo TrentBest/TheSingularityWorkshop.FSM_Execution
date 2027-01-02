@@ -1,0 +1,35 @@
+{
+  "repository": "TrentBest/TheSingularityWorkshop.FSM_Execution",
+  "policy": "exactly-master-and-development",
+  "required_branches": [
+    "development",
+    "master"
+  ],
+  "actual_branches": [
+    "adp/github-app-host-credentials",
+    "chore/retire-fsm-foundry-name",
+    "development",
+    "docs/runtime-assembly-execution-boundary",
+    "feature/adp-human-approval-queue",
+    "feature/adp-human-approval-queue-dev",
+    "feature/autonomous-development-status-projection",
+    "feature/ciai-capability-gate-reevaluation",
+    "feature/dependency-admission-dormancy",
+    "feature/execution-agent-onboarding-admission",
+    "feature/execution-candidate-onboarding-repository-ops",
+    "feature/execution-hub-pages-workbench",
+    "feature/foundry-agent-onboarding-host-integration",
+    "feature/foundry-ciai-report-consumer",
+    "feature/foundry-host-repository-operation-gate",
+    "feature/foundry-hub-execution-contract",
+    "feature/fsm-execution-core-identity-and-theory",
+    "master",
+    "pages/execution-control-deck-handoff",
+    "work/refresh-execution-proof-provenance"
+  ],
+  "branch_count": 20,
+  "status": "NON-COMPLIANT",
+  "evaluated_at": "2027-01-02T01:27:25Z",
+  "workflow_run": "https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/actions/runs/53229014959",
+  "triggering_commit": "42008bf62de093729c33074cb6f102fc1a38920c"
+}
