@@ -103,6 +103,144 @@ public sealed class ExecutionCiAiWorkflowEvidenceAcceptanceServiceTests
         }
     }
 
+    [Fact]
+    public void ReceiptStagedBeforeCrashIsAppliedExactlyOnceAfterRestart()
+    {
+        var directory = Path.Combine(Path.GetTempPath(), $"execution-ciai-receipt-crash-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(directory);
+        try
+        {
+            var context = CreateContext();
+            var attempt = CreateAttempt(context);
+            var tasks = CreateValidatingTask(directory, context, out var attempts);
+            using (tasks)
+            {
+                var receipts = new JsonlCiAiWorkflowEvidencePacketReceiptStore(
+                    Path.Combine(directory, "packets.jsonl"));
+                Assert.Equal(CiAiWorkflowEvidencePacketReceiptAppendOutcome.Appended,
+                    receipts.Stage(context.Dispatch, attempt, context.PacketBytes, Created.AddMinutes(8)));
+                Assert.Empty(attempts.GetAttempts(context.Dispatch.Mapping.TaskId));
+            }
+
+            var restartedReceipts = new JsonlCiAiWorkflowEvidencePacketReceiptStore(
+                Path.Combine(directory, "packets.jsonl"));
+            var restartedAttempts = new JsonlWorkTaskRepairAttemptJournal(
+                Path.Combine(directory, "attempts.jsonl"));
+            using var restartedTasks = new PersistentWorkTaskCoordinator(
+                new JsonlWorkTaskStore(Path.Combine(directory, "tasks.jsonl")), restartedAttempts);
+            var service = new ExecutionCiAiWorkflowEvidenceAcceptanceService(
+                restartedReceipts, restartedAttempts, restartedTasks, TimeSpan.FromMinutes(30));
+
+            var recovered = service.Accept(context.Dispatch, context.PacketBytes,
+                context.TrustedDecision, context.RequiredChecks, Created.AddMinutes(9));
+
+            Assert.Equal(CiAiWorkflowEvidenceAcceptanceOutcome.Accepted, recovered.Outcome);
+            Assert.Equal(WorkTaskStatus.ReviewReady, recovered.Task.Status);
+            Assert.Equal(CiAiWorkflowEvidencePacketReceiptAppendOutcome.Duplicate, recovered.ReceiptOutcome);
+            Assert.Equal(WorkTaskRepairAttemptAppendOutcome.Appended, recovered.AttemptOutcome);
+            Assert.Single(restartedReceipts.GetAll());
+            Assert.Single(restartedAttempts.GetAttempts(context.Dispatch.Mapping.TaskId));
+            Assert.Single(recovered.Task.Events.Where(item => item.CiRunId == attempt.CiRunId &&
+                item.CiRunAttempt == attempt.CiRunAttempt &&
+                item.EvidencePayloadSha256 == attempt.EvidencePayloadSha256));
+        }
+        finally
+        {
+            if (Directory.Exists(directory))
+                Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    [Fact]
+    public void RepairAttemptAppendedBeforeCrashIsAppliedExactlyOnceAfterRestart()
+    {
+        var directory = Path.Combine(Path.GetTempPath(), $"execution-ciai-attempt-crash-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(directory);
+        try
+        {
+            var context = CreateContext();
+            var attempt = CreateAttempt(context);
+            var tasks = CreateValidatingTask(directory, context, out var attempts);
+            using (tasks)
+            {
+                var receipts = new JsonlCiAiWorkflowEvidencePacketReceiptStore(
+                    Path.Combine(directory, "packets.jsonl"));
+                Assert.Equal(CiAiWorkflowEvidencePacketReceiptAppendOutcome.Appended,
+                    receipts.Stage(context.Dispatch, attempt, context.PacketBytes, Created.AddMinutes(8)));
+                Assert.Equal(WorkTaskRepairAttemptAppendOutcome.Appended, attempts.Append(attempt));
+            }
+
+            var restartedReceipts = new JsonlCiAiWorkflowEvidencePacketReceiptStore(
+                Path.Combine(directory, "packets.jsonl"));
+            var restartedAttempts = new JsonlWorkTaskRepairAttemptJournal(
+                Path.Combine(directory, "attempts.jsonl"));
+            using var restartedTasks = new PersistentWorkTaskCoordinator(
+                new JsonlWorkTaskStore(Path.Combine(directory, "tasks.jsonl")), restartedAttempts);
+            var service = new ExecutionCiAiWorkflowEvidenceAcceptanceService(
+                restartedReceipts, restartedAttempts, restartedTasks, TimeSpan.FromMinutes(30));
+
+            var recovered = service.Accept(context.Dispatch, context.PacketBytes,
+                context.TrustedDecision, context.RequiredChecks, Created.AddMinutes(9));
+
+            Assert.Equal(CiAiWorkflowEvidenceAcceptanceOutcome.Accepted, recovered.Outcome);
+            Assert.Equal(WorkTaskStatus.ReviewReady, recovered.Task.Status);
+            Assert.Equal(CiAiWorkflowEvidencePacketReceiptAppendOutcome.Duplicate, recovered.ReceiptOutcome);
+            Assert.Equal(WorkTaskRepairAttemptAppendOutcome.Duplicate, recovered.AttemptOutcome);
+            Assert.Single(restartedReceipts.GetAll());
+            Assert.Single(restartedAttempts.GetAttempts(context.Dispatch.Mapping.TaskId));
+            Assert.Single(recovered.Task.Events.Where(item => item.CiRunId == attempt.CiRunId &&
+                item.CiRunAttempt == attempt.CiRunAttempt &&
+                item.EvidencePayloadSha256 == attempt.EvidencePayloadSha256));
+        }
+        finally
+        {
+            if (Directory.Exists(directory))
+                Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    private static PersistentWorkTaskCoordinator CreateValidatingTask(
+        string directory, AcceptanceContext context, out JsonlWorkTaskRepairAttemptJournal attempts)
+    {
+        var taskStore = new JsonlWorkTaskStore(Path.Combine(directory, "tasks.jsonl"));
+        attempts = new JsonlWorkTaskRepairAttemptJournal(Path.Combine(directory, "attempts.jsonl"));
+        var tasks = new PersistentWorkTaskCoordinator(taskStore, attempts);
+        tasks.Submit(new WorkTaskRequest(
+            1, context.Dispatch.Mapping.TaskId, context.Dispatch.Mapping.CorrelationId,
+            context.Dispatch.Mapping.Repository, 1,
+            "https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/issues/1",
+            context.Dispatch.Mapping.CandidateSha,
+            new[] { "src/Execution.Workflow", "tests/Execution.Workflow.Tests" }, 3));
+        var claimed = tasks.Claim(context.Dispatch.Mapping.TaskId, "acceptance-crash-test",
+            TimeSpan.FromMinutes(30), Created);
+        tasks.Transition(context.Dispatch.Mapping.TaskId, claimed.Lease!.LeaseId,
+            WorkTaskStatus.Investigating, Created.AddMinutes(1), "inspect candidate");
+        tasks.Transition(context.Dispatch.Mapping.TaskId, claimed.Lease.LeaseId,
+            WorkTaskStatus.Implementing, Created.AddMinutes(2), "implement candidate");
+        tasks.Transition(context.Dispatch.Mapping.TaskId, claimed.Lease.LeaseId,
+            WorkTaskStatus.Validating, Created.AddMinutes(3), "validate candidate");
+        return tasks;
+    }
+
+    private static WorkTaskRepairAttempt CreateAttempt(AcceptanceContext context)
+    {
+        var binding = context.Dispatch.RunBinding!;
+        var digest = Convert.ToHexString(SHA256.HashData(context.PacketBytes)).ToLowerInvariant();
+        var packet = TheSingularityWorkshop.CiAi.CiWorkflowEvidencePacket.FromJson(
+            Encoding.UTF8.GetString(context.PacketBytes), context.Dispatch.Mapping.Repository,
+            binding.RunId, binding.RunAttempt, digest, context.TrustedDecision,
+            expectedRequiredChecks: context.RequiredChecks);
+        return new WorkTaskRepairAttempt(
+            WorkTaskRepairAttempt.CurrentSchemaVersion,
+            context.Dispatch.Mapping.TaskId, context.Dispatch.Mapping.CorrelationId,
+            context.Dispatch.Mapping.Repository,
+            context.Dispatch.Mapping.CandidateRef["refs/heads/".Length..],
+            context.Dispatch.Mapping.WorkflowPath, Created, 1,
+            context.Dispatch.Mapping.CandidateSha, binding.RunId, binding.RunAttempt,
+            digest, packet.EvidenceComplete, packet.IsSuccessful, packet.HasActionableDiagnostics,
+            packet.DiagnosticsFingerprint, packet.StartedAt, packet.ObservedAt).Validate();
+    }
+
     private static AcceptanceContext CreateContext()
     {
         var mapping = new CiAiRequestTaskMapping(
