@@ -150,7 +150,8 @@ public sealed class ExecutionCiAiWorkflowEvidenceAcceptanceService
         if (!string.Equals(packet.Repository, mapping.Repository, StringComparison.OrdinalIgnoreCase) ||
             packet.WorkflowPath != mapping.WorkflowPath ||
             packet.RunId != binding.RunId || packet.RunAttempt != binding.RunAttempt ||
-            !string.Equals(packet.Provenance.WorkflowRef, binding.WorkflowRef, StringComparison.Ordinal) ||
+            !string.Equals(packet.Provenance.WorkflowRef,
+                $"{mapping.Repository}/{mapping.WorkflowPath}@{binding.WorkflowRef}", StringComparison.Ordinal) ||
             !string.Equals(packet.Provenance.WorkflowSha, binding.WorkflowSha, StringComparison.OrdinalIgnoreCase) ||
             !string.Equals(packet.CandidateRef, mapping.CandidateRef, StringComparison.Ordinal) ||
             !string.Equals(packet.CandidateSha, mapping.CandidateSha, StringComparison.OrdinalIgnoreCase))
