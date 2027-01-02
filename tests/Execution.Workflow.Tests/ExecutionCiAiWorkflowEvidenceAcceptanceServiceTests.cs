@@ -47,6 +47,24 @@ public sealed class ExecutionCiAiWorkflowEvidenceAcceptanceServiceTests
             Assert.Equal(WorkTaskStatus.ReviewReady, accepted.Task.Status);
             var acceptedEvents = accepted.Task.Events.ToArray();
 
+            // An exact delivery retry must revalidate the staged receipt and remain idempotent
+            // after the FSM_API-backed task event is already durable.
+            var replay = service.Accept(context.Dispatch, context.PacketBytes,
+                context.TrustedDecision, context.RequiredChecks, Created.AddMinutes(9));
+            Assert.Equal(CiAiWorkflowEvidenceAcceptanceOutcome.AlreadyApplied, replay.Outcome);
+            Assert.Equal(acceptedEvents, replay.Task.Events);
+
+            // Same dispatch/run identity with different exact packet bytes is a conflict,
+            // even when the JSON payload remains semantically equivalent.
+            var conflictingBytes = context.PacketBytes.Concat(new byte[] { (byte)' ' }).ToArray();
+            var conflict = Assert.Throws<InvalidDataException>(() => service.Accept(
+                context.Dispatch, conflictingBytes, context.TrustedDecision,
+                context.RequiredChecks, Created.AddMinutes(10)));
+            Assert.Contains("different packet", conflict.Message, StringComparison.OrdinalIgnoreCase);
+            Assert.Equal(acceptedEvents, tasks.GetSnapshot(context.Dispatch.Mapping.TaskId).Events);
+            Assert.Single(attemptJournal.GetAttempts(context.Dispatch.Mapping.TaskId));
+            Assert.Single(receipts.GetAll());
+
             var revokedTrust = context.Policy.Evaluate(
                 context.Provenance, context.WorkflowBytes,
                 Encoding.UTF8.GetBytes("name: changed approved workflow"));
