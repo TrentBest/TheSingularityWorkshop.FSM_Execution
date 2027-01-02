@@ -227,7 +227,7 @@ public sealed class JsonlWorkTaskStoreTests
         var path = Path.Combine(Path.GetTempPath(), $"execution-invalid-utf8-{Guid.NewGuid():N}.jsonl");
         try
         {
-            File.WriteAllBytes(path, new byte[] { (byte)'{', 0xFF, (byte)'}', (byte)'\\n' });
+            File.WriteAllBytes(path, new byte[] { (byte)'{', 0xFF, (byte)'}', (byte)'\n' });
 
             var error = Assert.Throws<InvalidDataException>(() => new JsonlWorkTaskStore(path));
             Assert.Contains("malformed UTF-8", error.Message, StringComparison.Ordinal);
