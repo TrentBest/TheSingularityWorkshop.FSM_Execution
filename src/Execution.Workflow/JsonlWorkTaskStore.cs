@@ -88,11 +88,13 @@ public sealed class JsonlWorkTaskStore
                 throw new InvalidDataException("Task journal has an incomplete final record; refusing to accept partial history.");
             stream.Position = 0;
         }
-        using var reader = new StreamReader(stream, Encoding.UTF8, detectEncodingFromByteOrderMarks: true);
+        using var reader = new StreamReader(stream, new UTF8Encoding(encoderShouldEmitUTF8Identifier: false, throwOnInvalidBytes: true), detectEncodingFromByteOrderMarks: false);
         string? line;
         var lineNumber = 0;
-        while ((line = reader.ReadLine()) is not null)
+        try
         {
+            while ((line = reader.ReadLine()) is not null)
+            {
             lineNumber++;
             if (string.IsNullOrWhiteSpace(line))
                 throw new InvalidDataException($"Journal contains an empty record at line {lineNumber}.");
@@ -122,6 +124,11 @@ public sealed class JsonlWorkTaskStore
                 throw new InvalidDataException($"Journal history for task '{id}' is discontinuous.");
             }
             _latest[id] = Clone(snapshot);
+            }
+        }
+        catch (DecoderFallbackException exception)
+        {
+            throw new InvalidDataException("Task journal contains malformed UTF-8.", exception);
         }
     }
 
