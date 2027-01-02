@@ -92,6 +92,76 @@ public sealed class CiAiArtifactRetrievalServiceTests
         Assert.Empty(transport.RequestedUris);
     }
 
+
+    [Fact]
+    public async Task FollowsOnlyAValidatedSameOriginRedirectAndStagesTheFinalResponse()
+    {
+        var bytes = System.Text.Encoding.UTF8.GetBytes("{\"redirected\":true}");
+        using var directory = new TemporaryDirectory();
+        var transport = new FakeTransport((uri, _) =>
+        {
+            if (uri.AbsolutePath == "/immutable/artifact-1")
+                return Task.FromResult(new CiAiArtifactTransportResponse(
+                    HttpStatusCode.TemporaryRedirect, uri, new Uri("/v2/artifact-1", UriKind.Relative), null));
+            return Task.FromResult(new CiAiArtifactTransportResponse(
+                HttpStatusCode.OK, uri, null, new MemoryStream(bytes), "application/json"));
+        });
+        var service = new CiAiArtifactRetrievalService(transport, directory.Path);
+        var now = DateTimeOffset.UtcNow;
+
+        var result = await service.RetrieveAndStageAsync(CreateManifest(bytes, now), Registration(), now);
+
+        Assert.Equal(2, transport.RequestedUris.Count);
+        Assert.Equal("/v2/artifact-1", transport.RequestedUris[1].AbsolutePath);
+        Assert.Equal(bytes, await File.ReadAllBytesAsync(result.StagedPath));
+    }
+
+    [Fact]
+    public async Task RejectsTransportResponseFromAnUnrequestedUri()
+    {
+        var bytes = System.Text.Encoding.UTF8.GetBytes("{}");
+        using var directory = new TemporaryDirectory();
+        var transport = new FakeTransport((uri, _) => Task.FromResult(new CiAiArtifactTransportResponse(
+            HttpStatusCode.OK, new Uri("https://other.example.test/response"), null,
+            new MemoryStream(bytes), "application/json")));
+        var service = new CiAiArtifactRetrievalService(transport, directory.Path);
+        var now = DateTimeOffset.UtcNow;
+
+        await Assert.ThrowsAsync<InvalidDataException>(() =>
+            service.RetrieveAndStageAsync(CreateManifest(bytes, now), Registration(), now));
+        Assert.Empty(Directory.GetFiles(directory.Path));
+    }
+
+    [Fact]
+    public async Task RejectsMissingArtifactMediaTypeBeforeStaging()
+    {
+        var bytes = System.Text.Encoding.UTF8.GetBytes("{}");
+        using var directory = new TemporaryDirectory();
+        var transport = new FakeTransport((uri, _) => Task.FromResult(new CiAiArtifactTransportResponse(
+            HttpStatusCode.OK, uri, null, new MemoryStream(bytes))));
+        var service = new CiAiArtifactRetrievalService(transport, directory.Path);
+        var now = DateTimeOffset.UtcNow;
+
+        await Assert.ThrowsAsync<InvalidDataException>(() =>
+            service.RetrieveAndStageAsync(CreateManifest(bytes, now), Registration(), now));
+        Assert.Empty(Directory.GetFiles(directory.Path));
+    }
+
+    [Fact]
+    public async Task RejectsExpiredArtifactBeforeNetworkAccess()
+    {
+        var bytes = System.Text.Encoding.UTF8.GetBytes("{}");
+        using var directory = new TemporaryDirectory();
+        var transport = new FakeTransport((uri, _) => throw new InvalidOperationException("Transport must not be called."));
+        var service = new CiAiArtifactRetrievalService(transport, directory.Path);
+        var now = DateTimeOffset.UtcNow;
+        var manifest = CreateManifest(bytes, now.AddMinutes(-10));
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            service.RetrieveAndStageAsync(manifest, Registration(), now));
+        Assert.Empty(transport.RequestedUris);
+    }
+
     private static ArtifactManifest CreateManifest(byte[] bytes, DateTimeOffset now) =>
         new(
             requestId: "request-1",
