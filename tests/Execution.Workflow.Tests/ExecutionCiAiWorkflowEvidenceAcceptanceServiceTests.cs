@@ -127,7 +127,7 @@ public sealed class ExecutionCiAiWorkflowEvidenceAcceptanceServiceTests
         };
         var observedRun = new TheSingularityWorkshop.CiAi.CiWorkflowRunEvidenceObservation(
             mapping.Repository, mapping.WorkflowPath, binding.RunId, binding.RunAttempt,
-            binding.WorkflowRef, binding.WorkflowSha, "workflow_dispatch", "Build",
+            binding.WorkflowRef, binding.CandidateSha, "workflow_dispatch", "Build",
             TheSingularityWorkshop.CiAi.CiRunStatus.Completed,
             TheSingularityWorkshop.CiAi.CiRunConclusion.Success,
             new Uri($"https://github.com/{mapping.Repository}/actions/runs/{binding.RunId}"),
